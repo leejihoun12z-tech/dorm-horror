@@ -22,7 +22,6 @@ W1, W2 = 3.0, 4.2
 UP_W = {"S": [W2, W2, 1.8], "W": [W1, W2, W1], "N": [W1, W1, W2], "E": [W2, W1, W1]}
 F1_W = {"S": [3.0, 3.6, 3.6], "E": [3.4, 3.4, 3.4], "N": [3.0, 3.0, 4.2], "W": [3.6, 3.6, 3.0]}
 Y = sum(UP_W["S"])  # 중정 한 변
-EXT = 3.5  # 1층 매점만 동쪽 바깥으로 늘림 (사용자 11-29 "편의점 너무 작아")
 WING = R + CW  # 날개 깊이
 OUT = Y + 2 * WING  # 바깥 한 변
 
@@ -102,7 +101,7 @@ def draw_floor(ax, title, mid, corner, extra=None, widths=None):
 	if extra:
 		extra(ax)
 	ax.set_title(title, fontsize=12)
-	ax.set_xlim(-1.5, OUT + EXT + 1.5)
+	ax.set_xlim(-1.5, OUT + 1.5)
 	ax.set_ylim(-3.0, OUT + 2.0)
 	ax.set_aspect("equal")
 	ax.axis("off")
@@ -112,26 +111,24 @@ def f1_extra(ax):
 	hx = A + F1_W["S"][0] / 2
 	ax.annotate("현관 (바깥문)", xy=(hx, 0), xytext=(hx, -2.2), ha="center", fontsize=8.5,
 		arrowprops=dict(arrowstyle="-|>", color="#333"))
-	# 매점 늘린 부분 (1층만, 단층)
-	ax.add_patch(Rectangle((OUT, A), EXT, Y, fc=C["shop"], ec="#333", lw=0.6, ls=(0, (3, 2))))
-	ax.text(OUT + EXT / 2, A + Y / 2, "매점\n늘린 곳\n(단층)\n\n냉장\n쇼케이스\n\n뒷문↘", ha="center", va="center", fontsize=6.5)
 
 
 # 1층 (§14, 사용자 11-28 3차): 식당 없음 · 매점 3칸 · 세탁실 2칸 · 휴게실+취사실 합침 · 독서실+창고 → 창고
 F1_MID = {
 	"S": [("현관 홀\n신발장 · 우편함\n게시판", "cor"),
 		("사감실 (2칸, 약 12평)\n책상 · 창구(← 현관) · 열쇠함\n택배 보관 선반\n숙직 간이침대", "staff", 2), None],
-	"E": [("매점 (약 28평, 바깥으로 늘림)\n알바생 1 · 계산대\n진열대 · 음료장\n\n안쪽 벽에\n막힌 옛 배식구\n\n밤엔 셔터", "shop", 3)],
+	"E": [("휴게실 · 취사실 (3칸, 약 17평)\nTV · 소파 · 낮은 탁자\n\n싱크 · 냉장고\n전자레인지 · 라면 조리\n\n쪽지 게시판", "fac", 3)],
 	"N": [("세탁실 (2칸, 약 10평)\n세탁기 6 · 건조기 2\n전원 스위치 함", "fac", 2), None, None],
 	"W": [("창고 (2칸)", "lock", 2), None, ("번호가 다른\n옛 문패 방\n(잠김)", "old")],
 }
-NE_LOUNGE = [(OUT - R, B), (OUT, B), (OUT, OUT), (B - F1_W["N"][2], OUT), (B - F1_W["N"][2], OUT - R), (OUT - R, OUT - R)]
+NE_SHOP = [(OUT - R, B), (OUT, B), (OUT, OUT), (B - F1_W["N"][2], OUT), (B - F1_W["N"][2], OUT - R), (OUT - R, OUT - R)]
 F1_CORNER = {"SE": ("주 계단\n+ 엘리베이터\n(B 버튼은\n열쇠로 막힘)", "stair"), "SW": ("공용 화장실\n+ 사감 화장실", "fac"),
-	"NE": ("휴게실 · 취사실 (합침, 약 20평)\nTV · 소파 · 냉장고\n싱크 · 전자레인지 · 라면 조리", "fac", NE_LOUNGE, (OUT - R * 0.75, OUT - R * 0.5)),
+	"NE": ("매점 (N 끝 칸 + 북동 모서리, 약 24평)\n알바생 1 · 계산대 · 진열대 · 음료장\n뒷문(바깥) · 안쪽 벽에 막힌 옛 배식구\n밤엔 셔터", "shop", NE_SHOP, (OUT - R * 1.1, OUT - R * 0.5)),
 	"NW": ("비상계단 (잠김)\n지하 철문\n(잠김)", "lock")}
 
-F2_CORNER = {"SE": ("주 계단\n+ 엘리베이터", "stair"), "SW": ("샤워실", "fac"),
-	"NE": ("화장실·세면\n(여자만)", "fac"), "NW": ("비상계단 (잠김)\n앞 막다른 구석", "lock")}
+# 물 쓰는 곳은 한 모서리에 모음 (사용자 11-29): 남서 = 화장실·샤워실·세면 (1층 공용 화장실 바로 위 — 배관이 한 줄)
+F2_CORNER = {"SE": ("주 계단\n+ 엘리베이터", "stair"), "SW": ("화장실 · 샤워실\n· 세면\n(여자만)", "fac"),
+	"NE": ("층 휴게실\n정수기 · 소파\n소화기", "fac"), "NW": ("비상계단 (잠김)\n앞 막다른 구석", "lock")}
 
 # 방 종류 (§18, 사용자 11-28: 1인실·2인실 섞기 + 32명) — 방 번호 끝 두 자리
 SINGLE = (3, 5, 6, 7, 9, 10)  # 1인실 (나머지 01·02·08·11 = 2인실)
@@ -150,7 +147,7 @@ def floor_rooms(f, vacant=(), single=SINGLE):
 			return (f"{num}\n1인실", "single")
 		return (f"{num}\n2인실", "room")
 	return {
-		"S": [cell(2), cell(1), ("층 휴게\n정수기\n소화기", "fac")],
+		"S": [cell(2), cell(1), ("청소\n도구실", "lock")],
 		"W": [cell(3), cell(4), cell(5)],
 		"N": [cell(6), cell(7), cell(8)],
 		"E": [cell(11), cell(10), cell(9)],
@@ -159,8 +156,7 @@ def floor_rooms(f, vacant=(), single=SINGLE):
 
 F2_MID = floor_rooms(2)
 F3_MID = floor_rooms(3)
-F3_MID["S"][2] = ("층 휴게\n정수기 · 소화기\n공중전화", "fac")
-F3_CORNER = dict(F2_CORNER)
+F3_CORNER = dict(F2_CORNER, NE=("층 휴게실\n정수기 · 소파 · 소화기\n공중전화(끊김)", "fac"))
 # 4층: 거의 빈 층 — 401(2인실)·402·411(1인실)만 사람
 F4_MID = floor_rooms(4, vacant=(3, 4, 5, 6, 7, 8, 9, 10), single=(2, 11))
 F4_CORNER = dict(F2_CORNER, SE=("주 계단\n+ 엘리베이터\n↑ 옥상 계단\n(옥상 문 잠김)", "stair"),

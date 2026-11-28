@@ -53,7 +53,7 @@ def mid_for(f, table, empty=False):
 		if n in table:
 			return table[n]
 		return (f"{f}{n:02d}\n빈방(잠김)", "empty")
-	lounge = ("층 휴게", "fac")
+	lounge = ("청소\n도구실", "empty")
 	return {
 		"S": [cell(2), cell(1), lounge],
 		"W": [cell(3), cell(4), cell(5)],

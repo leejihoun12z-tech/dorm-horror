@@ -12,7 +12,6 @@ ues = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
 
 R, CW, CELL, Y = 5.5, 2.4, 3.0, 10.2  # build_dorm_blockout.py와 같게
 A, B, OUT = R + CW, R + CW + Y, Y + 2 * (R + CW)
-EXT = 3.5
 X0 = OUT - R
 FH = 320.0
 M0, M1 = R + CW / 2, OUT - R - CW / 2
@@ -90,10 +89,12 @@ STEPS = [
 	(1.5, lambda: shot("09_outside")),
 	(0.5, lambda: look_at(A + 1.0, 2.0, 5, B, B, -22)),
 	(1.0, lambda: shot("10_roof")),
-	(0.5, lambda: look_at(X0 + 1.4, B - 0.5, 1, OUT + EXT - 1.0, A + 1.0, -12)),
+	(0.5, lambda: look_at(A + 6.6, OUT - R + 0.6, 1, OUT - 1.0, OUT - 2.0, -10)),
 	(1.0, lambda: shot("12_shop")),
-	(0.5, lambda: look_at(OUT + 14.0, A - 8.0, 1, OUT, (A + B) / 2, 6)),
-	(1.5, lambda: shot("13_outside_east")),
+	(0.5, lambda: look_at(X0 + 0.8, A + 0.6, 1, OUT - 1.0, B - 1.0, -10)),
+	(1.0, lambda: shot("13_lounge")),
+	(0.5, lambda: look_at(M0, M0 + 0.8, 2, M0 - 1.5, 1.0, -8)),
+	(1.0, lambda: shot("14_f2_wc_shower")),
 	(0.5, lambda: (day().advance_phase(), day().advance_phase(), day().advance_phase())),  # 아침 → 순찰(밤)
 	(0.3, lambda: put(M0, M0, 2, 0, -3)),
 	(0.2, lambda: pawn().set_flashlight(True)),

@@ -13,10 +13,11 @@ CUBE = "/Engine/BasicShapes/Cube.Cube"
 R, CW, CELL, N = 5.5, 2.4, 3.0, 3  # 방 깊이 · 복도 폭 · (옛) 방 폭 · 날개 가운데 칸 수
 # 칸 폭은 칸마다 다름 (사용자 11-29 "2인실 기준으로 너무 작아"): 1인실 3.0m · 2인실·옛 큰 방 4.2m
 W1, W2 = 3.0, 4.2
-UP_W = {"S": [W2, W2, 1.8], "W": [W1, W2, W1], "N": [W1, W1, W2], "E": [W2, W1, W1]}  # 2~4층 (S 마지막 = 층 휴게 코너)
+UP_W = {"S": [W2, W2, 1.8],  # S 마지막 = 청소 도구실
+	 "W": [W1, W2, W1], "N": [W1, W1, W2], "E": [W2, W1, W1]}  # 2~4층 (S 마지막 = 층 휴게 코너)
 F1_W = {"S": [3.0, 3.6, 3.6], "E": [3.4, 3.4, 3.4], "N": [3.0, 3.0, 4.2], "W": [3.6, 3.6, 3.0]}  # 1층
 Y = sum(UP_W["S"])
-EXT = 3.5  # 1층 매점만 동쪽 바깥으로 늘림 (사용자 11-29 "편의점 너무 작아") [작업값]
+# 매점 = 1층 N 끝 칸 + 북동 모서리, 휴게실·취사실 = 1층 E 3칸 (사용자 11-29 자리 바꿈) [작업값]
 WING = R + CW
 OUT = Y + 2 * WING
 A, B = WING, WING + Y
@@ -212,7 +213,7 @@ def upper_mids(f):
 		return (f"{f}{n:02d}", "room", 1)
 
 	return {
-		"S": [cell(2), cell(1), ("LOUNGE", "wide", 1)],
+		"S": [cell(2), cell(1), ("JANITOR", "room", 1)],
 		"W": [cell(3), cell(4), cell(5)],
 		"N": [cell(6), cell(7), cell(8)],
 		"E": [cell(11), cell(10), cell(9)],
@@ -221,18 +222,18 @@ def upper_mids(f):
 
 F1_MIDS = {
 	"S": [("HALL", "arch", 1), ("OFFICE", "opening", 2), None],
-	"E": [("SHOP", "wide", 3), None, None],
-	"N": [("LAUNDRY", "opening", 2), None, ("LOUNGE", "wide", 1)],
+	"E": [("LOUNGE", "wide", 3), None, None],
+	"N": [("LAUNDRY", "opening", 2), None, ("SHOP", "wide", 1)],
 	"W": [("STORAGE", "locked", 2), None, ("OLD", "locked", 1)],
 }
 # 모서리: h = 가로선(y=R 또는 y=OUT-R) 조각, v = 세로선 조각. None = 막힌 벽, "open" = 벽 없음, 그 밖 = OPEN 종류
 CORNERS = {
-	1: {"SE": ("STAIRS", "open", "open"), "SW": ("WC", "opening", None), "NE": ("LOUNGE", "wide", None),
+	1: {"SE": ("STAIRS", "open", "open"), "SW": ("WC", "opening", None), "NE": ("SHOP", "wide", None),
 		"NW": ("EXIT-B1", "locked", "open")},
-	"up": {"SE": ("STAIRS", "open", "open"), "SW": ("SHOWER", "opening", None), "NE": ("WC", None, "opening"),
+	"up": {"SE": ("STAIRS", "open", "open"), "SW": ("WC+SHOWER", "opening", None), "NE": ("LOUNGE", "wide", None),
 		"NW": ("EXIT", "locked", "open")},
 }
-MERGE = {1: {("N", N)}}  # 1층 휴게실·취사실 = N 마지막 칸 + 북동 모서리 → 그 사이 벽만 뺌
+MERGE = {1: {("N", N)}}  # 1층 매점 = N 마지막 칸 + 북동 모서리 → 그 사이 벽만 뺌
 
 
 def edges(widths):
@@ -349,10 +350,7 @@ def build_floor(f):
 	}
 	if f == 1:
 		outer["S"] = ("x", 0.0, [(cc["S"][0], "outdoor")] + win("S")[1:] + [(A / 2, "small")])
-		# 동쪽은 매점 늘린 곳만 벽을 뺌 → 아래 build_shop_annex
-		wall("F1_E_Outer_S", "y", OUT, 0.0, A, z0, mat="outer")
-		wall("F1_E_Outer_N", "y", OUT, B, OUT, z0, [(B + WING / 2, "small")], mat="outer")
-		del outer["E"]
+		outer["E"] = ("y", OUT, win("E") + [(B + 1.2, "opening"), (B + 4.6, "window")])  # 매점 뒷문(알바생 출입)
 	if f == 4:
 		outer["W"][2].append((B + CW / 2, "endwin"))
 	for side, (axis, c, ops) in outer.items():
@@ -378,6 +376,8 @@ def build_floor(f):
 	for i, (x, y) in enumerate(pts):
 		light(f"F{f}_L_Corr{i}", x, y, zc, 7.0, (0.92, 1.0, 0.95))
 	light(f"F{f}_L_Stair", X0 + 2.5, 5.5, zc, 6.0)
+	if f > 1:
+		light(f"F{f}_L_Wet", A / 2, R / 2, zc, 8.0)  # 화장실·샤워실·세면 (남서)
 	light(f"F{f}_L_Exit", m1, m0, z0 + 230, 1.5, (0.3, 1.0, 0.45), "Dorm_Night", 500.0)
 	light(f"F{f}_L_ExitNW", R / 2, B + CW / 2, z0 + 230, 1.0, (0.3, 1.0, 0.45), "Dorm_Night", 400.0)
 
@@ -397,7 +397,7 @@ def furnish_f1():
 	rbox("Hall_ShoeRack", A + 0.15, A + 0.55, 0.6, 4.4, 0, 120, "furn")
 	rbox("Hall_Mailbox", HX - 0.5, HX - 0.15, 3.3, 4.6, 100, 170, "furn")
 	light("F1_L_Hall", (A + HX) / 2, 2.7, CH - 25, 9.0)
-	build_shop_annex()
+
 	# 세탁실 (N 0~1칸): 세탁기 6 · 건조기 2(겹쳐 쌓기)
 	for i in range(6):
 		x = A + 0.3 + i * 0.75
@@ -406,15 +406,23 @@ def furnish_f1():
 			rbox("Laundry_Dryer", x, x + 0.65, OUT - 0.85, OUT - 0.2, 92, 180, "ceil")
 	light("F1_L_Laundry0", A + 1.5, OUT - R / 2, CH - 25, 9.0)
 	light("F1_L_Laundry1", A + 4.5, OUT - R / 2, CH - 25, 9.0)
-	# 휴게실·취사실 (N 2칸 + 북동): 소파 · 낮은 탁자 · TV · 냉장고 · 싱크
-	rbox("Lounge_Sofa", B - 2.6, B - 0.4, OUT - 1.3, OUT - 0.4, 0, 80, "furn")
-	rbox("Lounge_Table", B - 2.2, B - 0.8, OUT - 2.6, OUT - 1.8, 0, 45, "furn")
-	LX = A + F1_W["N"][0] + F1_W["N"][1]  # 세탁실 ↔ 휴게실 벽
-	rbox("Lounge_TV", LX + 0.15, LX + 0.35, OUT - 3.5, OUT - 2.1, 80, 160, "elev")
-	rbox("Kitchen_Counter", OUT - 0.8, OUT - 0.2, B + 1.0, OUT - 1.0, 0, 90, "furn")
-	rbox("Kitchen_Fridge", OUT - 0.85, OUT - 0.2, B + 0.1, B + 0.9, 0, 185, "ceil")
-	light("F1_L_Lounge0", B - 1.5, OUT - R / 2, CH - 25, 9.0)
-	light("F1_L_Lounge1", OUT - R / 2, OUT - R / 2, CH - 25, 9.0)
+	# 휴게실·취사실 (E 3칸): 소파 · 낮은 탁자 · TV · 싱크대 · 냉장고 · 전자레인지 자리 · 쪽지 게시판
+	rbox("Lounge_Sofa", X0 + 1.2, X0 + 3.4, A + 0.3, A + 1.2, 0, 80, "furn")
+	rbox("Lounge_Table", X0 + 1.6, X0 + 3.0, A + 1.8, A + 2.6, 0, 45, "furn")
+	rbox("Lounge_TV", X0 + 1.7, X0 + 2.9, A + 4.2, A + 4.4, 80, 160, "elev")
+	rbox("Kitchen_Counter", OUT - 0.75, OUT - 0.15, A + 5.0, B - 1.2, 0, 90, "furn")
+	rbox("Kitchen_Fridge", OUT - 0.85, OUT - 0.15, B - 1.1, B - 0.2, 0, 185, "ceil")
+	rbox("Lounge_NoteBoard", X0 + 0.12, X0 + 0.2, A + 0.5, A + 2.5, 110, 200, "furn")
+	for i, y in enumerate((A + 1.7, A + 5.1, A + 8.5)):
+		light(f"F1_L_Lounge{i}", X0 + R / 2, y, CH - 25, 9.0)
+	# 매점 (N 끝 칸 + 북동 모서리, ㄱ자): 진열대 2줄 · 북쪽 벽 냉장 쇼케이스 · 계산대 · 뒷문(동쪽 바깥)
+	SX = A + F1_W["N"][0] + F1_W["N"][1]  # 세탁실 ↔ 매점 벽
+	for y in (OUT - R + 1.3, OUT - R + 3.0):
+		rbox("Shop_Shelf", SX + 0.8, OUT - 1.6, y, y + 0.6, 0, 150, "furn")
+	rbox("Shop_Fridge", SX + 0.4, OUT - 0.4, OUT - 0.75, OUT - 0.15, 0, 200, "elev")
+	rbox("Shop_Counter", X0 + 1.2, X0 + 3.2, B + 0.6, B + 1.3, 0, 100, "furn")
+	for i, (x, y) in enumerate(((SX + 2.0, OUT - R / 2), (B + 1.5, OUT - R / 2), (X0 + 3.0, OUT - R / 2), (X0 + R / 2, B + 1.2))):
+		light(f"F1_L_Shop{i}", x, y, CH - 25, 10.0, (0.95, 1.0, 1.0))
 	light("F1_L_WC", A / 2, R / 2, CH - 25, 6.0)
 
 
@@ -430,28 +438,9 @@ def furnish_201():
 		rbox("R201_Desk", xa, xb, 2.4, 3.6, z0, z0 + 75, "furn")
 		rbox("R201_Wardrobe", xa, xb, 4.0, 5.1, z0, z0 + 200, "furn")
 	light("F2_L_R201", (x1 + x2) / 2, R / 2, z0 + CH - 25, 9.0)
-	rbox("F2_Lounge_Water", B - 0.7, B - 0.2, 0.3, 0.8, z0, z0 + 130, "ceil")
-
-
-def build_shop_annex():
-	"""1층 매점: E 날개(5.5m) + 동쪽 바깥으로 EXT만큼 늘린 단층 부분 → 약 9 × 10.2m"""
-	x2 = OUT + EXT
-	slab_rect = [("Shop_AnnexFloor", -SLAB, 0.0, "floor"), ("Shop_AnnexCeil", CH, CH + 10, "ceil"), ("Shop_AnnexRoof", FH - SLAB, FH, "roof")]
-	for name, za, zb, m in slab_rect:
-		rbox(name, OUT, x2 + T / 2, A - T / 2, B + T / 2, za, zb, m)
-	ys = [A + (i + 0.5) * Y / 3 for i in range(3)]
-	wall("Shop_Annex_E", "y", x2, A, B, 0.0, [(B - 0.8, "opening")], mat="outer")  # 알바생 뒷문
-	wall("Shop_Annex_S", "x", A, OUT, x2, 0.0, [((OUT + x2) / 2, "window")], mat="outer")
-	wall("Shop_Annex_N", "x", B, OUT, x2, 0.0, mat="outer")
-	rbox("Shop_AnnexParapet", x2 - 0.1, x2 + 0.1, A, B, FH, FH + 60, "outer")
-	# 진열대 3줄(남북으로) · 냉장 쇼케이스(동쪽 벽) · 계산대(입구 옆)
-	for x in (X0 + 1.9, X0 + 3.7, X0 + 5.5):
-		rbox("Shop_Shelf", x, x + 0.6, A + 1.4, B - 1.6, 0, 150, "furn")
-	rbox("Shop_Fridge", x2 - 0.75, x2 - 0.15, A + 0.4, B - 1.5, 0, 200, "elev")
-	rbox("Shop_Counter", X0 + 0.3, X0 + 1.0, A + 0.4, A + 2.4, 0, 100, "furn")
-	for i, x in enumerate((X0 + 2.3, X0 + 5.8)):
-		for j, y in enumerate(ys):
-			light(f"F1_L_Shop{i}{j}", x, y, CH - 25, 10.0, (0.95, 1.0, 1.0))
+	rbox("F2_Lounge_Water", OUT - 0.7, OUT - 0.2, OUT - R + 0.3, OUT - R + 0.8, z0, z0 + 130, "ceil")
+	rbox("F2_Lounge_Sofa", OUT - 3.0, OUT - 0.3, OUT - 1.1, OUT - 0.3, z0, z0 + 80, "furn")
+	light("F2_L_Lounge", OUT - R / 2, OUT - R / 2, z0 + CH - 25, 9.0)
 
 
 def build_roof():
