@@ -10,8 +10,9 @@ import unreal
 les = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 ues = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
 
-R, CW, CELL = 5.5, 2.4, 3.0
-A, B, OUT = R + CW, R + CW + 3 * CELL, 3 * CELL + 2 * (R + CW)
+R, CW, CELL, Y = 5.5, 2.4, 3.0, 10.2  # build_dorm_blockout.py와 같게
+A, B, OUT = R + CW, R + CW + Y, Y + 2 * (R + CW)
+EXT = 3.5
 X0 = OUT - R
 FH = 320.0
 M0, M1 = R + CW / 2, OUT - R - CW / 2
@@ -79,9 +80,9 @@ STEPS = [
 	(0.5, lambda: shot("04_arrive_f2")),
 	(0.5, lambda: put(M0, M0, 2, 0, -3)),
 	(1.0, lambda: shot("05_f2_corridor")),
-	(0.5, lambda: put(A + CELL + 1.5, 5.0, 2, 90, -10)),
+	(0.5, lambda: put(A + 4.2 + 2.1, 5.0, 2, 90, -10)),
 	(1.0, lambda: shot("06_room201")),
-	(0.5, lambda: put(A + 1.5 * CELL, M1, 3, 90, -5)),
+	(0.5, lambda: put((A + B) / 2, M1, 3, 90, -5)),
 	(1.0, lambda: shot("07_f3_courtyard")),
 	(0.5, lambda: put(M0 + 0.5, B + CW / 2, 4, 180, 0)),
 	(1.0, lambda: shot("08_f4_endwindow")),
@@ -89,6 +90,10 @@ STEPS = [
 	(1.5, lambda: shot("09_outside")),
 	(0.5, lambda: look_at(A + 1.0, 2.0, 5, B, B, -22)),
 	(1.0, lambda: shot("10_roof")),
+	(0.5, lambda: look_at(X0 + 1.4, B - 0.5, 1, OUT + EXT - 1.0, A + 1.0, -12)),
+	(1.0, lambda: shot("12_shop")),
+	(0.5, lambda: look_at(OUT + 14.0, A - 8.0, 1, OUT, (A + B) / 2, 6)),
+	(1.5, lambda: shot("13_outside_east")),
 	(0.5, lambda: (day().advance_phase(), day().advance_phase(), day().advance_phase())),  # 아침 → 순찰(밤)
 	(0.3, lambda: put(M0, M0, 2, 0, -3)),
 	(0.2, lambda: pawn().set_flashlight(True)),

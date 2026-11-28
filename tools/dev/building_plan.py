@@ -17,20 +17,37 @@ R = 5.5  # 방 깊이
 CW = 2.4  # 복도 폭 (사용자 11-29 "좁음" 1.8 → 2.4)
 CELL = 3.0  # 방 폭
 N = 3  # 날개 가운데 칸 수
-Y = N * CELL  # 중정 한 변
+# 칸 폭은 칸마다 다름 (사용자 11-29 "2인실 너무 작아"): 1인실 3.0 · 2인실·옛 큰 방 4.2 — DormHorror/Scripts/build_dorm_blockout.py와 같게
+W1, W2 = 3.0, 4.2
+UP_W = {"S": [W2, W2, 1.8], "W": [W1, W2, W1], "N": [W1, W1, W2], "E": [W2, W1, W1]}
+F1_W = {"S": [3.0, 3.6, 3.6], "E": [3.4, 3.4, 3.4], "N": [3.0, 3.0, 4.2], "W": [3.6, 3.6, 3.0]}
+Y = sum(UP_W["S"])  # 중정 한 변
+EXT = 3.5  # 1층 매점만 동쪽 바깥으로 늘림 (사용자 11-29 "편의점 너무 작아")
 WING = R + CW  # 날개 깊이
 OUT = Y + 2 * WING  # 바깥 한 변
 
 C = {"room": "#f1e6d2", "cor": "#a7b0b9", "stair": "#c0504d", "fac": "#7fa7c9", "staff": "#e5b85c",
 	"lock": "#8c8c8c", "yard": "#dfe9d8", "single": "#f6d2a8", "shop": "#8fc98f", "old": "#c9b8d6"}
 
-MID = {
-	"S": [(WING + i * CELL, 0, CELL, R) for i in range(N)],  # 서→동
-	"E": [(OUT - R, WING + i * CELL, R, CELL) for i in range(N)],  # 남→북
-	"N": [(WING + i * CELL, OUT - R, CELL, R) for i in range(N)],  # 서→동
-	"W": [(0, WING + i * CELL, R, CELL) for i in range(N)],  # 남→북
-}
 A, B = WING, WING + Y
+
+
+def mid_rects(widths):
+	"""칸 사각형 (x, y, 폭, 높이). S/N 서→동, W/E 남→북"""
+	out = {}
+	for side, ws in widths.items():
+		e = [A]
+		for w in ws:
+			e.append(e[-1] + w)
+		if side == "S":
+			out[side] = [(e[i], 0, ws[i], R) for i in range(N)]
+		elif side == "N":
+			out[side] = [(e[i], OUT - R, ws[i], R) for i in range(N)]
+		elif side == "W":
+			out[side] = [(0, e[i], R, ws[i]) for i in range(N)]
+		else:
+			out[side] = [(OUT - R, e[i], R, ws[i]) for i in range(N)]
+	return out
 CORNER = {
 	"SW": [(0, 0), (A, 0), (A, R), (R, R), (R, A), (0, A)],
 	"SE": [(B, 0), (OUT, 0), (OUT, A), (OUT - R, A), (OUT - R, R), (B, R)],
@@ -41,7 +58,9 @@ K = R * 0.48
 CORNER_C = {"SW": (K, K), "SE": (OUT - K, K), "NE": (OUT - K, OUT - K), "NW": (K, OUT - K)}
 
 
-def draw_floor(ax, title, mid, corner, extra=None):
+def draw_floor(ax, title, mid, corner, extra=None, widths=None):
+	widths = widths or UP_W
+	MID = mid_rects(widths)
 	ax.add_patch(Rectangle((A, A), Y, Y, fc=C["yard"], ec="#555", lw=0.8))
 	ax.text(OUT / 2, OUT / 2, f"중정 {Y:g}×{Y:g}m\n(1층에서만 나감)", ha="center", va="center", fontsize=8.5, color="#4a6b3a")
 	ring = [(R, R, OUT - 2 * R, CW), (R, OUT - R - CW, OUT - 2 * R, CW),
@@ -61,9 +80,9 @@ def draw_floor(ax, title, mid, corner, extra=None):
 			label, kind, span = (tuple(e) + (1,))[:3]
 			x, y, w, h = cells[i]
 			if side in ("S", "N"):
-				w = CELL * span
+				w = sum(widths[side][i:i + span])
 			else:
-				h = CELL * span
+				h = sum(widths[side][i:i + span])
 			ax.add_patch(Rectangle((x, y), w, h, fc=C[kind], ec="#333", lw=0.6))
 			ax.text(x + w / 2, y + h / 2, label, ha="center", va="center", fontsize=6.8)
 			i += span
@@ -83,26 +102,30 @@ def draw_floor(ax, title, mid, corner, extra=None):
 	if extra:
 		extra(ax)
 	ax.set_title(title, fontsize=12)
-	ax.set_xlim(-1.5, OUT + 1.5)
+	ax.set_xlim(-1.5, OUT + EXT + 1.5)
 	ax.set_ylim(-3.0, OUT + 2.0)
 	ax.set_aspect("equal")
 	ax.axis("off")
 
 
 def f1_extra(ax):
-	ax.annotate("현관 (바깥문)", xy=(A + CELL / 2, 0), xytext=(A + CELL / 2, -2.2), ha="center", fontsize=8.5,
+	hx = A + F1_W["S"][0] / 2
+	ax.annotate("현관 (바깥문)", xy=(hx, 0), xytext=(hx, -2.2), ha="center", fontsize=8.5,
 		arrowprops=dict(arrowstyle="-|>", color="#333"))
+	# 매점 늘린 부분 (1층만, 단층)
+	ax.add_patch(Rectangle((OUT, A), EXT, Y, fc=C["shop"], ec="#333", lw=0.6, ls=(0, (3, 2))))
+	ax.text(OUT + EXT / 2, A + Y / 2, "매점\n늘린 곳\n(단층)\n\n냉장\n쇼케이스\n\n뒷문↘", ha="center", va="center", fontsize=6.5)
 
 
 # 1층 (§14, 사용자 11-28 3차): 식당 없음 · 매점 3칸 · 세탁실 2칸 · 휴게실+취사실 합침 · 독서실+창고 → 창고
 F1_MID = {
 	"S": [("현관 홀\n신발장 · 우편함\n게시판", "cor"),
-		("사감실 (2칸, 약 10평)\n책상 · 창구(← 현관) · 열쇠함\n택배 보관 선반\n숙직 간이침대", "staff", 2), None],
-	"E": [("매점 (3칸, 약 15평)\n알바생 1 · 계산대\n진열대 · 음료장\n\n안쪽 벽에\n막힌 옛 배식구\n\n밤엔 셔터", "shop", 3)],
+		("사감실 (2칸, 약 12평)\n책상 · 창구(← 현관) · 열쇠함\n택배 보관 선반\n숙직 간이침대", "staff", 2), None],
+	"E": [("매점 (약 28평, 바깥으로 늘림)\n알바생 1 · 계산대\n진열대 · 음료장\n\n안쪽 벽에\n막힌 옛 배식구\n\n밤엔 셔터", "shop", 3)],
 	"N": [("세탁실 (2칸, 약 10평)\n세탁기 6 · 건조기 2\n전원 스위치 함", "fac", 2), None, None],
 	"W": [("창고 (2칸)", "lock", 2), None, ("번호가 다른\n옛 문패 방\n(잠김)", "old")],
 }
-NE_LOUNGE = [(OUT - R, B), (OUT, B), (OUT, OUT), (B - CELL, OUT), (B - CELL, OUT - R), (OUT - R, OUT - R)]
+NE_LOUNGE = [(OUT - R, B), (OUT, B), (OUT, OUT), (B - F1_W["N"][2], OUT), (B - F1_W["N"][2], OUT - R), (OUT - R, OUT - R)]
 F1_CORNER = {"SE": ("주 계단\n+ 엘리베이터\n(B 버튼은\n열쇠로 막힘)", "stair"), "SW": ("공용 화장실\n+ 사감 화장실", "fac"),
 	"NE": ("휴게실 · 취사실 (합침, 약 20평)\nTV · 소파 · 냉장고\n싱크 · 전자레인지 · 라면 조리", "fac", NE_LOUNGE, (OUT - R * 0.75, OUT - R * 0.5)),
 	"NW": ("비상계단 (잠김)\n지하 철문\n(잠김)", "lock")}
@@ -200,11 +223,11 @@ if __name__ == "__main__" and "--upper" in sys.argv:
 	fig.savefig(sys.argv[1], dpi=100)
 elif __name__ == "__main__":
 	fig, axs = plt.subplots(1, 2, figsize=(17, 9.6))
-	draw_floor(axs[0], "1층 — 사감실에서 출발·복귀", F1_MID, F1_CORNER, f1_extra)
+	draw_floor(axs[0], "1층 — 사감실에서 출발·복귀", F1_MID, F1_CORNER, f1_extra, widths=F1_W)
 	draw_floor(axs[1], "2층 (3층도 같음) — 1인실 6 · 2인실 4 = 14명", F2_MID, F2_CORNER)
 	loop = 4 * (OUT - 2 * R - CW)
 	fig.text(0.5, 0.015,
-		f"위에서 본 평면 · 남쪽이 아래 · 바깥 {OUT:g}×{OUT:g}m · 방 {CELL:g}×{R:g}m · 복도 {CW:g}m · 복도 한 바퀴 약 {loop:.0f}m (모두 [작업값]) · "
+		f"위에서 본 평면 · 남쪽이 아래 · 바깥 {OUT:g}×{OUT:g}m · 1인실 {W1:g}×{R:g}m · 2인실 {W2:g}×{R:g}m · 복도 {CW:g}m · 복도 한 바퀴 약 {loop:.0f}m (모두 [작업값]) · "
 		"초록 = 순찰 길(시계 방향) · 파란 점선 = 중정 창 · 보라 = 옛 건물 흔적 · 연베이지 = 2인실 · 주황 = 1인실",
 		ha="center", fontsize=9.5)
 	fig.tight_layout(rect=(0, 0.035, 1, 0.97))

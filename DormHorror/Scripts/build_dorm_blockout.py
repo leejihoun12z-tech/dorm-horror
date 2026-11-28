@@ -10,8 +10,13 @@ MAP = "/Game/Maps/Dorm_Blockout"
 CUBE = "/Engine/BasicShapes/Cube.Cube"
 
 # ---- 평면 [작업값] (building-layout §11·§17) ----
-R, CW, CELL, N = 5.5, 2.4, 3.0, 3  # 방 깊이 · 복도 폭 · 방 폭 · 날개 가운데 칸 수
-Y = N * CELL
+R, CW, CELL, N = 5.5, 2.4, 3.0, 3  # 방 깊이 · 복도 폭 · (옛) 방 폭 · 날개 가운데 칸 수
+# 칸 폭은 칸마다 다름 (사용자 11-29 "2인실 기준으로 너무 작아"): 1인실 3.0m · 2인실·옛 큰 방 4.2m
+W1, W2 = 3.0, 4.2
+UP_W = {"S": [W2, W2, 1.8], "W": [W1, W2, W1], "N": [W1, W1, W2], "E": [W2, W1, W1]}  # 2~4층 (S 마지막 = 층 휴게 코너)
+F1_W = {"S": [3.0, 3.6, 3.6], "E": [3.4, 3.4, 3.4], "N": [3.0, 3.0, 4.2], "W": [3.6, 3.6, 3.0]}  # 1층
+Y = sum(UP_W["S"])
+EXT = 3.5  # 1층 매점만 동쪽 바깥으로 늘림 (사용자 11-29 "편의점 너무 작아") [작업값]
 WING = R + CW
 OUT = Y + 2 * WING
 A, B = WING, WING + Y
@@ -230,9 +235,17 @@ CORNERS = {
 MERGE = {1: {("N", N)}}  # 1층 휴게실·취사실 = N 마지막 칸 + 북동 모서리 → 그 사이 벽만 뺌
 
 
-def cell_span(side, i, span):
+def edges(widths):
+	e = [A]
+	for w in widths:
+		e.append(e[-1] + w)
+	return e
+
+
+def cell_span(ws, i, span):
 	"""칸 i부터 span칸의 (시작, 끝) — S/N은 x, W/E는 y"""
-	return A + i * CELL, A + (i + span) * CELL
+	e = edges(ws)
+	return e[i], e[i + span]
 
 
 def build_floor(f):
@@ -242,6 +255,7 @@ def build_floor(f):
 	mids = F1_MIDS if f == 1 else upper_mids(f)
 	corners = CORNERS[1] if f == 1 else CORNERS["up"]
 	merge = MERGE.get(f, set())
+	widths = F1_W if f == 1 else UP_W
 
 	# 바닥 · 천장
 	slab(f"F{f}_Floor", z0, SLAB, [] if f == 1 else [STAIR_HOLE], "floor")
@@ -262,7 +276,7 @@ def build_floor(f):
 				i += 1
 				continue
 			name, kind, span = e
-			s1, s2 = cell_span(side, i, span)
+			s1, s2 = cell_span(widths[side], i, span)
 			m = (s1 + s2) / 2
 			ops.append((m, kind))
 			off = c + push * (T / 2 + 0.02)
@@ -305,7 +319,7 @@ def build_floor(f):
 				continue
 			if (side, i) in merge:
 				continue
-			pos = A + i * CELL
+			pos = edges(widths[side])[i]
 			ops = []
 			if f == 1 and side == "S" and i == 1:
 				ops = [(2.2, "hatch")]  # 사감실 창구 → 현관 홀
@@ -316,7 +330,8 @@ def build_floor(f):
 	wall(f"F{f}_NW_nook", "x", OUT - R, 0.0, R, z0)
 
 	# --- 중정 쪽 벽 ---
-	mids_c = [A + (i + 0.5) * CELL for i in range(N)]
+	mids_c = [A + (i + 0.5) * Y / N for i in range(N)]  # 중정 창·복도 불은 고르게 3개
+	cc = {sd: [(a + b) / 2 for a, b in zip(edges(widths[sd]), edges(widths[sd])[1:])] for sd in widths}  # 칸 가운데
 	for side, (axis, c) in {"S": ("x", A), "N": ("x", B), "W": ("y", A), "E": ("y", B)}.items():
 		ops = [(m, "court") for m in mids_c]
 		if f == 1 and side == "E":
@@ -324,15 +339,20 @@ def build_floor(f):
 		wall(f"F{f}_{side}_CourtWall", axis, c, A, B, z0, ops, mat="outer")
 
 	# --- 바깥벽 ---
-	win = [(m, "window") for m in mids_c]
+	def win(sd):
+		return [(m, "window") for m in cc[sd]]
 	outer = {
-		"S": ("x", 0.0, win + [(A / 2, "small")]),
-		"N": ("x", OUT, win + [(B + WING / 2, "small")]),
-		"W": ("y", 0.0, win + [(A / 2, "small")]),
-		"E": ("y", OUT, win + [(B + WING / 2, "small")]),
+		"S": ("x", 0.0, win("S") + [(A / 2, "small")]),
+		"N": ("x", OUT, win("N") + [(B + WING / 2, "small")]),
+		"W": ("y", 0.0, win("W") + [(A / 2, "small")]),
+		"E": ("y", OUT, win("E") + [(B + WING / 2, "small")]),
 	}
 	if f == 1:
-		outer["S"] = ("x", 0.0, [(A + CELL / 2, "outdoor")] + win[1:] + [(A / 2, "small")])
+		outer["S"] = ("x", 0.0, [(cc["S"][0], "outdoor")] + win("S")[1:] + [(A / 2, "small")])
+		# 동쪽은 매점 늘린 곳만 벽을 뺌 → 아래 build_shop_annex
+		wall("F1_E_Outer_S", "y", OUT, 0.0, A, z0, mat="outer")
+		wall("F1_E_Outer_N", "y", OUT, B, OUT, z0, [(B + WING / 2, "small")], mat="outer")
+		del outer["E"]
 	if f == 4:
 		outer["W"][2].append((B + CW / 2, "endwin"))
 	for side, (axis, c, ops) in outer.items():
@@ -366,23 +386,18 @@ def furnish_f1():
 	global FOLDER
 	FOLDER = "Blockout/F1_Furniture"
 	# 사감실 (S 1~2칸): 창구 앞 책상 · 택배 선반 · 숙직 침대
-	thing("desk", A + CELL + 0.2, A + CELL + 0.9, 1.4, 3.0, 0, 75)
+	HX = A + F1_W["S"][0]  # 현관 홀 ↔ 사감실 벽(창구)
+	thing("desk", HX + 0.2, HX + 0.9, 1.4, 3.0, 0, 75)
 	rbox("Office_Shelf", B - 0.5, B - 0.1, 2.6, 4.6, 0, 180, "furn")  # 택배 선반
 	thing("bed", B - 1.0, B - 0.15, 0.3, 2.3, 0, 45)
-	rbox("Office_KeyBox", A + CELL + 0.12, A + CELL + 0.2, 3.6, 4.2, 120, 180, "furn")
-	light("F1_L_Office0", A + CELL + 1.5, 2.7, CH - 25, 12.0)
-	light("F1_L_Office1", A + CELL + 4.5, 2.7, CH - 25, 12.0)
+	rbox("Office_KeyBox", HX + 0.12, HX + 0.2, 3.6, 4.2, 120, 180, "furn")
+	light("F1_L_Office0", HX + 1.8, 2.7, CH - 25, 12.0)
+	light("F1_L_Office1", B - 1.8, 2.7, CH - 25, 12.0)
 	# 현관 홀: 신발장 · 우편함
 	rbox("Hall_ShoeRack", A + 0.15, A + 0.55, 0.6, 4.4, 0, 120, "furn")
-	rbox("Hall_Mailbox", A + CELL - 0.5, A + CELL - 0.15, 3.3, 4.6, 100, 170, "furn")
-	light("F1_L_Hall", A + CELL / 2, 2.7, CH - 25, 9.0)
-	# 매점 (E 3칸): 진열대 2줄 · 냉장 쇼케이스 · 계산대
-	for x in (X0 + 1.5, X0 + 3.3):
-		rbox("Shop_Shelf", x, x + 0.6, A + 1.2, B - 1.8, 0, 150, "furn")
-	rbox("Shop_Fridge", OUT - 0.75, OUT - 0.15, A + 0.7, B - 0.7, 0, 200, "elev")
-	rbox("Shop_Counter", X0 + 0.3, X0 + 1.0, A + 0.4, A + 2.0, 0, 100, "furn")
-	for i, y in enumerate((A + 1.5, A + 4.5, A + 7.5)):
-		light(f"F1_L_Shop{i}", X0 + 2.75, y, CH - 25, 12.0, (0.95, 1.0, 1.0))
+	rbox("Hall_Mailbox", HX - 0.5, HX - 0.15, 3.3, 4.6, 100, 170, "furn")
+	light("F1_L_Hall", (A + HX) / 2, 2.7, CH - 25, 9.0)
+	build_shop_annex()
 	# 세탁실 (N 0~1칸): 세탁기 6 · 건조기 2(겹쳐 쌓기)
 	for i in range(6):
 		x = A + 0.3 + i * 0.75
@@ -394,7 +409,8 @@ def furnish_f1():
 	# 휴게실·취사실 (N 2칸 + 북동): 소파 · 낮은 탁자 · TV · 냉장고 · 싱크
 	rbox("Lounge_Sofa", B - 2.6, B - 0.4, OUT - 1.3, OUT - 0.4, 0, 80, "furn")
 	rbox("Lounge_Table", B - 2.2, B - 0.8, OUT - 2.6, OUT - 1.8, 0, 45, "furn")
-	rbox("Lounge_TV", A + 2 * CELL + 0.15, A + 2 * CELL + 0.35, OUT - 3.5, OUT - 2.1, 80, 160, "elev")
+	LX = A + F1_W["N"][0] + F1_W["N"][1]  # 세탁실 ↔ 휴게실 벽
+	rbox("Lounge_TV", LX + 0.15, LX + 0.35, OUT - 3.5, OUT - 2.1, 80, 160, "elev")
 	rbox("Kitchen_Counter", OUT - 0.8, OUT - 0.2, B + 1.0, OUT - 1.0, 0, 90, "furn")
 	rbox("Kitchen_Fridge", OUT - 0.85, OUT - 0.2, B + 0.1, B + 0.9, 0, 185, "ceil")
 	light("F1_L_Lounge0", B - 1.5, OUT - R / 2, CH - 25, 9.0)
@@ -407,7 +423,7 @@ def furnish_201():
 	global FOLDER
 	FOLDER = "Blockout/F2_Furniture"
 	z0 = FH
-	x1, x2 = A + CELL, A + 2 * CELL
+	x1, x2 = A + UP_W["S"][0], A + UP_W["S"][0] + UP_W["S"][1]
 	for xa, xb in ((x1 + 0.1, x1 + 1.0), (x2 - 1.0, x2 - 0.1)):
 		rbox("R201_Bed", xa, xb, 0.2, 2.2, z0, z0 + 45, "furn")
 	for xa, xb in ((x1 + 0.1, x1 + 0.7), (x2 - 0.7, x2 - 0.1)):
@@ -415,6 +431,27 @@ def furnish_201():
 		rbox("R201_Wardrobe", xa, xb, 4.0, 5.1, z0, z0 + 200, "furn")
 	light("F2_L_R201", (x1 + x2) / 2, R / 2, z0 + CH - 25, 9.0)
 	rbox("F2_Lounge_Water", B - 0.7, B - 0.2, 0.3, 0.8, z0, z0 + 130, "ceil")
+
+
+def build_shop_annex():
+	"""1층 매점: E 날개(5.5m) + 동쪽 바깥으로 EXT만큼 늘린 단층 부분 → 약 9 × 10.2m"""
+	x2 = OUT + EXT
+	slab_rect = [("Shop_AnnexFloor", -SLAB, 0.0, "floor"), ("Shop_AnnexCeil", CH, CH + 10, "ceil"), ("Shop_AnnexRoof", FH - SLAB, FH, "roof")]
+	for name, za, zb, m in slab_rect:
+		rbox(name, OUT, x2 + T / 2, A - T / 2, B + T / 2, za, zb, m)
+	ys = [A + (i + 0.5) * Y / 3 for i in range(3)]
+	wall("Shop_Annex_E", "y", x2, A, B, 0.0, [(B - 0.8, "opening")], mat="outer")  # 알바생 뒷문
+	wall("Shop_Annex_S", "x", A, OUT, x2, 0.0, [((OUT + x2) / 2, "window")], mat="outer")
+	wall("Shop_Annex_N", "x", B, OUT, x2, 0.0, mat="outer")
+	rbox("Shop_AnnexParapet", x2 - 0.1, x2 + 0.1, A, B, FH, FH + 60, "outer")
+	# 진열대 3줄(남북으로) · 냉장 쇼케이스(동쪽 벽) · 계산대(입구 옆)
+	for x in (X0 + 1.9, X0 + 3.7, X0 + 5.5):
+		rbox("Shop_Shelf", x, x + 0.6, A + 1.4, B - 1.6, 0, 150, "furn")
+	rbox("Shop_Fridge", x2 - 0.75, x2 - 0.15, A + 0.4, B - 1.5, 0, 200, "elev")
+	rbox("Shop_Counter", X0 + 0.3, X0 + 1.0, A + 0.4, A + 2.4, 0, 100, "furn")
+	for i, x in enumerate((X0 + 2.3, X0 + 5.8)):
+		for j, y in enumerate(ys):
+			light(f"F1_L_Shop{i}{j}", x, y, CH - 25, 10.0, (0.95, 1.0, 1.0))
 
 
 def build_roof():
@@ -471,7 +508,7 @@ def build_world():
 	s.set_editor_property("motion_blur_amount", 0.0)
 	ppv.set_editor_property("settings", s)
 	ppv.set_folder_path(FOLDER)
-	ps = eas.spawn_actor_from_class(unreal.PlayerStart, P(A + CELL + 3.0, 3.0, 100), unreal.Rotator(roll=0.0, pitch=0.0, yaw=-90.0))
+	ps = eas.spawn_actor_from_class(unreal.PlayerStart, P(B - 3.0, 3.0, 100), unreal.Rotator(roll=0.0, pitch=0.0, yaw=-90.0))
 	ps.set_actor_label("PlayerStart")
 	ps.set_folder_path(FOLDER)
 
