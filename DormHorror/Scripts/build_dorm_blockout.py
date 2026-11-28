@@ -13,6 +13,8 @@ MAP = "/Game/Maps/Dorm_Blockout"
 KIT = os.environ.get("DORM_KIT_STYLE", "Toon")
 KIT = None if KIT.lower() == "none" else KIT
 KIT_CACHE = {}
+# 룩: "toon" = 화풍 S06 빛 + S31 셀 셰이딩 [확정, 사용자 11-29] (색 팔레트 + PP_Toon 후처리) / "gray" = 회색 상자 색
+LOOK = os.environ.get("DORM_LOOK", "toon").lower()
 CUBE = "/Engine/BasicShapes/Cube.Cube"
 
 # ---- 평면 [작업값] (building-layout §11·§17) ----
@@ -55,12 +57,18 @@ def log(msg):
 
 
 # ---------- 재질 (회색 상자 색 구분용) ----------
-COLORS = {
+GRAY_COLORS = {
 	"wall": (0.62, 0.62, 0.60), "outer": (0.55, 0.53, 0.50), "floor": (0.33, 0.32, 0.30), "ceil": (0.78, 0.78, 0.76),
 	"door": (0.40, 0.25, 0.14), "locked": (0.30, 0.07, 0.07), "stair": (0.58, 0.42, 0.28), "elev": (0.42, 0.45, 0.50),
 	"ground": (0.20, 0.24, 0.18), "furn": (0.52, 0.47, 0.40), "roof": (0.45, 0.44, 0.42),
 	"exit": (0.10, 0.55, 0.22), "red": (0.60, 0.07, 0.05),
 }
+# S06 애니 배경(크림 벽 · 푸른 벽 · 따뜻한 창빛) + S31 셀 셰이딩(나무색 문·가구) 팔레트 [작업값]
+TOON_COLORS = dict(GRAY_COLORS,
+	wall=(0.86, 0.82, 0.74), outer=(0.50, 0.63, 0.80), floor=(0.68, 0.60, 0.50), ceil=(0.93, 0.91, 0.87),
+	door=(0.58, 0.34, 0.16), locked=(0.42, 0.16, 0.12), stair=(0.66, 0.46, 0.28), elev=(0.48, 0.58, 0.70),
+	furn=(0.72, 0.52, 0.32), roof=(0.62, 0.60, 0.56), ground=(0.40, 0.52, 0.32))
+COLORS = TOON_COLORS if LOOK == "toon" else GRAY_COLORS
 
 
 def make_mats():
@@ -431,7 +439,10 @@ def build_floor(f):
 	pts = [(m, m0) for m in mids_c] + [(m, m1) for m in mids_c] + [(m0, m) for m in mids_c] + [(m1, m) for m in mids_c]
 	pts += [(m0, m0), (m1, m0), (m0, m1), (m1, m1)]
 	for i, (x, y) in enumerate(pts):
-		light(f"F{f}_L_Corr{i}", x, y, zc, 7.0, (0.92, 1.0, 0.95))
+		if LOOK == "toon":
+			light(f"F{f}_L_Corr{i}", x, y, zc, 8.0, (1.0, 0.95, 0.88), radius=900.0)
+		else:
+			light(f"F{f}_L_Corr{i}", x, y, zc, 7.0, (0.92, 1.0, 0.95))
 		along_x = abs(y - m0) < 0.01 or abs(y - m1) < 0.01  # 남·북 복도는 동서로 김
 		kit("SM_Lamp", x, y, z0 + CH, 90.0 if along_x and not (abs(x - m0) < 0.01 or abs(x - m1) < 0.01) else 0.0)
 	h1 = (mids_c[0] + mids_c[1]) / 2
@@ -533,12 +544,16 @@ def build_roof():
 def build_world():
 	global FOLDER
 	FOLDER = "Blockout/World"
-	rbox("Ground", -40.0, OUT + 40.0, -40.0, OUT + 40.0, -60, -1, "ground")
+	rbox("Ground", -300.0, OUT + 300.0, -300.0, OUT + 300.0, -60, -1, "ground")  # 창밖 지평선까지
+	toon = LOOK == "toon"
+	# 툰: 남서쪽 낮은 해 → 남쪽 방 창으로 따뜻한 빛이 깊게 들어옴 (S06)
 	sun = eas.spawn_actor_from_class(unreal.DirectionalLight, unreal.Vector(0, 0, 3000),
-		unreal.Rotator(roll=0.0, pitch=-55.0, yaw=-55.0))
+		unreal.Rotator(roll=0.0, pitch=-36.0 if toon else -55.0, yaw=-70.0 if toon else -55.0))
 	sun.set_actor_label("Sun")
 	sc = sun.light_component
-	sc.set_intensity(5.0)
+	sc.set_intensity(10.0 if toon else 5.0)
+	if toon:
+		sc.set_light_color(unreal.LinearColor(1.0, 0.82, 0.62, 1.0))
 	sc.set_editor_property("atmosphere_sun_light", True)
 	sun.tags = ["Dorm_Ceiling"]
 	sky = eas.spawn_actor_from_class(unreal.SkyAtmosphere, unreal.Vector(0, 0, 0))
@@ -548,17 +563,34 @@ def build_world():
 	slc = skl.light_component
 	slc.set_mobility(unreal.ComponentMobility.MOVABLE)
 	slc.set_editor_property("real_time_capture", True)
-	slc.set_intensity(1.0)
-	for a in (sun, sky, skl):
+	slc.set_intensity(1.3 if toon else 1.0)
+	if toon:
+		slc.set_light_color(unreal.LinearColor(0.82, 0.90, 1.0, 1.0))
+	fog = eas.spawn_actor_from_class(unreal.ExponentialHeightFog, unreal.Vector(0, 0, 0))
+	fog.set_actor_label("Fog")
+	fog.component.set_fog_density(0.01)
+	for a in (sun, sky, skl, fog):
 		a.set_folder_path(FOLDER)
 	ppv = eas.spawn_actor_from_class(unreal.PostProcessVolume, unreal.Vector(0, 0, 0))
 	ppv.set_actor_label("PPV")
 	ppv.set_editor_property("unbound", True)
 	s = ppv.settings
 	s.set_editor_property("override_auto_exposure_bias", True)
-	s.set_editor_property("auto_exposure_bias", -1.5)
+	s.set_editor_property("auto_exposure_bias", -0.9 if toon else -1.5)
 	s.set_editor_property("override_motion_blur_amount", True)  # 움직임 흐림 끔 (사용자 11-29 "어지러움")
 	s.set_editor_property("motion_blur_amount", 0.0)
+	if toon and eal.does_asset_exist("/Game/Look/PP_Toon"):
+		wb = unreal.WeightedBlendables()
+		wb.set_editor_property("array", [unreal.WeightedBlendable(weight=1.0, object=unreal.load_asset("/Game/Look/PP_Toon"))])
+		s.set_editor_property("weighted_blendables", wb)
+		s.set_editor_property("override_bloom_intensity", True)
+		s.set_editor_property("bloom_intensity", 0.9)
+		s.set_editor_property("override_color_saturation", True)
+		s.set_editor_property("color_saturation", unreal.Vector4(1.35, 1.35, 1.35, 1.0))
+		s.set_editor_property("override_color_contrast", True)
+		s.set_editor_property("color_contrast", unreal.Vector4(1.12, 1.12, 1.12, 1.0))
+		s.set_editor_property("override_white_temp", True)
+		s.set_editor_property("white_temp", 7200.0)  # 기준 6500보다 높이면 화면이 따뜻해짐
 	ppv.set_editor_property("settings", s)
 	ppv.set_folder_path(FOLDER)
 	ps = eas.spawn_actor_from_class(unreal.PlayerStart, P(B - 3.0, 3.0, 100), unreal.Rotator(roll=0.0, pitch=0.0, yaw=-90.0))
