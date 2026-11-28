@@ -66,12 +66,12 @@ protected:
 	UPROPERTY(Config)
 	TSoftObjectPtr<UInputAction> FlashlightAction;
 
-	/** 서 있을 때 눈높이(캡슐 중심 기준, cm). 캡슐 반높이 88 + 72 = 바닥에서 160 [작업값] */
-	UPROPERTY(EditAnywhere, Category = "Dorm|Move")
-	float EyeHeight = 72.f;
+	/** 서 있을 때 눈높이(캡슐 중심 기준, cm). 캡슐 반높이 88 + 64 = 바닥에서 152 [작업값] — 사용자 11-29 "키가 좀 큼" (160 → 152). DefaultGame.ini에서 바꿀 수 있음 */
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Move")
+	float EyeHeight = 64.f;
 
 	/** 숙였을 때 눈높이(캡슐 중심 기준). 반높이 50 + 40 = 바닥에서 90 [작업값] */
-	UPROPERTY(EditAnywhere, Category = "Dorm|Move")
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Move")
 	float CrouchEyeHeight = 40.f;
 
 	/** 눈높이가 따라가는 빠르기 */
@@ -81,8 +81,9 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Dorm|Interact")
 	float InteractRange = 250.f;
 
+	/** 마우스로 화면 돌리는 빠르기 배율 [작업값] — 사용자 11-29 "너무 빠름" (1 → 0.5). DefaultGame.ini에서 바꿈 */
 	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Look")
-	float LookScale = 1.f;
+	float LookScale = 0.5f;
 
 private:
 	void Move(const FInputActionValue& Value);
@@ -94,5 +95,5 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<ADormInteractable> Focus;
 
-	float EyeZ = 72.f;
+	float EyeZ = 64.f;
 };

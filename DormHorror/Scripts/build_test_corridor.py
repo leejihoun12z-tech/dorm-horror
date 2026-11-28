@@ -187,6 +187,8 @@ def build_level():
 	s = ppv.settings
 	s.set_editor_property("override_auto_exposure_bias", True)
 	s.set_editor_property("auto_exposure_bias", -1.5)
+	s.set_editor_property("override_motion_blur_amount", True)  # 움직임 흐림 끔 (사용자 11-29 "어지러움")
+	s.set_editor_property("motion_blur_amount", 0.0)
 	ppv.set_editor_property("settings", s)
 
 	ps = eas.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(-250, 0, 100))

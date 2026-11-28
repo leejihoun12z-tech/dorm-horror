@@ -10,8 +10,8 @@ import unreal
 les = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 ues = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
 
-R, CW, CELL = 5.5, 1.8, 3.0
-A, B, OUT = 7.3, 16.3, 23.6
+R, CW, CELL = 5.5, 2.4, 3.0
+A, B, OUT = R + CW, R + CW + 3 * CELL, 3 * CELL + 2 * (R + CW)
 X0 = OUT - R
 FH = 320.0
 M0, M1 = R + CW / 2, OUT - R - CW / 2
@@ -62,7 +62,7 @@ def where(tag):
 SOUTH, NORTH, WEST = unreal.Vector(0, 1, 0), unreal.Vector(0, -1, 0), unreal.Vector(-1, 0, 0)
 
 STEPS = [
-	(0.0, lambda: look_at(B - 1.0, 1.0, 1, A + CELL, 2.2, -8)),
+	(0.0, lambda: look_at(B - 1.6, 1.0, 1, A + CELL, 2.2, -8)),
 	(1.0, lambda: shot("01_office_hatch")),
 	(0.5, lambda: put(M0, M0, 1, 0, -3)),
 	(1.0, lambda: shot("02_f1_corridor")),

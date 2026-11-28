@@ -424,7 +424,7 @@ _엔진 시험 결과 `engine-test-corridor.md` §5. Claude가 거의 다 만들
 | 편집기 자동화 | Python(`Scripts/`) — 레벨 짓기·자산 가져오기·DataTable 넣기·찍기 | 엔진 시험에서 편집기 클릭 0번으로 검증됨 |
 | 내용 데이터 | 원본 = 저장소 `data/*.csv` → Python으로 DataTable에 넣음 | §3 원칙 "내용 = 표에 한 줄" 유지 |
 | 입력 | Enhanced Input(Input Action + Mapping Context). 키를 코드에 직접 안 씀 | D3 조작 [확정] 그대로. 숙이기는 누르는 동안(걸어 보기 판은 켜고 끄기였음) |
-| 1인칭 | 엔진 1인칭 템플릿에서 출발, 걷기 2.6 m/s · 숙여 1.2 m/s | 사용자 걸어 보기 소감 (engine-test-corridor §5-5) |
+| 1인칭 | 엔진 1인칭 템플릿에서 출발, 걷기 2.6 m/s · 숙여 1.2 m/s · 눈높이 152cm · 마우스 배율 0.5 · 움직임 흐림 끔 | 사용자 걸어 보기 소감 (engine-test-corridor §5-5, building-layout §23-1) |
 | 캐릭터 | 종이인형극 빌보드 [확정 방향] → 평면 메시 + 머티리얼로 그림 바꾸기. Godot `paper_puppet.gd`는 참고만 하고 다시 만듦 | §5-5-5 |
 | 룩 | 엔진 시험의 `MPC_Dorm.Realism` + `M_ToonReal` + 후처리 `PP_Toon`을 이어 씀 | 카툰→현실 [후보] (look-exploration §10) |
 | 대화 | 직접 만든 간단한 장치(UMG 대사창 + 대사 표). 플러그인은 필요해지면 비교 [후보] | 작게 시작 |

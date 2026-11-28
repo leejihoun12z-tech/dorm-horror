@@ -10,7 +10,7 @@ MAP = "/Game/Maps/Dorm_Blockout"
 CUBE = "/Engine/BasicShapes/Cube.Cube"
 
 # ---- 평면 [작업값] (building-layout §11·§17) ----
-R, CW, CELL, N = 5.5, 1.8, 3.0, 3  # 방 깊이 · 복도 폭 · 방 폭 · 날개 가운데 칸 수
+R, CW, CELL, N = 5.5, 2.4, 3.0, 3  # 방 깊이 · 복도 폭 · 방 폭 · 날개 가운데 칸 수
 Y = N * CELL
 WING = R + CW
 OUT = Y + 2 * WING
@@ -467,6 +467,8 @@ def build_world():
 	s = ppv.settings
 	s.set_editor_property("override_auto_exposure_bias", True)
 	s.set_editor_property("auto_exposure_bias", -1.5)
+	s.set_editor_property("override_motion_blur_amount", True)  # 움직임 흐림 끔 (사용자 11-29 "어지러움")
+	s.set_editor_property("motion_blur_amount", 0.0)
 	ppv.set_editor_property("settings", s)
 	ppv.set_folder_path(FOLDER)
 	ps = eas.spawn_actor_from_class(unreal.PlayerStart, P(A + CELL + 3.0, 3.0, 100), unreal.Rotator(roll=0.0, pitch=0.0, yaw=-90.0))
