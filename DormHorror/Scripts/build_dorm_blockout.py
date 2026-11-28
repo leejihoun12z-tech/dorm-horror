@@ -1,0 +1,496 @@
+"""별관 전체 회색 상자: building-layout.md §14~§18 평면(1~4층 + 옥상)을 실제 치수로 짓는다. 크기·배치는 [작업값].
+실행(끝나면 편집기가 닫힘):
+  UnrealEditor.exe DormHorror.uproject -ExecutePythonScript="<이 파일>"
+평면 숫자는 tools/dev/building_plan.py와 같다. 한쪽을 바꾸면 다른 쪽도 고친다.
+좌표: 평면 x = 동(→ UE +X), 평면 y = 북(→ UE -Y), 남서 바깥 모서리가 원점. 평면은 m, 높이는 cm.
+"""
+import unreal
+
+MAP = "/Game/Maps/Dorm_Blockout"
+CUBE = "/Engine/BasicShapes/Cube.Cube"
+
+# ---- 평면 [작업값] (building-layout §11·§17) ----
+R, CW, CELL, N = 5.5, 1.8, 3.0, 3  # 방 깊이 · 복도 폭 · 방 폭 · 날개 가운데 칸 수
+Y = N * CELL
+WING = R + CW
+OUT = Y + 2 * WING
+A, B = WING, WING + Y
+FH, CH = 320.0, 260.0  # 층 높이 · 천장 높이 (§10 표)
+T = 0.2  # 벽 두께 m
+SLAB = 20.0
+FLOORS = 4
+X0 = OUT - R  # 남동 모서리(주 계단·엘리베이터) 정사각형의 서쪽 끝
+
+# 주 계단: 두 번 꺾는 계단(한 번에 10단 · 16cm · 28cm). u = x - X0, v = y
+STAIR_HOLE = (X0 + 1.7, X0 + 5.3, 0.1, 5.0)
+ELEV = (X0 + 0.05, X0 + 1.6, 0.1, 5.3)
+STEPS, RISE, RUN = 10, 16.0, 0.28
+
+tools = unreal.AssetToolsHelpers.get_asset_tools()
+eal = unreal.EditorAssetLibrary
+eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+les = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+MEL = unreal.MaterialEditingLibrary
+
+MATS = {}
+MESH = None
+FOLDER = "Blockout"
+COUNT = {"actors": 0}
+
+
+def log(msg):
+	unreal.log(f"[DormBlock] {msg}")
+
+
+# ---------- 재질 (회색 상자 색 구분용) ----------
+COLORS = {
+	"wall": (0.62, 0.62, 0.60), "outer": (0.55, 0.53, 0.50), "floor": (0.33, 0.32, 0.30), "ceil": (0.78, 0.78, 0.76),
+	"door": (0.40, 0.25, 0.14), "locked": (0.30, 0.07, 0.07), "stair": (0.58, 0.42, 0.28), "elev": (0.42, 0.45, 0.50),
+	"ground": (0.20, 0.24, 0.18), "furn": (0.52, 0.47, 0.40), "roof": (0.45, 0.44, 0.42),
+}
+
+
+def make_mats():
+	parent = unreal.load_asset("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")
+	try:
+		log(f"부모 재질 색 이름: {[str(n) for n in MEL.get_vector_parameter_names(parent)]}")
+	except Exception as e:  # noqa: BLE001
+		log(f"색 이름 못 읽음: {e}")
+	for k, c in COLORS.items():
+		path = f"/Game/Blockout/MI_Block_{k}"
+		if eal.does_asset_exist(path):
+			mi = unreal.load_asset(path)
+		else:
+			mi = tools.create_asset(f"MI_Block_{k}", "/Game/Blockout", unreal.MaterialInstanceConstant,
+				unreal.MaterialInstanceConstantFactoryNew())
+		mi.set_editor_property("parent", parent)
+		MEL.set_material_instance_vector_parameter_value(mi, "Color", unreal.LinearColor(c[0], c[1], c[2], 1.0))
+		MEL.update_material_instance(mi)
+		eal.save_loaded_asset(mi)
+		MATS[k] = mi
+
+
+# ---------- 상자 ----------
+def P(x, y, z):
+	return unreal.Vector(x * 100.0, -y * 100.0, z)
+
+
+def rbox(name, x1, x2, y1, y2, za, zb, mat="wall"):
+	"""평면 [x1,x2]×[y1,y2] m, 높이 [za,zb] cm 인 상자"""
+	x1, x2 = min(x1, x2), max(x1, x2)
+	y1, y2 = min(y1, y2), max(y1, y2)
+	sx, sy, sz = (x2 - x1) * 100.0, (y2 - y1) * 100.0, zb - za
+	if sx < 1 or sy < 1 or sz < 1:
+		return None
+	a = eas.spawn_actor_from_class(unreal.StaticMeshActor, P((x1 + x2) / 2, (y1 + y2) / 2, (za + zb) / 2))
+	a.set_actor_label(name)
+	a.set_actor_scale3d(unreal.Vector(sx / 100.0, sy / 100.0, sz / 100.0))
+	smc = a.static_mesh_component
+	smc.set_static_mesh(MESH)
+	smc.set_material(0, MATS[mat])
+	a.set_folder_path(FOLDER)
+	COUNT["actors"] += 1
+	return a
+
+
+# 문·창 종류: (폭 m, 아래 cm, 위 cm, 채움 재질 또는 None)
+OPEN = {
+	"room": (0.9, 0, 210, "door"),  # 닫힌 방문
+	"locked": (0.9, 0, 210, "locked"),  # 잠긴 문
+	"opening": (1.0, 0, 210, None),  # 열린 출입구
+	"wide": (2.0, 0, 230, None),  # 매점·휴게 같은 넓은 입구
+	"arch": (2.4, 0, 250, None),  # 현관 홀 ↔ 복도
+	"window": (1.2, 90, 210, None),
+	"court": (1.6, 90, 220, None),  # 중정 창
+	"small": (0.8, 150, 210, None),  # 화장실 높은 창
+	"endwin": (1.0, 80, 220, None),  # 4층 '복도 끝' 창문(수칙 6)
+	"outdoor": (1.8, 0, 230, None),  # 현관 바깥문
+	"courtdoor": (1.2, 0, 220, None),  # 1층 중정 문
+	"hatch": (1.2, 100, 200, None),  # 사감실 창구
+}
+
+
+def wall(name, axis, c, s1, s2, z0, ops=(), h=FH, mat="wall", ext=True):
+	"""axis 'x' = y=c 선을 따라 x s1..s2 / 'y' = x=c 선을 따라 y s1..s2. ops = [(가운데 m, 종류)]"""
+	e = T / 2
+
+	def piece(a1, a2, za, zb, m=mat, th=e):
+		if axis == "x":
+			rbox(name, a1, a2, c - th, c + th, z0 + za, z0 + zb, m)
+		else:
+			rbox(name, c - th, c + th, a1, a2, z0 + za, z0 + zb, m)
+
+	ex = e if ext else 0.0  # 칸 사이 벽은 늘이지 않음(바깥벽 면과 겹쳐 줄무늬가 생김)
+	cur = s1 - ex
+	for mid, kind in sorted(ops):
+		w, lo, hi, fill = OPEN[kind]
+		o1, o2 = mid - w / 2, mid + w / 2
+		piece(cur, o1, 0, h)
+		if lo > 0:
+			piece(o1, o2, 0, lo)
+		if hi < h:
+			piece(o1, o2, hi, h)
+		if fill:
+			piece(o1, o2, lo, hi, fill, 0.03)
+		cur = o2
+	piece(cur, s2 + ex, 0, h)
+
+
+def slab(name, z_top, th, holes, mat, keep_court=False):
+	"""바깥 정사각형 − 중정 − 구멍들을 격자로 나눠 상자로 채움"""
+	outs = ([] if keep_court else [(A, B, A, B)]) + list(holes)
+	xs = sorted({0.0, OUT, A, B, *[h[0] for h in holes], *[h[1] for h in holes]})
+	ys = sorted({0.0, OUT, A, B, *[h[2] for h in holes], *[h[3] for h in holes]})
+	for j in range(len(ys) - 1):
+		cy = (ys[j] + ys[j + 1]) / 2
+		run = None
+		for i in range(len(xs) - 1):
+			cx = (xs[i] + xs[i + 1]) / 2
+			inside = not any(r[0] < cx < r[1] and r[2] < cy < r[3] for r in outs)
+			if inside:
+				run = (run[0] if run else xs[i], xs[i + 1])
+			elif run:
+				rbox(name, run[0], run[1], ys[j], ys[j + 1], z_top - th, z_top, mat)
+				run = None
+		if run:
+			rbox(name, run[0], run[1], ys[j], ys[j + 1], z_top - th, z_top, mat)
+
+
+def label(text, x, y, z, yaw, size=22.0, color=(0.05, 0.05, 0.05)):
+	a = eas.spawn_actor_from_class(unreal.TextRenderActor, P(x, y, z), unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw))
+	a.set_actor_label(f"Label_{text}")
+	t = a.text_render
+	t.set_text(text)
+	t.set_world_size(size)
+	t.set_horizontal_alignment(unreal.HorizTextAligment.EHTA_CENTER)
+	t.set_text_render_color(unreal.Color(r=int(color[0] * 255), g=int(color[1] * 255), b=int(color[2] * 255), a=255))
+	a.set_folder_path(FOLDER)
+
+
+def light(name, x, y, z, cd, color=(1.0, 0.95, 0.88), tag="Dorm_Ceiling", radius=650.0, shadows=False):
+	a = eas.spawn_actor_from_class(unreal.PointLight, P(x, y, z))
+	a.set_actor_label(name)
+	c = a.point_light_component
+	c.set_mobility(unreal.ComponentMobility.MOVABLE)
+	c.set_editor_property("intensity_units", unreal.LightUnits.CANDELAS)
+	c.set_intensity(cd)
+	c.set_light_color(unreal.LinearColor(*color, 1.0))
+	c.set_attenuation_radius(radius)
+	c.set_cast_shadows(shadows)
+	a.tags = [tag]
+	a.set_folder_path(FOLDER)
+	return a
+
+
+def thing(id_, x1, x2, y1, y2, za, zb):
+	"""쓰는 물건(data/interactables.csv 의 Id)"""
+	a = eas.spawn_actor_from_class(unreal.DormInteractable, P((x1 + x2) / 2, (y1 + y2) / 2, (za + zb) / 2))
+	a.set_actor_label(f"I_{id_}")
+	a.set_actor_scale3d(unreal.Vector((x2 - x1), (y2 - y1), (zb - za) / 100.0))
+	a.set_editor_property("id", id_)
+	a.set_folder_path(FOLDER)
+	return a
+
+
+# ---------- 층 설계 ----------
+# 칸 하나 = (표시, 문 종류, 칸 수) · None = 앞 칸에 합쳐짐. 순서: S/N 서→동, W/E 남→북 (building_plan.MID와 같음)
+def upper_mids(f):
+	vacant = (3, 5, 6, 7, 8, 9, 10) if f == 4 else ()
+
+	def cell(n):
+		if n == 4:
+			return (f"{f}04", "locked", 1)  # 옛 큰 방(빈 창고)
+		if n in vacant:
+			return (f"{f}{n:02d}", "locked", 1)
+		if f == 2 and n == 1:
+			return ("201", "opening", 1)  # 시험용으로 열어 둔 2인실
+		return (f"{f}{n:02d}", "room", 1)
+
+	return {
+		"S": [cell(2), cell(1), ("LOUNGE", "wide", 1)],
+		"W": [cell(3), cell(4), cell(5)],
+		"N": [cell(6), cell(7), cell(8)],
+		"E": [cell(11), cell(10), cell(9)],
+	}
+
+
+F1_MIDS = {
+	"S": [("HALL", "arch", 1), ("OFFICE", "opening", 2), None],
+	"E": [("SHOP", "wide", 3), None, None],
+	"N": [("LAUNDRY", "opening", 2), None, ("LOUNGE", "wide", 1)],
+	"W": [("STORAGE", "locked", 2), None, ("OLD", "locked", 1)],
+}
+# 모서리: h = 가로선(y=R 또는 y=OUT-R) 조각, v = 세로선 조각. None = 막힌 벽, "open" = 벽 없음, 그 밖 = OPEN 종류
+CORNERS = {
+	1: {"SE": ("STAIRS", "open", "open"), "SW": ("WC", "opening", None), "NE": ("LOUNGE", "wide", None),
+		"NW": ("EXIT-B1", "locked", "open")},
+	"up": {"SE": ("STAIRS", "open", "open"), "SW": ("SHOWER", "opening", None), "NE": ("WC", None, "opening"),
+		"NW": ("EXIT", "locked", "open")},
+}
+MERGE = {1: {("N", N)}}  # 1층 휴게실·취사실 = N 마지막 칸 + 북동 모서리 → 그 사이 벽만 뺌
+
+
+def cell_span(side, i, span):
+	"""칸 i부터 span칸의 (시작, 끝) — S/N은 x, W/E는 y"""
+	return A + i * CELL, A + (i + span) * CELL
+
+
+def build_floor(f):
+	global FOLDER
+	FOLDER = f"Blockout/F{f}"
+	z0 = (f - 1) * FH
+	mids = F1_MIDS if f == 1 else upper_mids(f)
+	corners = CORNERS[1] if f == 1 else CORNERS["up"]
+	merge = MERGE.get(f, set())
+
+	# 바닥 · 천장
+	slab(f"F{f}_Floor", z0, SLAB, [] if f == 1 else [STAIR_HOLE], "floor")
+	slab(f"F{f}_Ceil", z0 + CH + 10, 10, [STAIR_HOLE], "ceil")
+
+	# --- 복도 쪽 벽 (방·모서리 ↔ 복도) ---
+	lines = {  # side: (축, 선 위치, 문 표시 쪽 바깥 방향 yaw, 복도 쪽으로 미는 방향)
+		"S": ("x", R, -90.0, +1), "N": ("x", OUT - R, 90.0, -1),
+		"W": ("y", R, 0.0, +1), "E": ("y", OUT - R, 180.0, -1),
+	}
+	for side, (axis, c, yaw, push) in lines.items():
+		ops = []
+		cells = mids[side]
+		i = 0
+		while i < N:
+			e = cells[i]
+			if e is None:
+				i += 1
+				continue
+			name, kind, span = e
+			s1, s2 = cell_span(side, i, span)
+			m = (s1 + s2) / 2
+			ops.append((m, kind))
+			off = c + push * (T / 2 + 0.02)
+			if axis == "x":
+				label(name, m, off, z0 + 232, yaw)
+			else:
+				label(name, off, m, z0 + 232, yaw)
+			i += span
+		wall(f"F{f}_{side}_CorrWall", axis, c, A, B, z0, ops)
+
+	# 모서리 조각: (모서리, 가로/세로, 선, 범위)
+	seg = {
+		("SW", "h"): ("x", R, R, A), ("SW", "v"): ("y", R, R, A),
+		("SE", "h"): ("x", R, B, OUT - R), ("SE", "v"): ("y", OUT - R, R, A),
+		("NW", "h"): ("x", OUT - R, R, A), ("NW", "v"): ("y", R, B, OUT - R),
+		("NE", "h"): ("x", OUT - R, B, OUT - R), ("NE", "v"): ("y", OUT - R, B, OUT - R),
+	}
+	for (k, hv), (axis, c, s1, s2) in seg.items():
+		name, h, v = corners[k]
+		kind = h if hv == "h" else v
+		if kind == "open":
+			continue
+		ops = [((s1 + s2) / 2, kind)] if kind else []
+		wall(f"F{f}_{k}_{hv}", axis, c, s1, s2, z0, ops)
+		if kind:
+			yaw = {("SW", "h"): -90, ("NW", "h"): 90, ("NE", "h"): 90, ("SW", "v"): 0, ("NE", "v"): 180}.get((k, hv), 0)
+			push = 1 if yaw in (-90, 0) else -1
+			off = c + push * (T / 2 + 0.02)
+			if axis == "x":
+				label(name, (s1 + s2) / 2, off, z0 + 232, yaw, 16)
+			else:
+				label(name, off, (s1 + s2) / 2, z0 + 232, yaw, 16)
+
+	# --- 칸 사이 벽 ---
+	parts = {"S": ("y", 0.0, R), "N": ("y", OUT - R, OUT), "W": ("x", 0.0, R), "E": ("x", OUT - R, OUT)}
+	for side, (axis, d1, d2) in parts.items():
+		cells = mids[side]
+		for i in range(N + 1):
+			if 0 < i < N and cells[i] is None:
+				continue
+			if (side, i) in merge:
+				continue
+			pos = A + i * CELL
+			ops = []
+			if f == 1 and side == "S" and i == 1:
+				ops = [(2.2, "hatch")]  # 사감실 창구 → 현관 홀
+			# 칸 사이 벽은 pos 선, d1..d2 범위 (S/N은 세로벽, W/E는 가로벽)
+			wall(f"F{f}_{side}_Part{i}", "y" if axis == "y" else "x", pos, d1 + T / 2, d2 - T / 2, z0, ops, ext=False)
+
+	# 북서: 막다른 구석(복도가 서쪽 바깥벽까지 이어짐) ↔ 비상계단 방
+	wall(f"F{f}_NW_nook", "x", OUT - R, 0.0, R, z0)
+
+	# --- 중정 쪽 벽 ---
+	mids_c = [A + (i + 0.5) * CELL for i in range(N)]
+	for side, (axis, c) in {"S": ("x", A), "N": ("x", B), "W": ("y", A), "E": ("y", B)}.items():
+		ops = [(m, "court") for m in mids_c]
+		if f == 1 and side == "E":
+			ops[1] = (mids_c[1], "courtdoor")
+		wall(f"F{f}_{side}_CourtWall", axis, c, A, B, z0, ops, mat="outer")
+
+	# --- 바깥벽 ---
+	win = [(m, "window") for m in mids_c]
+	outer = {
+		"S": ("x", 0.0, win + [(A / 2, "small")]),
+		"N": ("x", OUT, win + [(B + WING / 2, "small")]),
+		"W": ("y", 0.0, win + [(A / 2, "small")]),
+		"E": ("y", OUT, win + [(B + WING / 2, "small")]),
+	}
+	if f == 1:
+		outer["S"] = ("x", 0.0, [(A + CELL / 2, "outdoor")] + win[1:] + [(A / 2, "small")])
+	if f == 4:
+		outer["W"][2].append((B + CW / 2, "endwin"))
+	for side, (axis, c, ops) in outer.items():
+		wall(f"F{f}_{side}_Outer", axis, c, 0.0, OUT, z0, ops, mat="outer")
+
+	# --- 주 계단 · 엘리베이터 ---
+	rbox(f"F{f}_Elevator", *ELEV, z0, z0 + FH, "elev")
+	label("ELEV", ELEV[0] + 0.8, ELEV[3] + 0.02, z0 + 150, -90.0, 18)
+	for k in range(STEPS):
+		top = z0 + RISE * (k + 1)
+		rbox(f"F{f}_Stair1", X0 + 3.6, X0 + 5.3, 5.0 - RUN * (k + 1), 5.0 - RUN * k, top - 36, top, "stair")
+		top2 = z0 + FH / 2 + RISE * (k + 1)
+		rbox(f"F{f}_Stair2", X0 + 1.7, X0 + 3.4, 2.2 + RUN * k, 2.2 + RUN * (k + 1), top2 - 36, top2, "stair")
+	rbox(f"F{f}_Landing", X0 + 1.7, X0 + 5.3, 0.1, 2.2, z0 + FH / 2 - SLAB, z0 + FH / 2, "stair")
+	rbox(f"F{f}_StairWall", X0 + 3.4, X0 + 3.6, 2.2, 5.0, z0, z0 + FH, "wall")
+	label(f"{f}F", X0 + 4.45, A - 0.12, z0 + 200, 90.0, 40, (0.6, 0.1, 0.05))
+
+	# --- 불: 복도(방마다 1) · 공용 공간 · 비상구 ---
+	zc = z0 + CH - 25
+	m0, m1 = R + CW / 2, OUT - R - CW / 2
+	pts = [(m, m0) for m in mids_c] + [(m, m1) for m in mids_c] + [(m0, m) for m in mids_c] + [(m1, m) for m in mids_c]
+	pts += [(m0, m0), (m1, m0), (m0, m1), (m1, m1)]
+	for i, (x, y) in enumerate(pts):
+		light(f"F{f}_L_Corr{i}", x, y, zc, 7.0, (0.92, 1.0, 0.95))
+	light(f"F{f}_L_Stair", X0 + 2.5, 5.5, zc, 6.0)
+	light(f"F{f}_L_Exit", m1, m0, z0 + 230, 1.5, (0.3, 1.0, 0.45), "Dorm_Night", 500.0)
+	light(f"F{f}_L_ExitNW", R / 2, B + CW / 2, z0 + 230, 1.0, (0.3, 1.0, 0.45), "Dorm_Night", 400.0)
+
+
+def furnish_f1():
+	global FOLDER
+	FOLDER = "Blockout/F1_Furniture"
+	# 사감실 (S 1~2칸): 창구 앞 책상 · 택배 선반 · 숙직 침대
+	thing("desk", A + CELL + 0.2, A + CELL + 0.9, 1.4, 3.0, 0, 75)
+	rbox("Office_Shelf", B - 0.5, B - 0.1, 2.6, 4.6, 0, 180, "furn")  # 택배 선반
+	thing("bed", B - 1.0, B - 0.15, 0.3, 2.3, 0, 45)
+	rbox("Office_KeyBox", A + CELL + 0.12, A + CELL + 0.2, 3.6, 4.2, 120, 180, "furn")
+	light("F1_L_Office0", A + CELL + 1.5, 2.7, CH - 25, 12.0)
+	light("F1_L_Office1", A + CELL + 4.5, 2.7, CH - 25, 12.0)
+	# 현관 홀: 신발장 · 우편함
+	rbox("Hall_ShoeRack", A + 0.15, A + 0.55, 0.6, 4.4, 0, 120, "furn")
+	rbox("Hall_Mailbox", A + CELL - 0.5, A + CELL - 0.15, 3.3, 4.6, 100, 170, "furn")
+	light("F1_L_Hall", A + CELL / 2, 2.7, CH - 25, 9.0)
+	# 매점 (E 3칸): 진열대 2줄 · 냉장 쇼케이스 · 계산대
+	for x in (X0 + 1.5, X0 + 3.3):
+		rbox("Shop_Shelf", x, x + 0.6, A + 1.2, B - 1.8, 0, 150, "furn")
+	rbox("Shop_Fridge", OUT - 0.75, OUT - 0.15, A + 0.7, B - 0.7, 0, 200, "elev")
+	rbox("Shop_Counter", X0 + 0.3, X0 + 1.0, A + 0.4, A + 2.0, 0, 100, "furn")
+	for i, y in enumerate((A + 1.5, A + 4.5, A + 7.5)):
+		light(f"F1_L_Shop{i}", X0 + 2.75, y, CH - 25, 12.0, (0.95, 1.0, 1.0))
+	# 세탁실 (N 0~1칸): 세탁기 6 · 건조기 2(겹쳐 쌓기)
+	for i in range(6):
+		x = A + 0.3 + i * 0.75
+		rbox("Laundry_Washer", x, x + 0.65, OUT - 0.85, OUT - 0.2, 0, 90, "ceil")
+		if i < 2:
+			rbox("Laundry_Dryer", x, x + 0.65, OUT - 0.85, OUT - 0.2, 92, 180, "ceil")
+	light("F1_L_Laundry0", A + 1.5, OUT - R / 2, CH - 25, 9.0)
+	light("F1_L_Laundry1", A + 4.5, OUT - R / 2, CH - 25, 9.0)
+	# 휴게실·취사실 (N 2칸 + 북동): 소파 · 낮은 탁자 · TV · 냉장고 · 싱크
+	rbox("Lounge_Sofa", B - 2.6, B - 0.4, OUT - 1.3, OUT - 0.4, 0, 80, "furn")
+	rbox("Lounge_Table", B - 2.2, B - 0.8, OUT - 2.6, OUT - 1.8, 0, 45, "furn")
+	rbox("Lounge_TV", A + 2 * CELL + 0.15, A + 2 * CELL + 0.35, OUT - 3.5, OUT - 2.1, 80, 160, "elev")
+	rbox("Kitchen_Counter", OUT - 0.8, OUT - 0.2, B + 1.0, OUT - 1.0, 0, 90, "furn")
+	rbox("Kitchen_Fridge", OUT - 0.85, OUT - 0.2, B + 0.1, B + 0.9, 0, 185, "ceil")
+	light("F1_L_Lounge0", B - 1.5, OUT - R / 2, CH - 25, 9.0)
+	light("F1_L_Lounge1", OUT - R / 2, OUT - R / 2, CH - 25, 9.0)
+	light("F1_L_WC", A / 2, R / 2, CH - 25, 6.0)
+
+
+def furnish_201():
+	"""2층 201호(2인실)를 열어 두고 가구를 넣어 크기 감 보기"""
+	global FOLDER
+	FOLDER = "Blockout/F2_Furniture"
+	z0 = FH
+	x1, x2 = A + CELL, A + 2 * CELL
+	for xa, xb in ((x1 + 0.1, x1 + 1.0), (x2 - 1.0, x2 - 0.1)):
+		rbox("R201_Bed", xa, xb, 0.2, 2.2, z0, z0 + 45, "furn")
+	for xa, xb in ((x1 + 0.1, x1 + 0.7), (x2 - 0.7, x2 - 0.1)):
+		rbox("R201_Desk", xa, xb, 2.4, 3.6, z0, z0 + 75, "furn")
+		rbox("R201_Wardrobe", xa, xb, 4.0, 5.1, z0, z0 + 200, "furn")
+	light("F2_L_R201", (x1 + x2) / 2, R / 2, z0 + CH - 25, 9.0)
+	rbox("F2_Lounge_Water", B - 0.7, B - 0.2, 0.3, 0.8, z0, z0 + 130, "ceil")
+
+
+def build_roof():
+	global FOLDER
+	FOLDER = "Blockout/Roof"
+	z0 = FLOORS * FH
+	slab("Roof_Slab", z0, SLAB, [STAIR_HOLE], "roof")
+	# 바깥 난간 · 중정 난간
+	for side, (axis, c) in {"S": ("x", 0.0), "N": ("x", OUT), "W": ("y", 0.0), "E": ("y", OUT)}.items():
+		wall(f"Roof_{side}_Parapet", axis, c, 0.0, OUT, z0, h=100, mat="outer")
+	for side, (axis, c) in {"S": ("x", A), "N": ("x", B), "W": ("y", A), "E": ("y", B)}.items():
+		wall(f"Roof_{side}_Rail", axis, c, A, B, z0, h=100, mat="outer")
+	# 계단탑(남동): 옥상 문은 잠김 (점검 8)
+	wall("Roof_Tower_N", "x", R, X0, OUT, z0, [(X0 + 2.55, "locked")], h=CH, mat="outer")
+	wall("Roof_Tower_W", "y", X0, 0.0, R, z0, h=CH, mat="outer")
+	wall("Roof_Tower_S", "x", 0.0, X0, OUT, z0, h=CH, mat="outer")
+	wall("Roof_Tower_E", "y", OUT, 0.0, R, z0, h=CH, mat="outer")
+	rbox("Roof_Tower_Lid", X0 - 0.1, OUT, 0.0, R + 0.1, z0 + CH, z0 + CH + 20, "roof")
+	rbox("Roof_ElevMachine", *ELEV, z0, z0 + CH, "elev")
+	# 물탱크(북동) · 옛 굴뚝(북서) · 옛 TV 안테나
+	rbox("Roof_WaterTank", OUT - 5.0, OUT - 1.4, OUT - 5.0, OUT - 1.4, z0, z0 + 260, "elev")
+	rbox("Roof_Chimney", 1.2, 3.0, OUT - 3.0, OUT - 1.2, z0, z0 + 350, "outer")
+	rbox("Roof_Antenna", OUT / 2 + 4.9, OUT / 2 + 5.1, OUT - 3.0, OUT - 2.8, z0, z0 + 400, "elev")
+
+
+def build_world():
+	global FOLDER
+	FOLDER = "Blockout/World"
+	rbox("Ground", -40.0, OUT + 40.0, -40.0, OUT + 40.0, -60, -1, "ground")
+	sun = eas.spawn_actor_from_class(unreal.DirectionalLight, unreal.Vector(0, 0, 3000),
+		unreal.Rotator(roll=0.0, pitch=-55.0, yaw=-55.0))
+	sun.set_actor_label("Sun")
+	sc = sun.light_component
+	sc.set_intensity(5.0)
+	sc.set_editor_property("atmosphere_sun_light", True)
+	sun.tags = ["Dorm_Ceiling"]
+	sky = eas.spawn_actor_from_class(unreal.SkyAtmosphere, unreal.Vector(0, 0, 0))
+	sky.set_actor_label("SkyAtmosphere")
+	skl = eas.spawn_actor_from_class(unreal.SkyLight, unreal.Vector(0, 0, 2000))
+	skl.set_actor_label("SkyLight")
+	slc = skl.light_component
+	slc.set_mobility(unreal.ComponentMobility.MOVABLE)
+	slc.set_editor_property("real_time_capture", True)
+	slc.set_intensity(1.0)
+	for a in (sun, sky, skl):
+		a.set_folder_path(FOLDER)
+	ppv = eas.spawn_actor_from_class(unreal.PostProcessVolume, unreal.Vector(0, 0, 0))
+	ppv.set_actor_label("PPV")
+	ppv.set_editor_property("unbound", True)
+	s = ppv.settings
+	s.set_editor_property("override_auto_exposure_bias", True)
+	s.set_editor_property("auto_exposure_bias", -1.5)
+	ppv.set_editor_property("settings", s)
+	ppv.set_folder_path(FOLDER)
+	ps = eas.spawn_actor_from_class(unreal.PlayerStart, P(A + CELL + 3.0, 3.0, 100), unreal.Rotator(roll=0.0, pitch=0.0, yaw=-90.0))
+	ps.set_actor_label("PlayerStart")
+	ps.set_folder_path(FOLDER)
+
+
+def main():
+	global MESH
+	MESH = unreal.load_asset(CUBE)
+	make_mats()
+	if eal.does_asset_exist(MAP):
+		les.load_level(MAP)
+		eas.destroy_actors(eas.get_all_level_actors())
+	else:
+		les.new_level(MAP)
+	build_world()
+	for f in range(1, FLOORS + 1):
+		build_floor(f)
+	furnish_f1()
+	furnish_201()
+	build_roof()
+	les.save_current_level()
+	log(f"레벨 저장 {MAP}: 상자 {COUNT['actors']}개 · 전체 {len(eas.get_all_level_actors())}개 · 바깥 {OUT:g}m · 높이 {FLOORS * FH / 100:g}m")
+
+
+main()
