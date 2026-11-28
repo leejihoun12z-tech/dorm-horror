@@ -95,6 +95,8 @@ STEPS = [
 	(1.0, lambda: shot("13_lounge")),
 	(0.5, lambda: look_at(M0, M0 + 0.8, 2, M0 - 1.5, 1.0, -8)),
 	(1.0, lambda: shot("14_f2_wc_shower")),
+	(0.5, lambda: look_at(M0 + 0.5, A + 2.5, 1, M0 - 0.4, R - 0.5, -8)),
+	(1.0, lambda: shot("15_f1_wc_w_m")),
 	(0.5, lambda: (day().advance_phase(), day().advance_phase(), day().advance_phase())),  # 아침 → 순찰(밤)
 	(0.3, lambda: put(M0, M0, 2, 0, -3)),
 	(0.2, lambda: pawn().set_flashlight(True)),

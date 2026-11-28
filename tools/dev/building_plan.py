@@ -108,6 +108,9 @@ def draw_floor(ax, title, mid, corner, extra=None, widths=None):
 
 
 def f1_extra(ax):
+	# 1층 남서: 남자 화장실 (사감·방문객) — 여자 화장실과 벽으로 나눔 (사용자 11-29)
+	ax.add_patch(Rectangle((0, R), R, CW, fc=C["fac"], ec="#333", lw=0.6))
+	ax.text(R / 2, R + CW / 2, "남자 화장실 (사감·방문객)", ha="center", va="center", fontsize=6.3)
 	hx = A + F1_W["S"][0] / 2
 	ax.annotate("현관 (바깥문)", xy=(hx, 0), xytext=(hx, -2.2), ha="center", fontsize=8.5,
 		arrowprops=dict(arrowstyle="-|>", color="#333"))
@@ -122,7 +125,7 @@ F1_MID = {
 	"W": [("창고 (2칸)", "lock", 2), None, ("번호가 다른\n옛 문패 방\n(잠김)", "old")],
 }
 NE_SHOP = [(OUT - R, B), (OUT, B), (OUT, OUT), (B - F1_W["N"][2], OUT), (B - F1_W["N"][2], OUT - R), (OUT - R, OUT - R)]
-F1_CORNER = {"SE": ("주 계단\n+ 엘리베이터\n(B 버튼은\n열쇠로 막힘)", "stair"), "SW": ("공용 화장실\n+ 사감 화장실", "fac"),
+F1_CORNER = {"SE": ("주 계단\n+ 엘리베이터\n(B 버튼은\n열쇠로 막힘)", "stair"), "SW": ("여자 화장실\n(공용)", "fac", [(0, 0), (A, 0), (A, R), (0, R)], (A / 2, R / 2)),
 	"NE": ("매점 (N 끝 칸 + 북동 모서리, 약 24평)\n알바생 1 · 계산대 · 진열대 · 음료장\n뒷문(바깥) · 안쪽 벽에 막힌 옛 배식구\n밤엔 셔터", "shop", NE_SHOP, (OUT - R * 1.1, OUT - R * 0.5)),
 	"NW": ("비상계단 (잠김)\n지하 철문\n(잠김)", "lock")}
 

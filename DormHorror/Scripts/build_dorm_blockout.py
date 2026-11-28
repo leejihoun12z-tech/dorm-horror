@@ -228,7 +228,7 @@ F1_MIDS = {
 }
 # 모서리: h = 가로선(y=R 또는 y=OUT-R) 조각, v = 세로선 조각. None = 막힌 벽, "open" = 벽 없음, 그 밖 = OPEN 종류
 CORNERS = {
-	1: {"SE": ("STAIRS", "open", "open"), "SW": ("WC", "opening", None), "NE": ("SHOP", "wide", None),
+	1: {"SE": ("STAIRS", "open", "open"), "SW": (("WC-W", "WC-M"), "opening", "opening"), "NE": ("SHOP", "wide", None),
 		"NW": ("EXIT-B1", "locked", "open")},
 	"up": {"SE": ("STAIRS", "open", "open"), "SW": ("WC+SHOWER", "opening", None), "NE": ("LOUNGE", "wide", None),
 		"NW": ("EXIT", "locked", "open")},
@@ -298,6 +298,8 @@ def build_floor(f):
 	for (k, hv), (axis, c, s1, s2) in seg.items():
 		name, h, v = corners[k]
 		kind = h if hv == "h" else v
+		if isinstance(name, tuple):  # 가로·세로 문이 서로 다른 방 (1층 여자/남자 화장실)
+			name = name[0] if hv == "h" else name[1]
 		if kind == "open":
 			continue
 		ops = [((s1 + s2) / 2, kind)] if kind else []
@@ -326,6 +328,10 @@ def build_floor(f):
 				ops = [(2.2, "hatch")]  # 사감실 창구 → 현관 홀
 			# 칸 사이 벽은 pos 선, d1..d2 범위 (S/N은 세로벽, W/E는 가로벽)
 			wall(f"F{f}_{side}_Part{i}", "y" if axis == "y" else "x", pos, d1 + T / 2, d2 - T / 2, z0, ops, ext=False)
+
+	if f == 1:  # 남서: 여자 화장실(남쪽) ↔ 남자 화장실(서쪽) 사이 벽
+		wall("F1_SW_WCsplit", "x", R, 0.0 + T / 2, R - T / 2, z0, ext=False)
+		light("F1_L_WC_M", R / 2, R + CW / 2, z0 + CH - 25, 6.0)
 
 	# 북서: 막다른 구석(복도가 서쪽 바깥벽까지 이어짐) ↔ 비상계단 방
 	wall(f"F{f}_NW_nook", "x", OUT - R, 0.0, R, z0)
