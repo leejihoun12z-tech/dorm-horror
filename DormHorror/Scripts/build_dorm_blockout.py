@@ -4,9 +4,15 @@
 평면 숫자는 tools/dev/building_plan.py와 같다. 한쪽을 바꾸면 다른 쪽도 고친다.
 좌표: 평면 x = 동(→ UE +X), 평면 y = 북(→ UE -Y), 남서 바깥 모서리가 원점. 평면은 m, 높이는 cm.
 """
+import os
+
 import unreal
 
 MAP = "/Game/Maps/Dorm_Blockout"
+# 모듈 키트 스타일 (Scripts/build_kit.py): "Toon" / "Real" / "none"(회색 상자만). 환경 변수 DORM_KIT_STYLE로 고름 [작업값]
+KIT = os.environ.get("DORM_KIT_STYLE", "Toon")
+KIT = None if KIT.lower() == "none" else KIT
+KIT_CACHE = {}
 CUBE = "/Engine/BasicShapes/Cube.Cube"
 
 # ---- 평면 [작업값] (building-layout §11·§17) ----
@@ -53,6 +59,7 @@ COLORS = {
 	"wall": (0.62, 0.62, 0.60), "outer": (0.55, 0.53, 0.50), "floor": (0.33, 0.32, 0.30), "ceil": (0.78, 0.78, 0.76),
 	"door": (0.40, 0.25, 0.14), "locked": (0.30, 0.07, 0.07), "stair": (0.58, 0.42, 0.28), "elev": (0.42, 0.45, 0.50),
 	"ground": (0.20, 0.24, 0.18), "furn": (0.52, 0.47, 0.40), "roof": (0.45, 0.44, 0.42),
+	"exit": (0.10, 0.55, 0.22), "red": (0.60, 0.07, 0.05),
 }
 
 
@@ -122,9 +129,8 @@ def wall(name, axis, c, s1, s2, z0, ops=(), h=FH, mat="wall", ext=True):
 
 	def piece(a1, a2, za, zb, m=mat, th=e):
 		if axis == "x":
-			rbox(name, a1, a2, c - th, c + th, z0 + za, z0 + zb, m)
-		else:
-			rbox(name, c - th, c + th, a1, a2, z0 + za, z0 + zb, m)
+			return rbox(name, a1, a2, c - th, c + th, z0 + za, z0 + zb, m)
+		return rbox(name, c - th, c + th, a1, a2, z0 + za, z0 + zb, m)
 
 	ex = e if ext else 0.0  # 칸 사이 벽은 늘이지 않음(바깥벽 면과 겹쳐 줄무늬가 생김)
 	cur = s1 - ex
@@ -137,7 +143,9 @@ def wall(name, axis, c, s1, s2, z0, ops=(), h=FH, mat="wall", ext=True):
 		if hi < h:
 			piece(o1, o2, hi, h)
 		if fill:
-			piece(o1, o2, lo, hi, fill, 0.03)
+			a = piece(o1, o2, lo, hi, fill, 0.03)
+			if KIT and a:
+				a.static_mesh_component.set_visibility(False)
 		cur = o2
 	piece(cur, s2 + ex, 0, h)
 
@@ -160,6 +168,35 @@ def slab(name, z_top, th, holes, mat, keep_court=False):
 				run = None
 		if run:
 			rbox(name, run[0], run[1], ys[j], ys[j + 1], z_top - th, z_top, mat)
+
+
+def kit(name, x, y, z, yaw, mat="ceil"):
+	"""모듈 키트 부품 하나 놓기. (x,y) 평면 m, z cm, yaw = 부품 앞(+X)이 볼 방향. 충돌 없음(장식)"""
+	if not KIT:
+		return None
+	path = f"/Game/Kit/{KIT}/{name}"
+	if path not in KIT_CACHE:
+		KIT_CACHE[path] = unreal.load_asset(path)
+	a = eas.spawn_actor_from_class(unreal.StaticMeshActor, P(x, y, z), unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw))
+	a.set_actor_label(f"Kit_{name}")
+	smc = a.static_mesh_component
+	smc.set_static_mesh(KIT_CACHE[path])
+	smc.set_material(0, MATS[mat])
+	smc.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+	a.set_folder_path(FOLDER + "_Kit")
+	COUNT["kit"] = COUNT.get("kit", 0) + 1
+	return a
+
+
+def kit_door(kind, x, y, z0, yaw, plate=True):
+	"""문 구멍 하나에 문틀(+문짝·번호판). (x,y) = 벽 앞면(복도 쪽) 가운데"""
+	if kind not in ("room", "locked", "opening"):
+		return
+	kit("SM_DoorFrame", x, y, z0, yaw)
+	if kind in ("room", "locked"):
+		kit("SM_DoorLeaf", x, y, z0, yaw, "door" if kind == "room" else "locked")
+	if plate:
+		kit("SM_Plate", x, y, z0 + 224, yaw, "elev")
 
 
 def label(text, x, y, z, yaw, size=22.0, color=(0.05, 0.05, 0.05)):
@@ -280,11 +317,15 @@ def build_floor(f):
 			s1, s2 = cell_span(widths[side], i, span)
 			m = (s1 + s2) / 2
 			ops.append((m, kind))
-			off = c + push * (T / 2 + 0.02)
+			off = c + push * (T / 2 + (0.045 if KIT else 0.02))
+			face = c + push * T / 2
+			fx, fy = (m, face) if axis == "x" else (face, m)
+			kit_door(kind, fx, fy, z0, yaw)
+			lz = z0 + (240 if KIT else 232)
 			if axis == "x":
-				label(name, m, off, z0 + 232, yaw)
+				label(name, m, off, lz, yaw, 13 if KIT else 22)
 			else:
-				label(name, off, m, z0 + 232, yaw)
+				label(name, off, m, lz, yaw, 13 if KIT else 22)
 			i += span
 		wall(f"F{f}_{side}_CorrWall", axis, c, A, B, z0, ops)
 
@@ -308,6 +349,8 @@ def build_floor(f):
 			yaw = {("SW", "h"): -90, ("NW", "h"): 90, ("NE", "h"): 90, ("SW", "v"): 0, ("NE", "v"): 180}.get((k, hv), 0)
 			push = 1 if yaw in (-90, 0) else -1
 			off = c + push * (T / 2 + 0.02)
+			face = c + push * T / 2
+			kit_door(kind, *(((s1 + s2) / 2, face) if axis == "x" else (face, (s1 + s2) / 2)), z0, yaw, plate=False)
 			if axis == "x":
 				label(name, (s1 + s2) / 2, off, z0 + 232, yaw, 16)
 			else:
@@ -344,6 +387,14 @@ def build_floor(f):
 		if f == 1 and side == "E":
 			ops[1] = (mids_c[1], "courtdoor")
 		wall(f"F{f}_{side}_CourtWall", axis, c, A, B, z0, ops, mat="outer")
+		s_, kyaw = {"S": (-1, 90.0), "N": (1, -90.0), "W": (-1, 180.0), "E": (1, 0.0)}[side]
+		face = c + s_ * T / 2
+		for m, kind in ops:
+			if kind != "court":
+				continue
+			fx, fy = (m, face) if axis == "x" else (face, m)
+			kit("SM_Window", fx, fy, z0 + 90, kyaw, "elev")
+			kit("SM_Radiator", fx, fy, z0, kyaw, "ceil")
 
 	# --- 바깥벽 ---
 	def win(sd):
@@ -381,6 +432,13 @@ def build_floor(f):
 	pts += [(m0, m0), (m1, m0), (m0, m1), (m1, m1)]
 	for i, (x, y) in enumerate(pts):
 		light(f"F{f}_L_Corr{i}", x, y, zc, 7.0, (0.92, 1.0, 0.95))
+		along_x = abs(y - m0) < 0.01 or abs(y - m1) < 0.01  # 남·북 복도는 동서로 김
+		kit("SM_Lamp", x, y, z0 + CH, 90.0 if along_x and not (abs(x - m0) < 0.01 or abs(x - m1) < 0.01) else 0.0)
+	h1 = (mids_c[0] + mids_c[1]) / 2
+	for x, y in ((h1, m0), (m1, h1), (h1, m1), (m0, h1)):
+		kit("SM_Hatch", x, y, z0 + CH, 0.0)
+	kit("SM_Exit", X0 + 2.0, A - T / 2, z0 + 215, 90.0, "exit")  # 계단 쪽 벽
+	kit("SM_Extinguisher", A - 0.4, R + T / 2, z0, -90.0, "red")
 	light(f"F{f}_L_Stair", X0 + 2.5, 5.5, zc, 6.0)
 	if f > 1:
 		light(f"F{f}_L_Wet", A / 2, R / 2, zc, 8.0)  # 화장실·샤워실·세면 (남서)
@@ -524,7 +582,7 @@ def main():
 	furnish_201()
 	build_roof()
 	les.save_current_level()
-	log(f"레벨 저장 {MAP}: 상자 {COUNT['actors']}개 · 전체 {len(eas.get_all_level_actors())}개 · 바깥 {OUT:g}m · 높이 {FLOORS * FH / 100:g}m")
+	log(f"레벨 저장 {MAP}: 키트 {KIT} 부품 {COUNT.get('kit', 0)}개 · 상자 {COUNT['actors']}개 · 전체 {len(eas.get_all_level_actors())}개 · 바깥 {OUT:g}m · 높이 {FLOORS * FH / 100:g}m")
 
 
 main()
