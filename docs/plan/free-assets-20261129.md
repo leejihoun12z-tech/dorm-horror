@@ -524,3 +524,66 @@
   - ElleonArty: 라이선스
   - Bundle Foundry Personal: 판매용 게임에 써도 되는지
   - FreeStylized·3DTexel: AI로 만들었는지
+
+## 6. 여학생 생활 소품 (2026-11-30, 사용자: "여학생 소품 찾기") [후보, 받기는 승인 필요]
+
+> 이유: 고퀄 한 칸 방(look-exploration §15-5)이 "누가 사는 방"으로는 보이지만 **여학생 방**이라는 신호가 없어요. 시대는 현대(setting-bible: 스마트폰·단톡방)라 2000년대 폴더폰·워크맨 같은 복고 물건은 뺐어요.
+> 조사: Sketchfab 공개 검색 API(내려받기 가능 + CC BY/CC0, 좋아요 순) 58개 키워드, Poly Haven 모델 522개 전체, Fab Megascans 무료 50개 키워드. 후보 42개는 썸네일로 품질을 눈으로 확인했어요(썸네일은 남의 그림이라 저장소에 안 넣음).
+> 걸러 낸 기준: ① 상표·로고(나이키·다이슨·컨버스 모양, 실제 화장품·라면 상표) ② 남의 캐릭터 IP ③ 너무 무거움(약 10만 면 이상) ④ 시대가 안 맞음 ⑤ "NoAI" 태그.
+
+### 6-1. 추천 1순위 — 받으면 방·화장실·세탁실에 바로 놓을 것
+
+| 쓸 곳 | 에셋 | 출처·작가 | 라이선스 | 면 수 | 링크 |
+|---|---|---|---|---|---|
+| 침대 위 | **Teddy bears**(갈색·흰 곰 2개, 품질 높음) | Sketchfab @hectopod | CC BY | 35k | https://sketchfab.com/3d-models/e84b12b4ac20402aaf4d40f2219cd0e2 |
+| 침대 위 | Duck Plush(오리 인형) | Sketchfab @SunnyBuns | CC BY | 1k | https://sketchfab.com/3d-models/886b9a0dfbc34cf2bea40cfb724457a6 |
+| 바닥·의자 | **Pile of Clothes**(벗어 둔 옷 더미) | Sketchfab @lyricizt | CC BY | 7k | https://sketchfab.com/3d-models/7b427315315a42b0a73939fe453314a5 |
+| 옷장·행거 | Clothes(후드·티·재킷 걸린 것) | Sketchfab @naira001 | CC BY | 93k(무거움, 몇 벌만 떼어 씀) | https://sketchfab.com/3d-models/54646263f96a47be9b3d2befe8d0555e |
+| 책상 옆 | Grey backpack(낡은 체크 배낭) | Sketchfab @kj3987 | CC BY | 1k | https://sketchfab.com/3d-models/e00d974c4e994e76a8f69e7e3fdf0a30 |
+| 책상 옆 | Japanese School Bag / Briefcase(학생 가방) | Sketchfab @bryanchoo1997 | CC BY | 39k | https://sketchfab.com/3d-models/28080148c79b4403a11ee216a5c7cdb9 |
+| 화장대·책상 | **Makeup & Cosmetics**(립스틱·팩트·브러시) | Sketchfab @DianaV.Mendoza | CC BY | 6k | https://sketchfab.com/3d-models/97038c2b5b7d44b1851ba9e33fbd20d7 |
+| 화장대·책상 | **Table Mirror**(탁상 거울) | Sketchfab @rickmaolly | CC BY | 3k | https://sketchfab.com/3d-models/99767db78b3248c1b5078ea4b9bb369d |
+| 화장대·세면대 | Pastel Toiletry Set(파스텔 튜브·병, 상표 없음) | Sketchfab @Jerovdl | CC BY | 4k | https://sketchfab.com/3d-models/2f5c49ca7e3246df91c531fb515b9431 |
+| 책상·화장실 | **Hair Dryer**(상표 없음) | Sketchfab @sweedboy69 | CC BY | 47k | https://sketchfab.com/3d-models/4a32ed9cc04441bb83b480d056b6f314 |
+| 책상 | Comb & Brush(빗·브러시) | Sketchfab @Armin2am | CC BY | 41k | https://sketchfab.com/3d-models/12e00d81ecd94ddbb9e3bdf34c3d2e19 |
+| 침대 밑·문 앞 | **Fuzzy Slippers**(털 슬리퍼) | Sketchfab @benitaS | CC BY | 3k | https://sketchfab.com/3d-models/f6dcfa2215324d8d9b96216f06490d52 |
+| 방·복도 | **Drying Rack FREE Low Poly**(빨래 건조대 — 한국 기숙사 필수) | Sketchfab @LadyLionStudios | CC BY | 7k | https://sketchfab.com/3d-models/b2bcc6bd61d24d4b843fa78f75a4a8ca |
+| 방 구석 | **laundry basket**(옷 걸쳐진 빨래 바구니) | Sketchfab @chanmagomed | CC BY | 3k | https://sketchfab.com/3d-models/2049ca95ca424b66a8e1948660c68b7e |
+| 샤워실·방 | **Plastic Wash Basin 2**(파란 세숫대야 — 목욕 바구니 대용) | Sketchfab @plaggy (제목은 CC0, 페이지 라이선스는 CC BY → 표기함) | CC BY | 3k | https://sketchfab.com/3d-models/1524f04f2d8147d7a63d36bfee1c5458 |
+| 선반·샤워실 | Towel(말아 둔 수건) | Sketchfab @maestronoov | CC BY | 8k | https://sketchfab.com/3d-models/d33491d3eaf845a78028afa842bf9970 |
+| 책상 | DeskCalendar(탁상 달력) | Sketchfab @xin2nx | CC BY | 4k | https://sketchfab.com/3d-models/8bf6cd3f54504302abad4e028863c94f |
+| 책상 | Stationery: pencil, pen and eraser | Sketchfab @xeofox | CC BY | 1k | https://sketchfab.com/3d-models/4737f219b0834245a9fbd5b5f90b16a5 |
+| 협탁 | Tissue Box(상표 없음) | Sketchfab @zhixson | CC BY | 1k 미만 | https://sketchfab.com/3d-models/2bd98e8ea09f49bd85453a927011d31d |
+| 책상 | Laptop(상표 없음) · Phone Charger Low Poly · Powerstrip(멀티탭) | @Aullwen · @vadzaecc · @re1monsen | CC BY | 8k · 5k · 38k | https://sketchfab.com/3d-models/7d870e900889481395b4a575b9fa8c3e · https://sketchfab.com/3d-models/9735f27518fa4a5491a6c59fc5cfa72b · https://sketchfab.com/3d-models/2a8bb80f763447a9bc2c250bf1c69d61 |
+| 책상·창가 | Desk Fan(탁상 선풍기) | Sketchfab @zhixson | CC BY | 1k 미만 | https://sketchfab.com/3d-models/1ae3b86fbbbe40909ecc09c7c9990a5e |
+
+**Poly Haven (CC0, 표기 의무 없음, AI 제한 없음)** — 한 번에 받기 쉬움
+- 방: `alarm_clock_01`(자명종) · `binder_notebook` · `decorative_book_set_01` · `book_encyclopedia_set_01` · `standing_picture_frame_01/02`(사진 액자) · `hanging_picture_frame_01~03` · `stationery_supplies` · `throw_pillows_01`(쿠션) · `rubber_duck_toy` · `wicker_basket_01/02` · `vintage_suitcase`(여행 가방) · `potted_plant_01/02`
+- 휴게실·사감실: `vintage_electric_kettle` · `tea_set_01` · `wooden_broom` · `trashbag` · `rubber_boots`
+- 창밖·현관 밖: **`korean_public_payphone_01`(한국 공중전화)**
+
+**Megascans (Fab 무료, AI 허용)** — 품질 최고, 여학생 물건은 거의 없음
+- Folded Towel · Paper Towel Roll · **Wooden Standing Coat Hanger**(옷걸이 스탠드) · Book ×4 · Old Book · Notebook Leather Old 01/02 · Pencil · Travel Coffee Cup · Flower Pot · Dried Flower · Cardboard Box · Plastic Bucket White · Urban Camping Gear Hat Fabric Worn(모자)
+
+### 6-2. 2순위 — 필요하면
+
+| 에셋 | 이유 | 링크 |
+|---|---|---|
+| Plush toy(주황 곰) · Plush Unicorn · Star Pillow(92k) | 인형 더 | https://sketchfab.com/3d-models/304f877357de42a6a018b1d96fa571af · https://sketchfab.com/3d-models/fd6f044ab8164a7e947f69fbe58435ee · https://sketchfab.com/3d-models/56fa349e9028401284630db934005db2 |
+| Cosmetic Table - Decor Set(62k) | 흰 화장대 통째. 우리 낡은 방엔 너무 새것 → 소품만 떼어 쓸 후보 | https://sketchfab.com/3d-models/857dc72b367e484a8f7a4749a575e58d |
+| Hair Dryer(@akerdogay, 6k) | 가벼운 대안 | https://sketchfab.com/3d-models/a7df0a65670940ee805608e049ab5b2e |
+| Alarm Clock(디지털, @re1monsen) | 현대 디지털 시계 | https://sketchfab.com/3d-models/89cee4a742ef47df9769b8bc947e0d61 |
+| PSX-Style Cork Board, Notes, Polaroids & Pins | 폴라로이드 붙은 코르크판. 저해상도 PSX 질감이라 **밤 이상현상용**으로 맞을 수 있음 | https://sketchfab.com/3d-models/92c8eed11d404a01b0ca2237919c79c6 |
+| Sport Earphones · Noodle Cup(상표 없음) · CC0 Tissue Box(@plaggy) | 생활감 | https://sketchfab.com/3d-models/6e2f214be59c4acc99882b468684d7eb · https://sketchfab.com/3d-models/60b5fae8d55e48f5bc3a554652d5d9ad · https://sketchfab.com/3d-models/7816311752144a7cb3e2390743f3443d |
+
+### 6-3. 뺀 것과 이유
+- **상표**: Nike·Dyson·Philips·IKEA·NIVEA·Garnier·Sunsilk·Syoss·Dove·iPhone·Xiaomi 모델, 진라면·참깨라면 컵, 컨버스 모양 운동화(sneakers @abazibiz), 향수병(실제 제품 모양).
+- **남의 캐릭터**: Fortnite·KPop Demon Hunters·Poppy Playtime·니지산지·FNAF 관련.
+- **로고 문구가 박힘**: Hangers and Tee-shirt / Long Sleeve Shirt(@dudecon — 옷에 사이트 주소 글자).
+- **시대·용도 안 맞음**: 란도셀(초등학생 가방), 화지 우산, 폴더폰, 워크맨, 가죽 남성 슬리퍼, 명화 포스터 모음(그림 권리 확인이 번거로움).
+- **너무 무거움**: Clothes Drying Rack(@adef, 25만 면) → 가벼운 건조대로 대체.
+
+### 6-4. 받기 계획(승인 대기)
+- 받을 양: Sketchfab 1순위 약 24개 + Poly Haven 약 20개(2K) + Megascans 약 12개. 정확한 파일 크기는 받을 때 확인(Sketchfab은 로그인해야 크기가 보임). 대략 0.5~1GB 예상, 외부 에셋이라 git에는 안 넣음.
+- 받는 법: 지난번과 같음(hq-slice-assets §5). Sketchfab은 로그인한 브라우저에서 3개씩, Megascans는 Fab 라이브러리 추가 후 GLB, Poly Haven은 API.
+- 받으면 `docs/CREDITS.md`에 CC BY 작가를 모두 적어요.
