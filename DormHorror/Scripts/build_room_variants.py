@@ -283,6 +283,61 @@ def room_c(ox):
 	soft_bits(tag, ox, (0.95, 0.74, 0.70), rug_cols=((0.86, 0.80, 0.66), (0.80, 0.55, 0.50)))
 
 
+# ---------- D: 카툰 가구 방(CC0 Kenney·KayKit) ----------
+def toon(kit, name):
+	"""/Game/Ext/Toon/<kit>/<name> 의 메시들(한 모델이 여러 조각이면 다 같이)"""
+	out = []
+	for p in eal.list_assets(f"{EXT}/Toon/{kit}/{name}", recursive=True):
+		a = eal.load_asset(p)
+		if isinstance(a, unreal.StaticMesh):
+			out.append(a)
+	return out
+
+
+def room_d(ox):
+	"""평면색 벽(아래 민트·위 크림) + 판자 바닥 + 우리 툰 키트 창·문 + Kenney·KayKit 카툰 가구(사용자 11-30 "카툰 에셋 받기")"""
+	tag = "D"
+	flat = R.make_flat_master()
+	low = R.mi("MI_RV_D_Low", flat, {"GX": 12, "GY": 12, "LW": 0, "Var": 0, "Rough": 0.8}, {"Col": (0.52, 0.70, 0.62), "Col2": (0.52, 0.70, 0.62)})
+	up = R.mi("MI_RV_D_Up", flat, {"GX": 1000, "GY": 1000, "LW": 0, "Var": 0, "Rough": 0.9}, {"Col": (0.90, 0.86, 0.76), "Col2": (0.90, 0.86, 0.76)})
+	flo = R.mi("MI_RV_D_Floor", flat, {"GX": 20, "GY": 120, "LW": 0.6, "Var": 0.10, "Rough": 0.6}, {"Col": (0.70, 0.52, 0.36), "Col2": (0.50, 0.36, 0.24)})
+	cei = R.mi("MI_RV_D_Ceil", flat, {"GX": 1000, "GY": 1000, "LW": 0, "Var": 0, "Rough": 0.9}, {"Col": (0.94, 0.92, 0.88), "Col2": (0.94, 0.92, 0.88)})
+	trim = color("M_RV_D_Trim", (0.95, 0.94, 0.90), 0.6)
+	shell(tag, ox, low, up, flo, cei, wain=105)
+	for y0, y1 in ((1, 4), (D - 4, D - 1)):
+		box(f"{tag}_Rail", ox, ox + W, y0, y1, 103, 108, trim)
+	box(f"{tag}_RailW", ox + 1, ox + 4, 0, D, 103, 108, trim)
+	box(f"{tag}_RailE", ox + W - 4, ox + W - 1, 0, D, 103, 108, trim)
+	kit = "/Game/Kit/Toon"
+	if asset(f"{kit}/SM_Window"):
+		put([asset(f"{kit}/SM_Window")], ox + 200, D + T / 2, 88, 90, f"{tag}_Window", w=206)
+	if asset(f"{kit}/SM_DoorFrame"):
+		put([asset(f"{kit}/SM_DoorFrame")], ox + 90, -T / 2, 0, 0, f"{tag}_DoorFrame", w=112)
+	if asset(f"{kit}/SM_Radiator"):
+		put([asset(f"{kit}/SM_Radiator")], ox + 200, D - 14, 10, 0, f"{tag}_Radiator", w=110)
+	# 가구 — Kenney는 약 2배, KayKit은 약 0.65배가 실제 크기
+	put(toon("Kenney", "bedBunk"), ox + 62, 330, 0, 0, f"{tag}_Bunk", h=175)  # Kenney 침대는 이미 y로 길어서 돌리지 않음
+	put(toon("Kenney", "bear"), ox + 62, 265, 48, 180, f"{tag}_Bear", h=30)
+	put(toon("Kenney", "desk"), ox + 355, 460, 0, -90, f"{tag}_Desk", h=76)
+	put(toon("Kenney", "chairDesk"), ox + 300, 460, 0, 90, f"{tag}_Chair", h=90)
+	put(toon("Kenney", "lampSquareTable"), ox + 370, 500, 76, 0, f"{tag}_Lamp", h=45)
+	put(toon("KayKit", "cactus_small_A"), ox + 368, 420, 76, 0, f"{tag}_Cactus", h=18)
+	put(toon("Kenney", "bookcaseClosedWide"), ox + 375, 150, 0, -90, f"{tag}_Bookcase", h=165)
+	put(toon("Kenney", "coatRackStanding"), ox + 365, 40, 0, 0, f"{tag}_CoatRack", h=165)
+	put(toon("Kenney", "plant"), ox + 330, 570, 0, 0, f"{tag}_Plant", h=80)
+	put(toon("KayKit", "rug_rectangle_stripes_A"), ox + 205, 300, 0, 0, f"{tag}_Rug", w=170)
+	put(toon("KayKit", "pillow_A"), ox + 205, 330, 1, 20, f"{tag}_Pillow", h=13)
+	for i, (nm, y, z) in enumerate((("pictureframe_small_A", 250, 190), ("pictureframe_medium", 330, 200), ("pictureframe_small_C", 410, 185))):
+		put(toon("KayKit", nm), ox + 3, y, z, -90, f"{tag}_Frame_{i}", h=40 if "medium" in nm else 28)  # 앞면이 방을 보게
+	# 커튼: 우리 물결 커튼(평면 천 색) — 카툰 가구와 결을 맞춤
+	import hq_soft
+	cur = color("M_RV_D_Curtain", (0.80, 0.52, 0.55), 0.92)
+	box(f"{tag}_Rod", ox + 80, ox + 320, D - 10, D - 7, 258, 261, trim)
+	hq_soft.pleats(f"{tag}_CurL", (ox + 82, D - 12), (ox + 128, D - 12), 95, 256, cur, n=6, depth=6)
+	hq_soft.pleats(f"{tag}_CurR", (ox + 272, D - 12), (ox + 318, D - 12), 95, 256, cur, n=6, depth=6)
+	ceiling_light(tag, ox + 200, 300, rect=False, k=1.0)
+
+
 def world():
 	sun = eas.spawn_actor_from_class(unreal.DirectionalLight, unreal.Vector(0, 0, 2000), unreal.Rotator(roll=0.0, pitch=-32.0, yaw=-105.0))  # 창(+y) 쪽에서 들어오게
 	sun.set_actor_label("Sun")
@@ -325,7 +380,7 @@ def main():
 	else:
 		les.new_level(MAP)
 	world()
-	for i, fn in enumerate((room_a, room_b, room_c)):
+	for i, fn in enumerate((room_a, room_b, room_c, room_d)):
 		try:
 			fn(GAP * i)
 		except Exception as e:  # noqa: BLE001
