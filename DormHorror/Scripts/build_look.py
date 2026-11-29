@@ -171,11 +171,109 @@ def make_shaft(mpc):
 	eal.save_loaded_asset(m)
 
 
+# ---- 건물 표면 재질 M_DormSurface (재질 1차, look-exploration §14) [작업값] ----
+# UV 대신 월드 위치로 무늬를 그림(회색 상자는 늘린 상자라 UV가 늘어남). "큰 그라데이션 + 큰 디테일만" 규칙(ref-anime-interiors §3-2).
+# Pattern: 1 = 바닥(자리 따라 복도·1층 인조석 / 방 나무 마루 / 화장실 타일 / 중정 콘크리트) · 2 = 안쪽 벽(아래 나무 징두리 + 걸레받이 + 위 칠) · 3 = 바깥 벽(옅은 얼룩만)
+# 평면 숫자(build_dorm_blockout.py와 같게): R 5.5 · CW 2.4 · OUT 26 · 층 높이 320cm
+PLAN = dict(R=5.5, A=7.9, B=18.1, OUT=26.0, FH=320.0)
+SURF_HLSL = r"""
+float3 wp = WP; float3 n = normalize(NRM);
+float x = wp.x/100.0; float y = -wp.y/100.0;
+float fl = floor((wp.z + 2.0)/FH);
+float zl = wp.z - fl*FH;
+float3 col = C1.rgb; float rough = 0.9;
+float big = 0.5 + 0.25*sin(x*0.83 + sin(y*0.61)*1.7) + 0.25*sin(y*1.13 + 1.7 + sin(x*0.47));
+if (Pat < 1.5 && Pat > 0.5 && n.z > 0.5) {
+  bool court = (x > A && x < B && y > A && y < B);
+  bool ring = (x > R && x < OUT-R && y > R && y < OUT-R) && !court;
+  bool wet = (x < A && y < R) || (x < R && y < A);  // 남서 모서리 ㄱ자(화장실·샤워실)
+  if (court) {
+    col = float3(0.62,0.62,0.58) * (0.94 + 0.10*big); rough = 0.95;
+  } else if (wet) {  // 화장실·샤워실: 20cm 타일
+    float2 t = float2(x, y)*100.0/20.0; float2 ft = abs(frac(t) - 0.5);
+    float g = max(ft.x, ft.y); float aa = max(fwidth(t.x), fwidth(t.y))*1.5;
+    float grout = smoothstep(0.47 - aa, 0.47, g);
+    col = lerp(float3(0.80,0.86,0.88), float3(0.56,0.60,0.62), grout); rough = lerp(0.25, 0.8, grout);
+  } else if (ring || fl < 0.5) {  // 복도·1층: 인조석(테라조) + 황동 줄눈 120cm
+    float2 c = float2(x, y)*100.0/3.0; float2 ci = floor(c);
+    float h = frac(sin(dot(ci, float2(12.9898,78.233)))*43758.5453);
+    float h2 = frac(sin(dot(ci, float2(39.346,11.135)))*24634.6345);
+    float2 cen = 0.5 + (float2(h, h2) - 0.5)*0.4; float dch = length(frac(c) - cen);
+    float chip = (h > 0.45) ? (1.0 - smoothstep(0.26, 0.34, dch)) : 0.0;
+    float3 base = float3(0.73,0.69,0.62) * (0.95 + 0.08*big);
+    float3 chipc = (h2 < 0.4) ? float3(0.62,0.60,0.57) : ((h2 < 0.75) ? float3(0.86,0.76,0.62) : float3(0.68,0.72,0.68));
+    col = lerp(base, chipc, chip*0.35);
+    float2 s = float2(x, y)*100.0/120.0; float2 fs = abs(frac(s) - 0.5);
+    float aa = max(fwidth(s.x), fwidth(s.y))*1.5;
+    float strip = smoothstep(0.4975 - aa, 0.4975, max(fs.x, fs.y));
+    col = lerp(col, float3(0.58,0.50,0.38), strip*0.7); rough = lerp(0.16, 0.35, strip);
+  } else {  // 방: 나무 마루 (판 14cm, 길이 120cm, 북남 방향)
+    float u = x*100.0/14.0; float bi = floor(u);
+    float hb = frac(sin(bi*91.17)*43758.5453);
+    float vv = y*100.0/120.0 + hb; float bj = floor(vv);
+    float hc = frac(sin(dot(float2(bi, bj), float2(12.9898,78.233)))*43758.5453);
+    float fu = abs(frac(u) - 0.5); float fv = abs(frac(vv) - 0.5);
+    float aa = fwidth(u)*1.5; float aav = fwidth(vv)*1.5;
+    float seam = max(smoothstep(0.47 - aa, 0.47, fu), smoothstep(0.495 - aav, 0.495, fv));
+    float grain = 1.0 + 0.035*sin(frac(u)*18.0 + sin(vv*9.0 + hc*6.0)*1.5);
+    col = float3(0.64,0.44,0.27) * (0.94 + 0.09*hc) * grain * (0.95 + 0.08*big);
+    col = lerp(col, col*0.78, seam); rough = 0.45;
+  }
+} else if (Pat > 1.5 && Pat < 2.5 && abs(n.z) < 0.5) {  // 안쪽 벽: 걸레받이 10 · 나무 징두리 ~95 · 손잡이 띠 95~100 · 위 칠
+  float along = (abs(n.x) > abs(n.y)) ? -wp.y : wp.x;
+  if (zl < 10.0) { col = float3(0.34,0.22,0.14); rough = 0.6; }
+  else if (zl < 95.0) {
+    float u = along/12.0; float fu = abs(frac(u) - 0.5); float aa = fwidth(u)*1.5;
+    float seam = smoothstep(0.46 - aa, 0.46, fu);
+    float hb = frac(sin(floor(u)*91.17)*43758.5453);
+    col = float3(0.62,0.42,0.25) * (0.92 + 0.12*hb) * (0.96 + 0.06*big);
+    col = lerp(col, col*0.70, seam); rough = 0.55;
+  }
+  else if (zl < 100.0) { col = float3(0.74,0.54,0.34); rough = 0.45; }
+  else if (zl < 101.2) { col = float3(0.40,0.27,0.17); }
+  else { col = C1.rgb * lerp(0.95, 1.03, saturate((zl - 100.0)/160.0)) * (0.97 + 0.05*big); rough = 0.9; }
+} else if (Pat > 2.5) {
+  col = C1.rgb * (0.95 + 0.08*big);
+}
+"""
+
+
+def make_surface():
+	p = f"{G}/M_DormSurface"
+	if eal.does_asset_exist(p):
+		m = unreal.load_asset(p)
+		mel.delete_all_material_expressions(m)
+	else:
+		m = at.create_asset("M_DormSurface", G, unreal.Material, unreal.MaterialFactoryNew())
+	consts = "".join(f"const float {k} = {v};\n" for k, v in PLAN.items())
+	wp = node(m, unreal.MaterialExpressionWorldPosition, -900, -200)
+	nn = node(m, unreal.MaterialExpressionVertexNormalWS, -900, -50)
+	cp = node(m, unreal.MaterialExpressionVectorParameter, -900, 100)
+	cp.set_editor_property("parameter_name", "Color")
+	cp.set_editor_property("default_value", unreal.LinearColor(0.8, 0.8, 0.8, 1.0))
+	pp = node(m, unreal.MaterialExpressionScalarParameter, -900, 250)
+	pp.set_editor_property("parameter_name", "Pattern")
+	for i, (ret, otype, prop) in enumerate((("col", unreal.CustomMaterialOutputType.CMOT_FLOAT3, unreal.MaterialProperty.MP_BASE_COLOR),
+			("rough", unreal.CustomMaterialOutputType.CMOT_FLOAT1, unreal.MaterialProperty.MP_ROUGHNESS))):
+		c = node(m, unreal.MaterialExpressionCustom, -300, -100 + 250 * i)
+		c.set_editor_property("code", consts + SURF_HLSL + f"return {ret};")
+		c.set_editor_property("output_type", otype)
+		c.set_editor_property("inputs", [cin(n) for n in ("WP", "NRM", "C1", "Pat")])
+		mel.connect_material_expressions(wp, "", c, "WP")
+		mel.connect_material_expressions(nn, "", c, "NRM")
+		mel.connect_material_expressions(cp, "", c, "C1")
+		mel.connect_material_expressions(pp, "", c, "Pat")
+		mel.connect_material_property(c, "", prop)
+	mel.recompile_material(m)
+	eal.save_loaded_asset(m)
+
+
 def main():
 	mpc = make_mpc()
+	make_surface()
 	make_toon_pp(mpc)
 	make_shaft(mpc)
-	log("PP_Toon · M_LightShaft · MPC_Dorm 저장")
+	log("PP_Toon · M_LightShaft · M_DormSurface · MPC_Dorm 저장")
 
 
 main()

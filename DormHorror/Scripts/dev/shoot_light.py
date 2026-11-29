@@ -105,6 +105,7 @@ VIEWS = [
 	("room", lambda: look_at(A + 6.3, 5.0, 2, A + 6.3, 0.0, -10)),
 	("roomside", lambda: look_at(A + 4.6, 3.2, 2, A + 8.4, 0.6, -12)),
 	("lounge", lambda: look_at(X0 + 0.8, A + 0.6, 1, OUT - 1.0, B - 1.0, -10)),
+	("wet", lambda: look_at(1.0, 4.6, 2, 4.6, 1.0, -25)),
 ]
 ONLY = os.environ.get("DORM_LIGHT_ONLY", "")  # 예: "v0,v6" — 일부 변형만
 STEPS = [(0.5, remember)]

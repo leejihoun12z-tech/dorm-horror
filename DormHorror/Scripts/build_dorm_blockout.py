@@ -73,12 +73,16 @@ GRAY_COLORS = {
 TOON_COLORS = dict(GRAY_COLORS,
 	wall=(0.86, 0.82, 0.74), outer=(0.50, 0.63, 0.80), floor=(0.68, 0.60, 0.50), ceil=(0.93, 0.91, 0.87),
 	door=(0.58, 0.34, 0.16), locked=(0.42, 0.16, 0.12), stair=(0.66, 0.46, 0.28), elev=(0.48, 0.58, 0.70),
-	furn=(0.72, 0.52, 0.32), roof=(0.62, 0.60, 0.56), ground=(0.40, 0.52, 0.32))
+	furn=(0.72, 0.52, 0.32), roof=(0.62, 0.60, 0.56), ground=(0.40, 0.52, 0.32), frame=(0.56, 0.37, 0.21))
+GRAY_COLORS["frame"] = GRAY_COLORS["elev"]
+# 툰 재질 1차: 이 색 이름은 무늬 재질(Scripts/build_look.py M_DormSurface)의 인스턴스 — 숫자 = Pattern (look-exploration §14) [작업값]
+SURFACE = {"floor": 1.0, "wall": 2.0, "outer": 3.0} if LOOK == "toon" else {}
 COLORS = TOON_COLORS if LOOK == "toon" else GRAY_COLORS
 
 
 def make_mats():
 	parent = unreal.load_asset("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")
+	surf = unreal.load_asset("/Game/Look/M_DormSurface") if SURFACE and eal.does_asset_exist("/Game/Look/M_DormSurface") else None
 	try:
 		log(f"부모 재질 색 이름: {[str(n) for n in MEL.get_vector_parameter_names(parent)]}")
 	except Exception as e:  # noqa: BLE001
@@ -90,8 +94,10 @@ def make_mats():
 		else:
 			mi = tools.create_asset(f"MI_Block_{k}", "/Game/Blockout", unreal.MaterialInstanceConstant,
 				unreal.MaterialInstanceConstantFactoryNew())
-		mi.set_editor_property("parent", parent)
+		mi.set_editor_property("parent", surf if (surf and k in SURFACE) else parent)
 		MEL.set_material_instance_vector_parameter_value(mi, "Color", unreal.LinearColor(c[0], c[1], c[2], 1.0))
+		if surf and k in SURFACE:
+			MEL.set_material_instance_scalar_parameter_value(mi, "Pattern", SURFACE[k])
 		MEL.update_material_instance(mi)
 		eal.save_loaded_asset(mi)
 		MATS[k] = mi
@@ -452,7 +458,7 @@ def build_floor(f):
 			if kind != "court":
 				continue
 			fx, fy = (m, face) if axis == "x" else (face, m)
-			kit("SM_Window", fx, fy, z0 + 90, kyaw, "elev")
+			kit("SM_Window", fx, fy, z0 + 90, kyaw, "frame")
 			kit("SM_Radiator", fx, fy, z0, kyaw, "ceil")
 
 	# --- 바깥벽 ---
