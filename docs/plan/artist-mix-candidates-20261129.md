@@ -77,3 +77,4 @@
 - 섞기 B = hood (james x) .8 · suujiniku .6 · xipa .4 (풍선 가슴 때문에 xipa를 .5 → .4로 낮추고 「balloon · spherical · round breasts」 부정어 1.3) · 팔척 H2 옷·몸 · P1 손 모음 · 전신 · 시드 10 · 1.5배 키워 다시 그림 → `assets/art_src/dorm/hachi_b_20261130/` (`_sheet.jpg` · `_faces.jpg`) · 보기 http://127.0.0.1:8794/hb/ (좋아요 `likes_hb`) · 도구 `gen_hachi_b.py`.
 - 시드 31415는 두 명으로 나와 `_reject/`로 빼고 42424로 다시 그림.
 - Claude 눈 판단 [작업값]: 얼굴은 젊고 요즘 느낌(앞머리 · 또렷한 눈) · 손 모음은 대부분 괜찮음 · 가슴은 여전히 크고 둥근 편인 장(16180 · 77777)이 있음 · 키 큰 느낌은 한 장으로는 약함(이전과 같음).
+- 11-30 사용자가 그림 5장을 골라 보냄(글 없음): mix5 Hassaku·B 시드 3 · mix5 아니마·B 시드 4 · 원인 V0 시드 2(작가 태그 없음) · two Nova XL·hermityy 시드 3 · 6판 아니마·B b_11111. 공통 = 일자 앞머리 · 부드러운 미소 · 늘씬한 몸 · 흰 바탕. 모델은 셋(아니마 3 · Hassaku 1 · Nova XL 1)으로 갈림.
