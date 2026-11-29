@@ -25,8 +25,9 @@ def node(m, cls, x, y):
 	return mel.create_material_expression(m, cls, x, y)
 
 
-# MPC 값: Realism(0 = 카툰, 1 = 원래 화면) · BandSoft(명암 단계 경계 부드러움, smoothstep 반폭) · ShaftStrength(창빛 줄기 밝기) [작업값]
-MPC_SCALARS = {"Realism": 0.0, "BandSoft": 0.08, "ShaftStrength": 0.55}
+# MPC 값: Realism(0 = 카툰, 1 = 원래 화면) · BandSoft(명암 단계 경계 부드러움, smoothstep 반폭) · ShaftStrength(창빛 줄기 밝기)
+# · LineDark(외곽선 = 그 자리 색 × 이 값, 기존 갈색보다 어두운 쪽) · LineNormal(법선 차이 기준 — 높을수록 텍스처 요철엔 선이 안 생김) [작업값]
+MPC_SCALARS = {"Realism": 0.0, "BandSoft": 0.08, "ShaftStrength": 0.55, "LineDark": 0.35, "LineNormal": 0.55}
 
 
 def make_mpc():
@@ -78,9 +79,10 @@ for (int k=0;k<4;k++){
   float3 nn = SceneTextureLookup(u, 8, false).rgb;
   en += 1 - saturate(dot(normalize(N3), normalize(nn)));
 }
-float edge = saturate(step(0.05, e) + step(0.30, en));
+float edge = saturate(step(0.05, e) + step(LN, en));
 edge *= saturate(1.2 - D1/4000.0);
-toon = lerp(toon, float3(0.20,0.13,0.11), edge*0.85);
+float3 lineC = min(toon * LD * float3(1.15, 0.95, 0.85), float3(0.20,0.13,0.11));  // 늘 바탕보다 어둡게(어두운 나무 위에서 밝은 줄로 뜨던 것 고침)
+toon = lerp(toon, lineC, edge*0.85);
 return lerp(toon, S3, saturate(R));
 """
 
@@ -99,7 +101,7 @@ def make_toon_pp(mpc):
 	c = node(m, unreal.MaterialExpressionCustom, -200, 0)
 	c.set_editor_property("code", TOON_PP)
 	c.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
-	c.set_editor_property("inputs", [cin(n) for n in ("Scene", "Base", "Depth", "Normal", "UV", "R", "BS")])
+	c.set_editor_property("inputs", [cin(n) for n in ("Scene", "Base", "Depth", "Normal", "UV", "R", "BS", "LD", "LN")])
 	y = -300
 	for n, sid in ids.items():
 		st = node(m, unreal.MaterialExpressionSceneTexture, -700, y)
@@ -116,6 +118,11 @@ def make_toon_pp(mpc):
 	bs.set_editor_property("collection", mpc)
 	bs.set_editor_property("parameter_name", "BandSoft")
 	mel.connect_material_expressions(bs, "", c, "BS")
+	for i, (pn, inn) in enumerate((("LineDark", "LD"), ("LineNormal", "LN"))):
+		q = node(m, unreal.MaterialExpressionCollectionParameter, -700, 800 + 150 * i)
+		q.set_editor_property("collection", mpc)
+		q.set_editor_property("parameter_name", pn)
+		mel.connect_material_expressions(q, "", c, inn)
 	mel.connect_material_property(c, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
 	mel.recompile_material(m)
 	eal.save_loaded_asset(m)
