@@ -232,3 +232,41 @@
 - Sketchfab 모델의 NoAI 표시는 공개 API에 없다. 받기 전에 각 페이지에서 확인한다.
 - Mirage GDC 발표 연도는 추정이다(2022).
 
+
+---
+
+## 6. 반실사 실내 키트 후보 — Fab 유료·무료 (2026-11-30, 사용자 "반실사쪽으로 좀 찾아봐") [후보]
+
+조사 방법: Fab에서 기숙사·학교·아파트·복도·화장실 키워드로 32개를 고르고, 상세 정보(개인 가격·NoAI·AI 생성 여부)와 첫 미리보기를 한 장에 모아 봤다(미리보기 그림은 저장소에 넣지 않음, 링크만).
+가격은 오늘 개인(Personal) 가격. 할인 때 많이 내려간다(예: Japanese School Dormitory는 11-29에 ₩12,008 → 오늘 ₩40,027).
+
+**결론**
+- 사기 전에 **무료부터**: §5-3 깨끗한 표면(Megascans·Poly Haven)으로 반실사 v2를 먼저 찍는다. 그래도 "모양"이 낡아 보이면 그때 산다.
+- 산다면 1순위 **Public Hallway Pack**(복도) — 때·손상 정도를 손잡이로 조절 → "낡았지만 다 고친 건 아닌 건물"(§15-8)에 바로 맞음. AI 입력 허용이라 시안 화면에도 쓸 수 있음.
+- 2순위 **Japanese Studio Apartment 1 – Single Woman's Apartment**(방 소품·색감) — 따뜻한 색 벽·생활감, "여자 방 색감" 열린 문제의 참고가 됨.
+- 3순위 **Japanese School Dormitory – Modular**(건물 뼈대·치수) — 할인 때 사기(₩12천대였음).
+
+| # | 키트 | 개인 가격 | AI 입력 | 맞는 점 | 걸리는 점 | 링크 |
+|---|---|---|---|---|---|---|
+| A | **Public Hallway Pack** (평점 4.9·46) | ₩40,027 | 허용 | 모듈 복도·방화문·라디에이터, **손상·때 층 조절** | 서양 공공건물 느낌(문·몰딩) | [Fab](https://www.fab.com/listings/10d1b483-4a61-4025-80be-4ce025a64035) |
+| B | **Japanese Studio Apartment 1 – Single Woman** (Nimikko) | ₩40,027 | NoAI | 깨끗한 바탕색, 노란 벽·러그·생활 소품 | 원룸(주방 포함) — 기숙사 방으로 줄여 써야 | [Fab](https://www.fab.com/listings/9c51c5f6-37e6-4336-b450-8cf1392b096d) |
+| C | **Japanese School Dormitory – Modular** (Nimikko) | ₩40,027 (할인 때 ₩12천) | NoAI | 방 100·샤워·세탁·라운지, 실제 기숙사 바탕 | 외관은 회색 콘크리트, 실내 색은 수수함 | [Fab](https://www.fab.com/listings/c19be8fd-6524-43cf-b45b-8f41e3451135) |
+| D | Japanese School Infirmary (Nimikko) | ₩26,680 | NoAI | 청록 벽·커튼 칸막이 — 색 포인트 좋음 | 보건실 한 칸 | [Fab](https://www.fab.com/listings/83d03d9d-5838-4da4-b639-ff6264b6c804) |
+| E | Japanese School Restroom (Nimikko) | ₩20,006 | NoAI | 타일 화장실·세면대 → 샤워실·화장실 칸 | 남자 소변기 포함(빼면 됨) | [Fab](https://www.fab.com/listings/1ff5907d-bc02-418e-90aa-42fe4383282f) |
+| F | Interior Toolkit (평점 4.9·127) | ₩40,027 | 허용 | 밝고 깨끗한 범용 실내 모듈 | 서양 주택풍, 기숙사 특색 없음 | [Fab](https://www.fab.com/listings/0371aa66-9c47-46cd-9ff2-0a6e70bd2498) |
+| G | Modular Apartment Interior (Replex) | ₩40,027 | 허용 | 깨끗한 현대 아파트 | 모델하우스 느낌 | [Fab](https://www.fab.com/listings/f257f3e3-afd9-47cb-951e-97acff2dda05) |
+| H | Anime Classroom Asset Pack | ₩33,353 | NoAI | **애니풍 반실사 그대로**(주황 노을빛 교실) — 룩 참고 | 교실뿐 | [Fab](https://www.fab.com/listings/9430d946-2992-4004-a1bd-8249f37ec377) |
+| I | Dormitory / Bedroom 90s (SGH) | ₩40,027 | NoAI | 2층 침대·90년대 방 — 밤 공포 날 쪽 | 어둡고 낡음 = 지금 문제와 같은 방향 | [Fab](https://www.fab.com/listings/7eb383ed-01f9-4172-81a7-ef4c00250b71) |
+| J | ELVIS Old Korean apartment pack 01 | ₩50,704 | NoAI | 한국 아파트 단지 외관 → 창밖 풍경 | 실내 없음 | [Fab](https://www.fab.com/listings/aeb3373c-f625-4d7d-bd21-0870fa388de6) |
+| K | Asian Dormitory Prop Pack | ₩0 표시(검색엔 $14.99) [확인 필요] | NoAI | 신발장·우편함 소품 | 소품만 | [Fab](https://www.fab.com/listings/42bf28af-4c79-4646-a393-d2249f037347) |
+| L | Japanese Classroom – Realistic | ₩26,680 | NoAI | 밝은 교실, 깨끗한 바탕 | 교실 | [Fab](https://www.fab.com/listings/0899a9a3-e060-4c2e-b6c2-e8d6cd8e78e8) |
+
+**뺀 것**
+- AI 생성 표시: Apartment Interior Modular Kit, Post Soviet Hospital Corridor → 규칙상 제외.
+- 비싸거나 범위가 넓음: Japanese School Mega Pack ₩200,189, Student Apartment Interior(Leartes) ₩120,108 — 지금 단계엔 과함.
+- 장르가 다름: 한식당·편의점 2종·호텔 로비·애니 도시 외곽·모던 원룸류(22·23·24·26·27·30·31) — 기숙사와 거리 멂.
+
+**주의**
+- NoAI 키트(B·C·D·E·H·I…)는 게임 안에는 쓰되 ComfyUI 시안 화면에 넣지 않는다.
+- 유료 키트 텍스처도 반실사 쪽으로 가려면 §5-5 ② 바탕색 정리는 똑같이 필요하다. 키트는 "모양·치수·바탕색이 깨끗한 출발점"을 사는 것.
+- 구매는 사용자 승인 후에만.
