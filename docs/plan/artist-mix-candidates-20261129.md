@@ -62,3 +62,8 @@
 - 받은 모델(11-29, civitai, 로그인 없이): Hassaku (Anima) v1.3 `diffusion_models/hassakuAnimaV1_3.safetensors` 4.2GB · Nova Anime AM v7.0(아니마 2.9B) `diffusion_models/NovaAnimeAMV70.safetensors` 5.8GB · Nova Anime XL IL v19 `checkpoints/NovaAnimeILV190.safetensors` 6.9GB.
 - **사용 조건 [확인 필요]:** civitai 표시는 셋 다 「그림 판매 ✓」인데, **Nova 두 모델 설명 글에는 「손대지 않은 생성 그림은 상업 사용 금지(손본 것은 가능)」**라고 적혀 있음 → 게임에 쓰려면 반드시 손보는 단계(우리 로라·리터치)를 거쳐야 함. Hassaku는 「License: Anima」(바탕 모델과 같음).
 - Claude 눈 판단 [작업값]: **아니마** = 두 작가 차이가 가장 잘 보임(P 굵은 먹선·흑백 대비 · H 부드럽고 밝음) · **Hassaku** = 자체 그림체가 강해 P·H·M이 거의 같아짐(광택 있는 옷 · 깔끔) · **Nova AM** = 얼굴이 가장 어리고 귀여운 가챠 그림체 · 작가 차이 약함 · 키 큰 몸 비율이 줄어듦 · **Nova XL** = 글을 덜 따름(빨간 눈 · 짧은 원피스 · 밀짚모자 · 모자 뒤 햇무늬 · 가방 둘) · 작가 차이 약함.
+
+## 5판 — pick12 좋아요 + Hassaku·아니마 (2026-11-29~30 사용자 「pick12에서 고른 것도 했어?」 → 「아니마로도 같이」, 정지 그림만 · 사람 고르기 전)
+- 사용자 좋아요(크롬 localStorage): pick12 = V0 시드 2 · V3 시드 1 · xipa 한 명 · 섞기 B·D·E·F(모두 시드 2) / two = Hassaku plentyofempty 시드 1~4 · Nova XL hermityy 시드 2·3. (4판은 사용자가 보낸 그림 두 장만 보고 만들어 pick12 좋아요를 빠뜨렸음.)
+- 안(세기 올림): B hood .8 · suujiniku .6 · xipa .5 / D plentyofempty .7 · xipa .7 · hood .5 / E ratatatat74 .8 · nia .6 · shexyo .5 / F deyui · hood · hintobento · suujiniku · hermityy 각 .5 / X xipa 1.0 × 시드 4 × Hassaku·아니마 · 1.5배 키워 다시 그림 → `assets/art_src/dorm/artist_mix5_20261129/` (`_sheet_hassaku.jpg` · `_sheet_anima.jpg`) · 보기 http://127.0.0.1:8794/mix5/ (좋아요 `likes_mix5`) · 도구 `gen_artist_two.py --set5`.
+- Claude 눈 판단 [작업값]: Hassaku = 세기를 올려도 다섯 안이 비슷함(Hassaku 자체 그림체가 덮음) · 아니마 = 안마다 차이가 보임(X xipa = 굵은 선·평평한 색 · E = 붉은 피부 톤 · D = 색이 옅고 얼굴 대비 약함) · **xipa가 들어간 안은 가슴이 둥근 풍선 모양으로 커짐**(자연스러운 모양 규칙과 어긋남 → 쓰면 xipa 세기를 낮추거나 부정어 보강).
