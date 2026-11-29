@@ -72,3 +72,8 @@
 - 작가 17명(보기 페이지 고르기): 쓸 수 있음 12 = shexyo · hood (james x) · hintobento · deyui · nia (nia4294) · ratatatat74 · suujiniku · xipa · hermityy · flasso · ushikani kassen · plentyofempty / AI 거부로 뺌 4 = leviathan · re0n · rucarachi · gainoob / 애매해서 뺌 1 = mochitsuki karen.
 - 그림 좋아요 13장: 원인 시험 V0 시드 2 · V3 시드 1 / pick12 xipa 한 명 · 약한 섞기 B·D·E·F(시드 2) / two Hassaku·plentyofempty 시드 3 · Nova XL·hermityy 시드 2·3 (Hassaku plentyofempty 시드 1·2·4는 사용자가 좋아요를 다시 뺌) / mix5 Hassaku·B 시드 3 · 아니마·B 시드 4 · 아니마·xipa 시드 3.
 - 겹치는 것: 섞기 B(hood · suujiniku · xipa)가 세 번(약한 섞기 · Hassaku · 아니마) · xipa가 한 명·B·D로 다섯 번 · 모델은 아니마 7 · Hassaku 2 · Nova XL 2.
+
+## 6판 — 팔척 전신 · 아니마 + 섞기 B (2026-11-30 사용자 「그려」, 정지 그림만 · 사람 고르기 전)
+- 섞기 B = hood (james x) .8 · suujiniku .6 · xipa .4 (풍선 가슴 때문에 xipa를 .5 → .4로 낮추고 「balloon · spherical · round breasts」 부정어 1.3) · 팔척 H2 옷·몸 · P1 손 모음 · 전신 · 시드 10 · 1.5배 키워 다시 그림 → `assets/art_src/dorm/hachi_b_20261130/` (`_sheet.jpg` · `_faces.jpg`) · 보기 http://127.0.0.1:8794/hb/ (좋아요 `likes_hb`) · 도구 `gen_hachi_b.py`.
+- 시드 31415는 두 명으로 나와 `_reject/`로 빼고 42424로 다시 그림.
+- Claude 눈 판단 [작업값]: 얼굴은 젊고 요즘 느낌(앞머리 · 또렷한 눈) · 손 모음은 대부분 괜찮음 · 가슴은 여전히 크고 둥근 편인 장(16180 · 77777)이 있음 · 키 큰 느낌은 한 장으로는 약함(이전과 같음).
