@@ -35,3 +35,5 @@
 - 1판 전신 `assets/art_src/dorm/artist_reps_20261129/` — 절반쯤 한 장에 두 명으로 나옴.
 - 2판 `artist_reps_bust_20261129/_sheet_1.jpg`·`_sheet_2.jpg` — 상반신으로 지시했으나 대부분 전신으로 나옴 · 한 명씩은 나옴 → 고르기용.
 - 같이 돌린 로라 섞기 2차 `style_mix2_20261129/_sheet.jpg` — 차이 작음(Nya 모델 쪽만 조금).
+
+- 11-29 사용자 「너무 작아서 안 보여」 → 크게 보는 고르기 사이트 https://claude.ai/artifact/EZuySaA1d63uiX883HPMYo (전신·상반신 두 장 나란히 · 누르면 원래 크기 · 고른 것 저장 = db `artist_picks`) · 자료 도구 `tools/dorm_comfy/build_artist_reps_site.py`
