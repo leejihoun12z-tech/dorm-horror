@@ -219,7 +219,9 @@ if (Pat < 1.5 && Pat > 0.5 && n.z > 0.5) {
     col = float3(0.64,0.44,0.27) * (0.94 + 0.09*hc) * grain * (0.95 + 0.08*big);
     col = lerp(col, col*0.78, seam); rough = 0.45;
   }
-} else if (Pat > 1.5 && Pat < 2.5 && abs(n.z) < 0.5) {  // 안쪽 벽: 걸레받이 10 · 나무 징두리 ~95 · 손잡이 띠 95~100 · 위 칠
+} else if (abs(n.z) < 0.5 && ((Pat > 1.5 && Pat < 2.5) || (Pat > 2.5 && fl < 3.5
+    && x > 0.0 && x < OUT && y > 0.0 && y < OUT && !(x > A && x < B && y > A && y < B)))) {
+  // 안쪽 벽 + 푸른 벽(바깥벽·중정 벽)의 건물 안쪽 면(위 칠은 C1 그대로): 걸레받이 10 · 나무 징두리 ~95 · 손잡이 띠 95~100 · 위 칠
   float along = (abs(n.x) > abs(n.y)) ? -wp.y : wp.x;
   if (zl < 10.0) { col = float3(0.34,0.22,0.14); rough = 0.6; }
   else if (zl < 95.0) {
