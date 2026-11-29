@@ -20,3 +20,6 @@ DormHorror/Content/Ext/
 DormHorror/Japanese_Furniture.png
 DormHorror/Content/KTP_Decal/
 DormHorror/Content/Megaplant_Library/
+
+# 편집기 Python이 hq_renovate 등을 import할 때 생김
+__pycache__/
