@@ -68,3 +68,5 @@
 - **Fab 받기 요령(스크립트화 가능)**: 로그인한 브라우저에서 `/i/listings/<id>/add-to-library`(offerId = 개인 라이선스) → `/asset-formats` → `/download-info`로 서명 링크를 받아요. **링크는 몇 분 안에 끝나요.** 그래서 15~20개씩 받자마자 바로 내려받아요.
 - **Sketchfab 받기**: 로그인한 브라우저에서 `/i/models/<uid>/download` → glb(텍스처 2K 이하) 서명 링크. **링크는 약 5분 안에 끝나고 빨리 부르면 429**라서 3개씩 받자마자 바로 내려받아요. 가져오기 `DORM_EXT_SF=<폴더>`.
 - 프로젝트 안 외부 폴더(git 제외): `JapaneseFurniture_Modern/` `JapaneseStyleRoom/` `Ext/` `KTP_Decal/` `Megaplant_Library/`
+
+- 2026-11-30: HQ_Slice가 **Cicitoon 팩의 잔디 텍스처·식물·돌**도 써요(`/Game/JapaneseStyleRoom`). 없으면 땅은 단색으로 돌아가고 식물은 빠져요.

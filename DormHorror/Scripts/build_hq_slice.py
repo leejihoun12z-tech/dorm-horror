@@ -85,6 +85,26 @@ def place(meshes, x, y, z=0.0, yaw=0.0, label="", scale=(1, 1, 1), folder="HQ"):
 	return acts
 
 
+def top_z(acts):
+	"""놓은 액터들의 맨 윗면 높이(cm) — 그 위에 소품을 올릴 때"""
+	z = 0.0
+	for a in acts:
+		o, e = a.get_actor_bounds(False)
+		z = max(z, o.z + e.z)
+	return z
+
+
+def rest_on(acts, z):
+	"""놓은 액터 묶음의 아랫면을 높이 z에 맞춤(피벗이 가운데인 소품도 뜨거나 묻히지 않게)"""
+	if not acts:
+		return acts
+	low = min(a.get_actor_bounds(False)[0].z - a.get_actor_bounds(False)[1].z for a in acts)
+	for a in acts:
+		l = a.get_actor_location()
+		a.set_actor_location(unreal.Vector(l.x, l.y, l.z + (z - low)), False, False)
+	return acts
+
+
 def box(label, x0, x1, y0, y1, z0, z1, mat, folder="HQ"):
 	a = eas.spawn_actor_from_object(CUBE, unreal.Vector((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2))
 	a.set_actor_scale3d(unreal.Vector((x1 - x0) / 100, (y1 - y0) / 100, (z1 - z0) / 100))
@@ -151,6 +171,26 @@ def make_floor_mat():
 	return m
 
 
+def make_grass_mat():
+	"""바깥 땅 = Cicitoon 잔디 땅 텍스처(Fab Standard, AI 허용)를 M_ExtSurface(월드 투영)로. 없으면 None"""
+	land = "/Game/JapaneseStyleRoom/Texture/Land/T_Ryokan_LandscapeGrass_01_"
+	parent = f"{EXT}/Masters/M_ExtSurface"
+	if not (eal.does_asset_exist(land + "basecolor") and eal.does_asset_exist(parent)):
+		log("잔디 텍스처 없음 → 단색 땅")
+		return None
+	path = f"{EXT}/HQ/MI_HQ_Grass"
+	mi = unreal.load_asset(path) if eal.does_asset_exist(path) else unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+		"MI_HQ_Grass", f"{EXT}/HQ", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+	mel.set_material_instance_parent(mi, unreal.load_asset(parent))
+	for pname, suf in (("BaseColorTex", "basecolor"), ("NormalTex", "normal"), ("RoughTex", "roughness")):
+		mel.set_material_instance_texture_parameter_value(mi, pname, unreal.load_asset(land + suf))
+	mel.set_material_instance_scalar_parameter_value(mi, "Tiling", 350.0)
+	mel.set_material_instance_vector_parameter_value(mi, "Tint", unreal.LinearColor(0.50, 0.46, 0.33, 1.0))  # 초겨울 마른 잔디 쪽으로(채도·밝기 내림)
+	eal.save_loaded_asset(mi)
+	log(f"잔디 Tint {mel.get_material_instance_vector_parameter_value(mi, 'Tint')}")
+	return mi
+
+
 def make_color_mat(name, rgb, rough):
 	p = f"{EXT}/HQ/{name}"
 	if eal.does_asset_exist(p):
@@ -183,7 +223,7 @@ def build(floor_mat, plaster):
 	terr = ext_mi("Surfaces/old_terrazzo_tiles") or floor_mat
 	box("Floor_Corridor", -220, 1420, -150, CW / 2, -10, 0, terr)
 	box("Floor_Room", -220, 1420, CW / 2, 760, -10, 0, floor_mat)
-	box("Ground", -3000, 4000, -3000, 4000, -60, -12, make_color_mat("M_HQ_Ground", (0.16, 0.18, 0.12), 0.95))
+	box("Ground", -3000, 4000, -3000, 4000, -60, -12, make_grass_mat() or make_color_mat("M_HQ_Ground", (0.16, 0.18, 0.12), 0.95))
 	# 복도 남쪽(중정 쪽) = 창·벽 번갈아, 앞면 +Y
 	wall_run(lambda i: "window_wood_modular" if i % 2 == 0 else "wall_wooden_modular_01", 0, -CW / 2, 0, 6)
 	# 복도 북쪽(방 쪽) = 벽, 앞면 -Y. 모듈 2(x 400..600) = 미닫이 문
@@ -228,8 +268,24 @@ def furnish():
 			side = [m for m in dorm if m.get_name() == "Object_12"]  # 협탁(원점 기준 -108,211)
 			if side:
 				place(side, 440 + 108, 470 - 211, 0, 0, "Bunk_Side")
-			place(mq("desk_wooden_worn_02"), 745, 380, 0, 90, "Desk_E")
+			desk_e = place(mq("desk_wooden_worn_02"), 745, 380, 0, 90, "Desk_E")
 			place(mq("chair_wooden_old_02"), 690, 390, 0, -80, "Chair_E")
+			# 위층 매트리스·이불·베개 = 아래층 것을 그대로 100cm 위에(위층 틀 아랫면 ≈ 124)
+			upper = [m for m in dorm if m.get_name() in ("Object_6", "Object_8", "Object_10")]
+			place(upper, 461 - 107, 330 + 6, 100, 90, "Bunk_W_Upper")
+			# 생활 소품: 책상 위(서류 더미·스탠드), 협탁 위 티슈, 벽 게시판·선반·거울, 바닥 바구니·베개
+			top = top_z(desk_e)
+			rest_on(place(ext("office_file_paper_stacked_01"), 755, 340, top, 80, "Desk_E_Papers"), top)
+			rest_on(place(ext("office_lamp_metal_old"), 770, 430, top, 200, "Desk_E_Lamp"), top)
+			rest_on(place(ext("office_holder_leather_old"), 740, 395, top, 95, "Desk_E_Holder"), top)
+			place(ext("office_pinboard_felt_stained"), 797, 380, 130, 90, "Wall_Pinboard")
+			side_a = [a for a in eas.get_all_level_actors() if a.get_actor_label() == "Bunk_Side"]
+			rest_on(place(f("Props/SM_Tissuebox_01"), 440, 470, 71, 10, "Side_Tissue"), top_z(side_a) if side_a else 71)
+			shelf_w = place(f("Shelves/SM_Wallshelf_90"), 406, 520, 150, 90, "Wall_Shelf_W")
+			rest_on(place(f("SmallStorage/SM_Basket_02"), 412, 520, 162, 90, "Wall_Shelf_Basket"), top_z(shelf_w))
+			place(f("Props/SM_Mirror_Wall"), 720, 152, 150, 180, "Wall_Mirror")  # 방 앞벽 안쪽 면(R_Front_in y≈138+8) 바로 앞
+			place(f("SmallStorage/SM_Basket_01"), 760, 560, 0, 80, "Floor_Basket")
+			place(f("Props/SM_UmbrellaStand"), 625, 170, 0, 0, "Umbrella")
 		else:
 			place(f("Bed/SM_Bed_01_100_Single"), 420, 300, 0, 0, "Bed_A")
 			place(f("Bed/SM_Mattress_100"), 420, 300, 26, 0, "Mat_A")
@@ -261,11 +317,41 @@ def furnish():
 	decal("D_Foot1", "Decals/mud_footprint", 760, -25, 0, R(roll=0.0, pitch=-90.0, yaw=0.0), (15, 40, 80))
 	decal("D_Foot2", "Decals/mud_footprint", 1020, 10, 0, R(roll=0.0, pitch=-90.0, yaw=8.0), (15, 40, 80))
 	decal("D_Hand", "Decals/hand_smear", 470, CW / 2 - 6, 125, R(roll=0.0, pitch=0.0, yaw=90.0), (10, 25, 25))
-	# 창밖(남쪽 중정 너머): 건너편 건물 정면 2층 + 왕벚나무
-	for i in range(11):
-		x = -500 + 200 * i
-		for fl, key in enumerate(("bld_window_02", "bld_window_02", "bld_window_03")):
-			place(ext(key), x, -1600, 429 * fl, 0, f"Far_{key}_{i}_{fl}", folder="HQ/Outside")
+	# 방 창 건너편(북쪽): 기숙사 다른 동 정면. 모듈 앞면이 -Y라 yaw 0이면 방을 봄
+	# (예전엔 남쪽 y -1600에 세웠는데 뒷면이 보여 안 그려졌고, 스피어홀도 가렸음)
+	BY, BZ = 1750.0, -12.0
+	fnd = ext("bld_foundation_set")[:1]
+	trim = ext("bld_trim_set_01")[:1]
+	for i in range(9):
+		x = -300 + 200 * i
+		if fnd:
+			place(fnd, x, BY, BZ, 0, f"Far_Fnd_{i}", folder="HQ/Outside")
+		for fl in range(3):
+			key = "bld_entrance_main" if (fl == 0 and i == 4) else "bld_window_02"
+			place(ext(key)[:2], x, BY, BZ + 150 + 429 * fl, 0, f"Far_{key}_{i}_{fl}", folder="HQ/Outside")
+		if trim:
+			place(trim, x, BY, BZ + 150 + 429 * 3, 0, f"Far_Trim_{i}", folder="HQ/Outside")
+	# 바깥 식물·돌(Cicitoon, Fab Standard): 중정 = 소나무·덤불·돌, 북쪽 = 나무 몇 그루
+	plant = lambda n: unreal.load_asset(f"/Game/JapaneseStyleRoom/Meshs/{n}")  # noqa: E731
+	if eal.does_asset_exist("/Game/JapaneseStyleRoom/Meshs/Plant/SM_Ryokan_JapaneseBlackPine_01"):
+		for i, (n, x, y, yaw, sc) in enumerate((
+				("Plant/SM_Ryokan_JapaneseBlackPine_01", 420, -1250, 30, 1.0),
+				("Plant/SM_Ryokan_JapaneseBlackPine_02", 1250, -1500, 160, 0.9),
+				("Plant/SM_Ryokan_Pine_TreeTall_01", -350, -1700, 0, 1.0),
+				("Plant/SM_Ryokan_Bush_02", 650, -480, 0, 0.6),
+				("Plant/SM_Japanese_Bush_01", 120, -330, 40, 1.2),
+				("Plant/SM_Japanese_Bush_01", 300, -360, 200, 1.0),
+				("Plant/SM_Japanese_Bush_01", 980, -340, 90, 1.3),
+				("Rocks/SM_Ryokan_StoneCluster_Round_01", 500, -950, 0, 0.6),
+				("Rocks/SM_Ryokan_GroundStone_02", 700, -700, 20, 1.0),
+				("Rocks/SM_Ryokan_GroundStone_03", 760, -790, 70, 1.0),
+				("Plant/SM_Tree_01", -350, 1150, 0, 1.0),
+				("Plant/SM_Tree_02", 1500, 1250, 120, 0.9),
+				("Plant/SM_Japanese_Bush_01", 600, 900, 0, 1.4),
+				("Plant/SM_Ryokan_Bush_02", 400, 1500, 60, 0.5))):
+			m = plant(n)
+			if m:
+				place(m, x, y, -12, yaw, f"Out_{n.split('/')[-1]}_{i}", scale=(sc, sc, sc), folder="HQ/Outside")
 	# Sketchfab(CC-BY) 복도 설비 — 단위가 제각각이라 배율을 맞춤
 	fe = ext("sf_fire_extinguisher")
 	if fe:
