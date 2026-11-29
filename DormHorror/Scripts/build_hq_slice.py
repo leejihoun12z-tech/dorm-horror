@@ -215,15 +215,19 @@ def build(floor_mat, plaster):
 
 def furnish():
 	f = lambda p: unreal.load_asset(f"{FUR}/{p}")  # noqa: E731
-	# 방: 침대 2(벽 쪽) · 책상 · 옷장 · 책장 · 휴지통 · 방석
-	place(f("Bed/SM_Bed_01_100_Single"), 420, 300, 0, 0, "Bed_A")
-	place(f("Bed/SM_Mattress_100"), 420, 300, 26, 0, "Mat_A")
-	place(f("Bed/SM_Bed_01_100_Single"), 780, 300, 0, 180, "Bed_B")
-	place(f("Bed/SM_Mattress_100"), 780, 300, 26, 180, "Mat_B")
-	place(f("Tables/SM_Table_01"), 600, 640, 0, 0, "Desk")
-	place(f("Cupboards/SM_Cupboard_01_Narrow"), 430, 680, 0, 90, "Cupboard")
-	place(f("Shelves/SM_Bookshelf_03_Low"), 770, 660, 0, -90, "Shelf")
-	place(f("Props/SM_Dustbin_01"), 700, 690, 0, 0, "Bin")
+	# 방: 기숙사 일체형 가구(위 침대 + 아래 책상, Sketchfab CC-BY GinZeH, 3.6 x 5.0m) — 없으면 가구 팩 침대
+	sysu = ext("sf_sysu_dorm_furniture")
+	if sysu:
+		place(sysu, 420, 700, 0, 0, "Dorm_LoftBeds")
+	else:
+		place(f("Bed/SM_Bed_01_100_Single"), 420, 300, 0, 0, "Bed_A")
+		place(f("Bed/SM_Mattress_100"), 420, 300, 26, 0, "Mat_A")
+		place(f("Bed/SM_Bed_01_100_Single"), 780, 300, 0, 180, "Bed_B")
+		place(f("Bed/SM_Mattress_100"), 780, 300, 26, 180, "Mat_B")
+		place(f("Tables/SM_Table_01"), 600, 640, 0, 0, "Desk")
+		place(f("Cupboards/SM_Cupboard_01_Narrow"), 430, 680, 0, 90, "Cupboard")
+		place(f("Shelves/SM_Bookshelf_03_Low"), 770, 660, 0, -90, "Shelf")
+	place(f("Props/SM_Dustbin_01"), 600, 690, 0, 0, "Bin")
 	place(f("Cushion/SM_FloorCushion_01"), 600, 560, 0, 0, "Cushion")
 	place(f("Light/SM_Tablelamp_01"), 640, 650, 72, 0, "Lamp")
 	# 복도: 신발장 대신 낡은 선반 · 난로 · 의자 · 칠판(게시판 대용)
@@ -251,6 +255,23 @@ def furnish():
 		x = -500 + 200 * i
 		for fl, key in enumerate(("bld_window_02", "bld_window_02", "bld_window_03")):
 			place(ext(key), x, -1600, 429 * fl, 0, f"Far_{key}_{i}_{fl}", folder="HQ/Outside")
+	# Sketchfab(CC-BY) 복도 설비 — 단위가 제각각이라 배율을 맞춤
+	fe = ext("sf_fire_extinguisher")
+	if fe:
+		place(fe, 1110, CW / 2 - 18, 25, 180, "C_Extinguisher", scale=(0.25, 0.25, 0.25))
+	ep = ext("sf_electrical_panel")
+	if ep:
+		place(ep, 320, CW / 2 - 6, 160, 90, "C_ElecPanel")
+	wd = ext("sf_water_dispenser")
+	if wd:
+		place(wd, 1140, -CW / 2 + 55, 0, 90, "C_WaterDisp")
+	es = ext("sf_exit_sign")
+	if es:
+		place(es, 1196, 0, 80, 90, "C_ExitSign", scale=(0.012, 0.012, 0.012))
+	# 창밖 원경: 1911년 광주 수피아여학교 '스피어홀'(Sketchfab CC-BY, 광주 문화예술 인문스토리 플랫폼)
+	sh = ext("sf_speer_hall")
+	if sh:
+		place(sh, 600, -2700, -12, 0, "Far_SpeerHall", folder="HQ/Outside")
 	tree = "/Game/Megaplant_Library/Tree_Yoshino_Cherry/Tree_Yoshino_Cherry_01/Tree_Yoshino_Cherry_01_A"
 	if eal.does_asset_exist(tree):
 		for i, (x, y) in enumerate(((150, -800), (850, -950))):

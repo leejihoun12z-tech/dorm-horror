@@ -3,6 +3,7 @@
 환경 변수(폴더, 없으면 그 종류는 건너뜀):
   DORM_EXT_MQ   Megascans 받은 폴더 — *_high.glb(모델) · *_4k.zip / *_2k.zip(표면·데칼 텍스처 묶음)
   DORM_EXT_PH   Poly Haven 모델 폴더 — <id>/<id>_2k.gltf
+  DORM_EXT_SF   Sketchfab glb 폴더 — sf_<이름>.glb (CC-BY, docs/CREDITS.md에 표기)
 결과:
   모델   → /Game/Ext/Models/<이름>/
   표면   → /Game/Ext/Surfaces/<이름>/  텍스처 + MI_<이름> (부모 M_ExtSurface: 월드 위치 투영, 한 장 = Tiling cm)
@@ -30,6 +31,8 @@ def log(msg):
 
 def short(fn):
 	s = os.path.splitext(os.path.basename(fn))[0]
+	if s.startswith("sf_"):  # Sketchfab: 받을 때 붙인 이름 그대로
+		return s
 	s = re.sub(r"_(high|mid|low|raw|[0-9]k)$", "", s, flags=re.I)
 	s = re.sub(r"_[a-z0-9]{7,10}$", "", s)
 	for p in ("urban_japanese_school_", "urban_office_equipment_", "urban_modular_building_", "urban_building_"):
@@ -232,6 +235,9 @@ def import_texset(zpath, kind, master):
 def main():
 	mq = os.environ.get("DORM_EXT_MQ", "")
 	ph = os.environ.get("DORM_EXT_PH", "")
+	sf = os.environ.get("DORM_EXT_SF", "")  # Sketchfab glb 폴더
+	if sf and os.path.isdir(sf):
+		import_models(sorted(glob.glob(os.path.join(sf, "*.glb"))))
 	if mq and os.path.isdir(mq):
 		import_models(sorted(glob.glob(os.path.join(mq, "*.glb"))))
 		sm, dm = make_surface_master(), make_decal_master()

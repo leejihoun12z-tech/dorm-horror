@@ -8,7 +8,19 @@
 
 | 에셋 | 작가 | 링크 | 라이선스 | 쓰는 곳 |
 |---|---|---|---|---|
-| (아직 없음 — Sketchfab CC-BY 모델을 받으면 여기에 추가) | | | | |
+| Dormitory - Assets | Evan Petrov (@EvanPetrov) | https://sketchfab.com/3d-models/6f8d7eda19364c79aeeedbb65d6073d1 | CC BY 4.0 | 방 가구(후보) |
+| Bunk bed | chiwei (@chiwei2333) | https://sketchfab.com/3d-models/0583ee84a1be4e91b69503a6ea50e48b | CC BY 4.0 | 2층 침대(후보) |
+| 中深宿舍家具v2 | GinZeH (@GinZeH) | https://sketchfab.com/3d-models/0306747806144fa79673da986484ba0d | CC BY 4.0 | 방 일체형 가구 |
+| Shower Room - Assets | Evan Petrov (@EvanPetrov) | https://sketchfab.com/3d-models/8e13a866ee184bed95bb5b59ddee62cd | CC BY 4.0 | 샤워실(후보) |
+| Modern Bathroom | dylanheyes (@dylanheyes) | https://sketchfab.com/3d-models/9ba7e0a094694335bd8f4656611c0676 | CC BY 4.0 | 화장실(후보) |
+| Washing Machine | re1monsen (@re1monsen) | https://sketchfab.com/3d-models/d81d81853a9f478ca9fac019eabcf453 | CC BY 4.0 | 세탁실(후보) |
+| School_[entrance] | Comicaroid (@yuuuusukeeee) | https://sketchfab.com/3d-models/62bf26754b2e42fd960dccfc3f9f6ceb | CC BY 4.0 | 현관·신발장(후보) |
+| Fire Extinguisher | Loïc (@loichuet1) | https://sketchfab.com/3d-models/5676b179b3b744c0aaae53a3dcea2300 | CC BY 4.0 | 복도 소화기 |
+| Electrical panel | back (@efimknife) | https://sketchfab.com/3d-models/54970d4284da4575a938d0bdfb6f021c | CC BY 4.0 | 복도 분전반 |
+| Water Dispencer - PBR - Game Ready | RavenLoh (@RavenLoh) | https://sketchfab.com/3d-models/7f731275e50143b49dca4a1f224f98ec | CC BY 4.0 | 복도 정수기 |
+| Exit Sign | tboiston (@tboiston) | https://sketchfab.com/3d-models/46b52e08b8b64b81ad9ff5fb752bcc06 | CC BY 4.0 | 비상구 표시 |
+| Commercial Fridge | Sean Thomas (@foon.) | https://sketchfab.com/3d-models/2174e1e4f1f24f1a95aa110ee060f473 | CC BY 4.0 | 매점(후보) |
+| Speer Hall | Gwangju Arts & Culture Humanities Story Platform (@gwangju_inmunstory) | https://sketchfab.com/3d-models/af82d8609494479cbe066139e1275eca | CC BY 4.0 | 창밖 원경(1911 수피아여학교) |
 
 ## 표기 의무 없음 (기록용)
 

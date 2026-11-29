@@ -62,8 +62,9 @@
 | Megaplants: Yoshino Cherry (UE 전용, 런처) | Quixel Megaplants | `/Game/Megaplant_Library` — **잎·꽃 없이 가지만 보임**(Megaplants 잎 인스턴스 설정 필요, 확인 필요) |
 | KCISA Korean Traditional Pattern Decal (UE 5.6판, 런처) | 한국문화정보원 | `/Game/KTP_Decal` |
 | (보류) Open HDRI | 16K EXR 1.5GB라 이번엔 안 받음 | — |
-| (대기) Sketchfab CC-BY 1순위 | **sketchfab.com 로그인 필요** | — |
+| **Sketchfab CC-BY 13개**: 기숙사 가구·2층 침대·中深宿舍 일체형 가구·샤워실·욕실·세탁기·현관(신발장)·소화기·분전반·정수기·비상구 표시·음료 냉장고·**스피어홀(1911 수피아여학교)** | Sketchfab (CC BY 4.0, NoAI 없음 확인) | `/Game/Ext/Models/sf_<이름>` — 크레딧 `docs/CREDITS.md`. 단위가 제각각(2층 침대 1/10, 비상구 표시 ×80, 소화기 ×4)이라 놓을 때 배율 맞춤 |
 
 - **가져오기**: `Scripts/import_ext_assets.py`(`DORM_EXT_MQ`=Megascans 폴더, `DORM_EXT_PH`=Poly Haven 폴더). 모델·표면·데칼을 한 번에 가져오고, 표면·데칼은 재질 인스턴스까지 만들어요.
 - **Fab 받기 요령(스크립트화 가능)**: 로그인한 브라우저에서 `/i/listings/<id>/add-to-library`(offerId = 개인 라이선스) → `/asset-formats` → `/download-info`로 서명 링크를 받아요. **링크는 몇 분 안에 끝나요.** 그래서 15~20개씩 받자마자 바로 내려받아요.
+- **Sketchfab 받기**: 로그인한 브라우저에서 `/i/models/<uid>/download` → glb(텍스처 2K 이하) 서명 링크. **링크는 약 5분 안에 끝나고 빨리 부르면 429**라서 3개씩 받자마자 바로 내려받아요. 가져오기 `DORM_EXT_SF=<폴더>`.
 - 프로젝트 안 외부 폴더(git 제외): `JapaneseFurniture_Modern/` `JapaneseStyleRoom/` `Ext/` `KTP_Decal/` `Megaplant_Library/`
