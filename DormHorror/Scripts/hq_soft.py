@@ -197,4 +197,43 @@ def soften(g):
 			z = 205 - 12 * math.sin(math.pi * t) + 20  # 전구 줄 위쪽 벽
 			slab(f"BedPhoto_{i}", (x + 0.6, y, z), (0.3, 12.0, 14.0), 0, paper["white"])
 			slab(f"BedPhoto_{i}_img", (x + 0.9, y, z + 1.2), (0.3, 10.0, 10.0), 0, paper[rnd.choice(("photo", "pink", "mint", "photo"))])
+	extra(g, paper)
 	log("천·소품 색 더함(DORM_HQ_SOFT)")
+
+
+def extra(g, paper):
+	"""옷 걸기(받아 둔 Clothes 세트) · 복도 문 앞 털 슬리퍼 줄(색 바꿈) · 복도 벽 공지문"""
+	put, ext = g["put"], g["ext"]
+	CW = g["CW"]
+	# 1) 옷: Clothes 세트(@naira001)는 옷걸이 여러 벌이 한 줄 — 가운데 묶음은 옷걸이 스탠드에, 오른쪽 묶음은 문 옆 벽 고리에
+	clothes = ext("sf_clothes_hanging")
+	pick = lambda names: [m for m in clothes if m.get_name() in names]  # noqa: E731
+	stand = put(pick(("Object_3", "Object_4", "Object_5", "Object_10")), 768, 178, 92, 90, "G_Clothes_Stand", s=0.01, folder="HQ/Soft")
+	hook = put(pick(("Object_11", "Object_12", "Object_13")), 655, 146, 88, 0, "G_Clothes_Hook", s=0.01, folder="HQ/Soft")
+	# 받은 옷이 검은색이라 무거움 → 무늬는 남기고 베이지 코트·분홍 티로
+	if clothes:
+		for acts, col, nm in ((stand, (0.70, 0.60, 0.46), "beige"), (hook, ROSE, "rose")):
+			for a in acts:
+				# 옷 텍스처가 거의 검은색이라 색 바꾸기(밝기 × 색)로는 어둡게만 나옴 → 천 색 재질로 칠함
+				inst = g["make_color_mat"](f"M_HQ_Cloth_{nm}", col, 0.92)
+				for i in range(a.static_mesh_component.get_num_materials()):
+					a.static_mesh_component.set_material(i, inst)
+	# 2) 복도 방문 앞 털 슬리퍼 세 켤레(분홍·민트·버터) — 원래 무늬는 남기고 색만
+	sl = ext("sf_fuzzy_slippers")
+	if sl:
+		_, t0 = R._src_textures(sl[0])
+		tint = make_tint_master(t0.get("BaseColorTexture"))
+		for k, (x, col, nm) in enumerate(((615, ROSE, "rose"), (652, MINT, "mint"), (689, BUTTER, "butter"))):
+			acts = put(sl, x, CW / 2 - 22, 0, -90 + (k - 1) * 8, f"C_Slippers_{nm}", folder="HQ/Soft")
+			for a in acts:
+				mesh = a.static_mesh_component.static_mesh
+				_, tx = R._src_textures(mesh)
+				if "BaseColorTexture" in tx:
+					inst = R.mi(f"MI_HQ_Slipper_{nm}_{mesh.get_name()[-8:]}", tint, {"K": 1.8, "Amount": 0.9}, {"Tint": col}, {"BaseColorTexture": tx["BaseColorTexture"]})
+					a.static_mesh_component.set_material(0, inst)
+	# 3) 복도 북쪽 벽 공지문(A4) 세 장 — 벽 앞면 y ≈ CW/2 - 2
+	y = CW / 2 - 2.3
+	# (처음엔 x 262~318에 붙였는데 분전반 뒤에 가려짐 → 방문 오른쪽 빈 벽으로)
+	for i, (x, z, kind, yaw) in enumerate(((702, 160, "white", 0), (730, 155, "yellow", 0), (758, 162, "pink", 0))):
+		slab(f"C_Notice_{i}", (x, y, z), (21.0, 0.3, 29.7), yaw, paper[kind])
+	slab("C_Notice_Tape", (730, y - 0.2, 171), (6.0, 0.3, 2.0), 0, paper["white"])

@@ -8,7 +8,7 @@
 
 | 에셋 | 작가 | 링크 | 라이선스 | 쓰는 곳 |
 |---|---|---|---|---|
-| Dormitory - Assets | Evan Petrov (@EvanPetrov) | https://sketchfab.com/3d-models/6f8d7eda19364c79aeeedbb65d6073d1 | CC BY 4.0 | 방 2층 침대·협탁 |
+| Dormitory - Assets | Evan Petrov (@EvanPetrov) | https://sketchfab.com/3d-models/6f8d7eda19364c79aeeedbb65d6073d1 | CC BY 4.0 | 방 2층 침대·협탁 (이불 색 바꿈 — 수정함) |
 | Bunk bed | chiwei (@chiwei2333) | https://sketchfab.com/3d-models/0583ee84a1be4e91b69503a6ea50e48b | CC BY 4.0 | 2층 침대(후보) |
 | 中深宿舍家具v2 | GinZeH (@GinZeH) | https://sketchfab.com/3d-models/0306747806144fa79673da986484ba0d | CC BY 4.0 | 방 일체형 가구 |
 | Shower Room - Assets | Evan Petrov (@EvanPetrov) | https://sketchfab.com/3d-models/8e13a866ee184bed95bb5b59ddee62cd | CC BY 4.0 | 샤워실(후보) |
@@ -30,7 +30,7 @@
 | Pastel Toiletry Set | jerovdl (@Jerovdl) | https://sketchfab.com/3d-models/2f5c49ca7e3246df91c531fb515b9431 | CC BY 4.0 | 세면용품 |
 | Hair Dryer | sweedboy69 (@sweedboy69) | https://sketchfab.com/3d-models/4a32ed9cc04441bb83b480d056b6f314 | CC BY 4.0 | 책상 드라이어 |
 | Comb & Brush | Armin2am (@Armin2am) | https://sketchfab.com/3d-models/12e00d81ecd94ddbb9e3bdf34c3d2e19 | CC BY 4.0 | 책상 빗 |
-| Fuzzy Slippers | benitaS (@benitaS) | https://sketchfab.com/3d-models/f6dcfa2215324d8d9b96216f06490d52 | CC BY 4.0 | 침대 옆 슬리퍼 |
+| Fuzzy Slippers | benitaS (@benitaS) | https://sketchfab.com/3d-models/f6dcfa2215324d8d9b96216f06490d52 | CC BY 4.0 | 침대 옆·복도 문 앞 슬리퍼 (복도 것은 색 바꿈 — 수정함) |
 | Drying Rack FREE Low Poly | LadyLionStudios (@LadyLionStudios) | https://sketchfab.com/3d-models/b2bcc6bd61d24d4b843fa78f75a4a8ca | CC BY 4.0 | 방 빨래 건조대 |
 | laundry basket | chanmagomed (@chanmagomed) | https://sketchfab.com/3d-models/2049ca95ca424b66a8e1948660c68b7e | CC BY 4.0 | 방 빨래 바구니 |
 | CC0 - Plastic Wash Basin 2 | plaggy (@plaggy) — 제목은 CC0, 페이지 라이선스는 CC BY라 표기 | https://sketchfab.com/3d-models/1524f04f2d8147d7a63d36bfee1c5458 | CC BY 4.0 | 세숫대야 |
@@ -39,7 +39,8 @@
 | Laptop | Aullwen (@Aullwen) | https://sketchfab.com/3d-models/7d870e900889481395b4a575b9fa8c3e | CC BY 4.0 | 책상 노트북 |
 | Powerstrip | re1monsen (@re1monsen) | https://sketchfab.com/3d-models/2a8bb80f763447a9bc2c250bf1c69d61 | CC BY 4.0 | 책상 밑 멀티탭 |
 | Desk Fan - Household Props Challenge | zhixson (@zhixson) | https://sketchfab.com/3d-models/1ae3b86fbbbe40909ecc09c7c9990a5e | CC BY 4.0 | 방 선풍기 |
-| (받음·아직 안 씀) Teddy bears · Clothes · Stationery · Tissue Box · Phone Charger Low Poly | hectopod · naira001 · xeofox · zhixson · vadzaecc | 위 §6 링크(free-assets §6-1) | CC BY 4.0 | 쓰게 되면 줄을 따로 만듦 |
+| Clothes | naira001 (@naira001) | https://sketchfab.com/3d-models/54646263f96a47be9b3d2befe8d0555e | CC BY 4.0 | 옷걸이 스탠드·벽 고리의 옷 (색 바꿈 — 수정함) |
+| (받음·아직 안 씀) Teddy bears · Stationery · Tissue Box · Phone Charger Low Poly | hectopod · xeofox · zhixson · vadzaecc | 위 §6 링크(free-assets §6-1) | CC BY 4.0 | 쓰게 되면 줄을 따로 만듦 |
 
 ## 표기 의무 없음 (기록용)
 
