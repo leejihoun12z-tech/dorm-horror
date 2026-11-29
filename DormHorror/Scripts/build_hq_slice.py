@@ -597,6 +597,13 @@ def main():
 			sys.path.insert(0, here)
 		import hq_soft
 		hq_soft.soften(globals())
+	if os.environ.get("DORM_HQ_SR", "0") == "1":  # 반실사 시험(look §15-12): 배경 셀 끔 + 빛·안개·색 연출
+		import sys
+		here = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.path.join(unreal.Paths.project_dir(), "Scripts")
+		if here not in sys.path:
+			sys.path.insert(0, here)
+		import hq_stylized
+		hq_stylized.stylize()
 	les.save_current_level()
 	log(f"레벨 저장 {MAP}: 액터 {len(eas.get_all_level_actors())}개")
 
