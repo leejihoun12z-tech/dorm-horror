@@ -27,7 +27,8 @@ def node(m, cls, x, y):
 
 # MPC 값: Realism(0 = 카툰, 1 = 원래 화면) · BandSoft(명암 단계 경계 부드러움, smoothstep 반폭) · ShaftStrength(창빛 줄기 밝기)
 # · LineDark(외곽선 = 그 자리 색 × 이 값, 기존 갈색보다 어두운 쪽) · LineNormal(법선 차이 기준 — 높을수록 텍스처 요철엔 선이 안 생김) [작업값]
-MPC_SCALARS = {"Realism": 0.0, "BandSoft": 0.08, "ShaftStrength": 0.55, "LineDark": 0.35, "LineNormal": 0.55}
+MPC_SCALARS = {"Realism": 0.5,  # 0.5 = 중간(사용자 11-30 "중간으로", look §15-4)
+	 "BandSoft": 0.08, "ShaftStrength": 0.55, "LineDark": 0.35, "LineNormal": 0.55}
 
 
 def make_mpc():

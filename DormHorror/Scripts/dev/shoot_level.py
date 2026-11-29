@@ -6,6 +6,7 @@
   DORM_SHOT_WAIT   셰이더 기다리는 초 (기본 90)
   DORM_SHOT_VIEWS  "x,y,z,yaw,pitch;..." (cm). 비우면 PlayerStart(없으면 카메라 액터) 자리에서 네 방향
   DORM_SHOT_MPC    "이름=값,..." 찍기 전에 MPC_Dorm 값 바꾸기(편집기 월드)
+  DORM_SHOT_CAP_EV 캡처 모드 노출 보정(예: 1.5, 캡처는 어두움)
 결과: Saved/Screenshots/WindowsEditor/<prefix>_<n>.png + 로그 [DormLevelShot]
 """
 import builtins
@@ -92,6 +93,12 @@ def tick(dt):
 			comp.set_editor_property("fov_angle", 90.0)
 			comp.set_editor_property("capture_every_frame", True)
 			comp.set_editor_property("always_persist_rendering_state", True)
+			ev = os.environ.get("DORM_SHOT_CAP_EV", "")  # 캡처는 노출 적응이 없어 어두움 → 노출 보정(EV)을 더함
+			if ev:
+				pps = comp.get_editor_property("post_process_settings")
+				pps.set_editor_property("override_auto_exposure_bias", True)
+				pps.set_editor_property("auto_exposure_bias", float(ev))
+				comp.set_editor_property("post_process_settings", pps)
 			st["cap"], st["rt"] = cap, rt
 		if not st["placed"]:
 			loc, rot = st["views"][st["i"]]

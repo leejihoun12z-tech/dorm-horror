@@ -8,7 +8,7 @@
 
 | 에셋 | 작가 | 링크 | 라이선스 | 쓰는 곳 |
 |---|---|---|---|---|
-| Dormitory - Assets | Evan Petrov (@EvanPetrov) | https://sketchfab.com/3d-models/6f8d7eda19364c79aeeedbb65d6073d1 | CC BY 4.0 | 방 가구(후보) |
+| Dormitory - Assets | Evan Petrov (@EvanPetrov) | https://sketchfab.com/3d-models/6f8d7eda19364c79aeeedbb65d6073d1 | CC BY 4.0 | 방 2층 침대·협탁 |
 | Bunk bed | chiwei (@chiwei2333) | https://sketchfab.com/3d-models/0583ee84a1be4e91b69503a6ea50e48b | CC BY 4.0 | 2층 침대(후보) |
 | 中深宿舍家具v2 | GinZeH (@GinZeH) | https://sketchfab.com/3d-models/0306747806144fa79673da986484ba0d | CC BY 4.0 | 방 일체형 가구 |
 | Shower Room - Assets | Evan Petrov (@EvanPetrov) | https://sketchfab.com/3d-models/8e13a866ee184bed95bb5b59ddee62cd | CC BY 4.0 | 샤워실(후보) |

@@ -220,10 +220,21 @@ def furnish():
 	if sysu:
 		place(sysu, 420, 700, 0, 0, "Dorm_LoftBeds")
 	else:
-		place(f("Bed/SM_Bed_01_100_Single"), 420, 300, 0, 0, "Bed_A")
-		place(f("Bed/SM_Mattress_100"), 420, 300, 26, 0, "Mat_A")
-		place(f("Bed/SM_Bed_01_100_Single"), 780, 300, 0, 180, "Bed_B")
-		place(f("Bed/SM_Mattress_100"), 780, 300, 26, 180, "Mat_B")
+		# 2층 침대(Sketchfab CC-BY Evan Petrov, 텍스처 있음): 서쪽 벽에 세로로. 조각들이 자기 원점 기준(-6,-107)에 모여 있어 yaw 90이면 월드 +107,-6만큼 밀림
+		dorm = ext("sf_dormitory_assets")
+		bunk = [m for m in dorm if m.get_name() in {f"Object_{n}" for n in (6, 8, 10, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38)}]
+		if bunk:
+			place(bunk, 461 - 107, 330 + 6, 0, 90, "Bunk_W")
+			side = [m for m in dorm if m.get_name() == "Object_12"]  # 협탁(원점 기준 -108,211)
+			if side:
+				place(side, 440 + 108, 470 - 211, 0, 0, "Bunk_Side")
+			place(mq("desk_wooden_worn_02"), 745, 380, 0, 90, "Desk_E")
+			place(mq("chair_wooden_old_02"), 690, 390, 0, -80, "Chair_E")
+		else:
+			place(f("Bed/SM_Bed_01_100_Single"), 420, 300, 0, 0, "Bed_A")
+			place(f("Bed/SM_Mattress_100"), 420, 300, 26, 0, "Mat_A")
+			place(f("Bed/SM_Bed_01_100_Single"), 780, 300, 0, 180, "Bed_B")
+			place(f("Bed/SM_Mattress_100"), 780, 300, 26, 180, "Mat_B")
 		place(f("Tables/SM_Table_01"), 600, 640, 0, 0, "Desk")
 		place(f("Cupboards/SM_Cupboard_01_Narrow"), 430, 680, 0, 90, "Cupboard")
 		place(f("Shelves/SM_Bookshelf_03_Low"), 770, 660, 0, -90, "Shelf")
