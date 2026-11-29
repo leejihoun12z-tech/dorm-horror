@@ -67,3 +67,8 @@
 - 사용자 좋아요(크롬 localStorage): pick12 = V0 시드 2 · V3 시드 1 · xipa 한 명 · 섞기 B·D·E·F(모두 시드 2) / two = Hassaku plentyofempty 시드 1~4 · Nova XL hermityy 시드 2·3. (4판은 사용자가 보낸 그림 두 장만 보고 만들어 pick12 좋아요를 빠뜨렸음.)
 - 안(세기 올림): B hood .8 · suujiniku .6 · xipa .5 / D plentyofempty .7 · xipa .7 · hood .5 / E ratatatat74 .8 · nia .6 · shexyo .5 / F deyui · hood · hintobento · suujiniku · hermityy 각 .5 / X xipa 1.0 × 시드 4 × Hassaku·아니마 · 1.5배 키워 다시 그림 → `assets/art_src/dorm/artist_mix5_20261129/` (`_sheet_hassaku.jpg` · `_sheet_anima.jpg`) · 보기 http://127.0.0.1:8794/mix5/ (좋아요 `likes_mix5`) · 도구 `gen_artist_two.py --set5`.
 - Claude 눈 판단 [작업값]: Hassaku = 세기를 올려도 다섯 안이 비슷함(Hassaku 자체 그림체가 덮음) · 아니마 = 안마다 차이가 보임(X xipa = 굵은 선·평평한 색 · E = 붉은 피부 톤 · D = 색이 옅고 얼굴 대비 약함) · **xipa가 들어간 안은 가슴이 둥근 풍선 모양으로 커짐**(자연스러운 모양 규칙과 어긋남 → 쓰면 xipa 세기를 낮추거나 부정어 보강).
+
+## 지금까지 고른 것 전체 (2026-11-30 사용자 「mix5·two 다 선택 · 지금까지 고른 것 리스트업」) · 모음 그림 `assets/art_src/dorm/liked_all_20261130.jpg`
+- 작가 17명(보기 페이지 고르기): 쓸 수 있음 12 = shexyo · hood (james x) · hintobento · deyui · nia (nia4294) · ratatatat74 · suujiniku · xipa · hermityy · flasso · ushikani kassen · plentyofempty / AI 거부로 뺌 4 = leviathan · re0n · rucarachi · gainoob / 애매해서 뺌 1 = mochitsuki karen.
+- 그림 좋아요 13장: 원인 시험 V0 시드 2 · V3 시드 1 / pick12 xipa 한 명 · 약한 섞기 B·D·E·F(시드 2) / two Hassaku·plentyofempty 시드 3 · Nova XL·hermityy 시드 2·3 (Hassaku plentyofempty 시드 1·2·4는 사용자가 좋아요를 다시 뺌) / mix5 Hassaku·B 시드 3 · 아니마·B 시드 4 · 아니마·xipa 시드 3.
+- 겹치는 것: 섞기 B(hood · suujiniku · xipa)가 세 번(약한 섞기 · Hassaku · 아니마) · xipa가 한 명·B·D로 다섯 번 · 모델은 아니마 7 · Hassaku 2 · Nova XL 2.
