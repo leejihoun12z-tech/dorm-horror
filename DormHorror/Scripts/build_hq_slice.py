@@ -172,23 +172,78 @@ def make_floor_mat():
 
 
 def make_grass_mat():
-	"""바깥 땅 = Cicitoon 잔디 땅 텍스처(Fab Standard, AI 허용)를 M_ExtSurface(월드 투영)로. 없으면 None"""
+	"""바깥 땅 = 마른 잔디(사용자 11-30 "마른 잔디로"). Cicitoon 잔디 땅 텍스처(Fab Standard, AI 허용)를
+	월드 투영 + 채도 빼기(Desaturation) + 마른 풀빛 곱하기. 큰 무늬로 덜 마른 곳을 조금 섞어 단조로움을 깸. 없으면 None"""
 	land = "/Game/JapaneseStyleRoom/Texture/Land/T_Ryokan_LandscapeGrass_01_"
-	parent = f"{EXT}/Masters/M_ExtSurface"
-	if not (eal.does_asset_exist(land + "basecolor") and eal.does_asset_exist(parent)):
+	if not eal.does_asset_exist(land + "basecolor"):
 		log("잔디 텍스처 없음 → 단색 땅")
 		return None
-	path = f"{EXT}/HQ/MI_HQ_Grass"
-	mi = unreal.load_asset(path) if eal.does_asset_exist(path) else unreal.AssetToolsHelpers.get_asset_tools().create_asset(
-		"MI_HQ_Grass", f"{EXT}/HQ", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
-	mel.set_material_instance_parent(mi, unreal.load_asset(parent))
-	for pname, suf in (("BaseColorTex", "basecolor"), ("NormalTex", "normal"), ("RoughTex", "roughness")):
-		mel.set_material_instance_texture_parameter_value(mi, pname, unreal.load_asset(land + suf))
-	mel.set_material_instance_scalar_parameter_value(mi, "Tiling", 350.0)
-	mel.set_material_instance_vector_parameter_value(mi, "Tint", unreal.LinearColor(0.50, 0.46, 0.33, 1.0))  # 초겨울 마른 잔디 쪽으로(채도·밝기 내림)
-	eal.save_loaded_asset(mi)
-	log(f"잔디 Tint {mel.get_material_instance_vector_parameter_value(mi, 'Tint')}")
-	return mi
+	path = f"{EXT}/HQ/M_HQ_GrassDry"
+	if eal.does_asset_exist(path):
+		m = unreal.load_asset(path)
+		mel.delete_all_material_expressions(m)
+	else:
+		m = at.create_asset("M_HQ_GrassDry", f"{EXT}/HQ", unreal.Material, unreal.MaterialFactoryNew())
+
+	def node(cls, x, y):
+		return mel.create_material_expression(m, cls, x, y)
+
+	wp = node(unreal.MaterialExpressionWorldPosition, -1300, 0)
+	mask = node(unreal.MaterialExpressionComponentMask, -1150, 0)
+	mask.set_editor_property("r", True)
+	mask.set_editor_property("g", True)
+	mask.set_editor_property("b", False)
+	mel.connect_material_expressions(wp, "", mask, "")
+	uv = node(unreal.MaterialExpressionDivide, -1000, 0)
+	uv.set_editor_property("const_b", 350.0)  # 한 장 = 3.5m
+	mel.connect_material_expressions(mask, "", uv, "A")
+	uv_big = node(unreal.MaterialExpressionDivide, -1000, 300)
+	uv_big.set_editor_property("const_b", 4200.0)  # 큰 얼룩용
+	mel.connect_material_expressions(mask, "", uv_big, "A")
+
+	def tex(suf, st, x, y, src):
+		t = node(unreal.MaterialExpressionTextureSample, x, y)
+		t.set_editor_property("texture", unreal.load_asset(land + suf))
+		t.set_editor_property("sampler_type", st)
+		mel.connect_material_expressions(src, "", t, "UVs")
+		return t
+
+	bc = tex("basecolor", unreal.MaterialSamplerType.SAMPLERTYPE_COLOR, -800, -300, uv)
+	big = tex("basecolor", unreal.MaterialSamplerType.SAMPLERTYPE_COLOR, -800, 300, uv_big)
+	nm = tex("normal", unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL, -800, 0, uv)
+	rg = tex("roughness", unreal.MaterialSamplerType.SAMPLERTYPE_MASKS, -800, 600, uv)  # 이 텍스처는 Masks 형식(회색조로 두면 컴파일 실패 → 기본 회색 재질)
+	des = node(unreal.MaterialExpressionDesaturation, -550, -300)
+	mel.connect_material_expressions(bc, "RGB", des, "")
+	amt = node(unreal.MaterialExpressionScalarParameter, -550, -450)
+	amt.set_editor_property("parameter_name", "DryAmount")
+	amt.set_editor_property("default_value", 0.8)
+	mix = node(unreal.MaterialExpressionLinearInterpolate, -350, -350)
+	mel.connect_material_expressions(bc, "RGB", mix, "A")
+	mel.connect_material_expressions(des, "", mix, "B")
+	mel.connect_material_expressions(amt, "", mix, "Alpha")
+	dry = node(unreal.MaterialExpressionVectorParameter, -350, -550)
+	dry.set_editor_property("parameter_name", "DryTint")
+	dry.set_editor_property("default_value", unreal.LinearColor(1.90, 1.45, 0.85, 1.0))  # 마른 풀(누런 갈색). 채도 뺀 잔디가 어두워(약 0.18) 1보다 크게 곱함
+	moist = node(unreal.MaterialExpressionVectorParameter, -350, -700)
+	moist.set_editor_property("parameter_name", "MoistTint")
+	moist.set_editor_property("default_value", unreal.LinearColor(1.35, 1.45, 0.85, 1.0))  # 덜 마른 곳(옅은 풀빛)
+	gch = node(unreal.MaterialExpressionComponentMask, -550, 300)
+	gch.set_editor_property("g", True)
+	mel.connect_material_expressions(big, "RGB", gch, "")
+	patch = node(unreal.MaterialExpressionLinearInterpolate, -150, -600)
+	mel.connect_material_expressions(dry, "", patch, "A")
+	mel.connect_material_expressions(moist, "", patch, "B")
+	mel.connect_material_expressions(gch, "", patch, "Alpha")
+	mul = node(unreal.MaterialExpressionMultiply, 0, -350)
+	mel.connect_material_expressions(mix, "", mul, "A")
+	mel.connect_material_expressions(patch, "", mul, "B")
+	mel.connect_material_property(mul, "", unreal.MaterialProperty.MP_BASE_COLOR)
+	mel.connect_material_property(nm, "RGB", unreal.MaterialProperty.MP_NORMAL)
+	mel.connect_material_property(rg, "R", unreal.MaterialProperty.MP_ROUGHNESS)
+	mel.recompile_material(m)
+	eal.save_loaded_asset(m)
+	log("마른 잔디 재질 M_HQ_GrassDry")
+	return m
 
 
 def make_color_mat(name, rgb, rough):
@@ -342,7 +397,6 @@ def furnish():
 				("Plant/SM_Japanese_Bush_01", 120, -330, 40, 1.2),
 				("Plant/SM_Japanese_Bush_01", 300, -360, 200, 1.0),
 				("Plant/SM_Japanese_Bush_01", 980, -340, 90, 1.3),
-				("Rocks/SM_Ryokan_StoneCluster_Round_01", 500, -950, 0, 0.6),
 				("Rocks/SM_Ryokan_GroundStone_02", 700, -700, 20, 1.0),
 				("Rocks/SM_Ryokan_GroundStone_03", 760, -790, 70, 1.0),
 				("Plant/SM_Tree_01", -350, 1150, 0, 1.0),
