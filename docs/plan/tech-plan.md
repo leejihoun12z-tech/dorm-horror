@@ -450,6 +450,7 @@ _엔진 시험 결과 `engine-test-corridor.md` §5. Claude가 거의 다 만들
 5. 점호·순찰 체크리스트 + 이상현상 1개 + 배드엔딩 → 전날 아침으로 회귀
 
 ## 6. 결정 기록 (새 결정은 맨 위에 추가)
+- 2026-11-29: **외부 에셋(Fab·Megascans·Poly Haven)은 git에 넣지 않음** — `Content/JapaneseFurniture_Modern`·`JapaneseStyleRoom`·`Ext/`를 .gitignore. 이유: 라이선스상 재배포 불가, 용량(약 2.4GB)이 LFS 한도를 넘음. 대신 받는 법과 가져오기 스크립트(`import_megascans.py`·`build_hq_slice.py`)를 남김(hq-slice-assets.md). 시험 맵 `HQ_Slice`는 에셋을 받아야 열림. [작업값]
 - 2026-11-29: **툰 실내 빛 = 사각 천장 등(아래만) + 창빛 줄기는 덧그리는 판(DOF 뒤 더하기)** [작업값] — 후처리 셀 셰이딩이 점광원 감쇠를 등고선 고리로, 볼류메트릭 안개를 명암 단계로 지워 버려서. 낮에만 보이는 메시는 태그 `Dorm_DayOnly`(게임 모드가 밤에 숨김). (look-exploration §13)
 - 2026-11-29 (사용자): **화풍 = S06 빛 + S31 셀 셰이딩 [확정]** — 카툰 시작은 셀 셰이딩 후처리(PP_Toon, 3단 명암·외곽선) + S06 색·창빛. 이유: 우리 회색 상자 위 AI 시안 4가지 비교에서 S06 빛이 미연시 배경에 가장 맞고, S31은 실시간 3D로 가장 그대로 만들 수 있음 (look-exploration §11·§12).
 - 2026-11-29: **모듈 키트는 Geometry Script로 '스타일 손잡이' 값에서 뽑는다** [작업값] — 카툰/현실 모양 두 벌을 같은 치수 약속(문·창 구멍·벽 두께)으로 만들고 통째로 바꿔 끼움. 손으로 모델링하지 않아 화풍이 정해지면 숫자만 고침. 플러그인 GeometryScripting 켬. (building-layout §24)

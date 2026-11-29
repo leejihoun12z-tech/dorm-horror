@@ -1,0 +1,273 @@
+"""고퀄 한 칸 시험 맵 /Game/Maps/HQ_Slice — 복도 12m(모듈 6개) + 방 하나(4×6m)를 받은 에셋으로 채운다. 여러 번 돌려도 됨.
+실행: UnrealEditor.exe DormHorror.uproject -ExecutePythonScript=<이 파일> -unattended
+필요: import_megascans.py 결과(/Game/Ext/Megascans) · Fab 가구 팩(/Game/JapaneseFurniture_Modern) ·
+      DORM_PH_DIR = Poly Haven old_wood_floor 2k jpg 폴더(CC0). 받는 법 docs/plan/hq-slice-assets.md
+좌표: 복도는 +X 방향, 가운데 y=0, 폭 240(남 = -Y = 중정 쪽 창, 북 = +Y = 방 쪽). 방 = x 400..800, y 120..720. 천장 300.
+목적: 화풍 손잡이(셀 ↔ 리얼)를 '바탕이 채워진' 화면에서 비교 (look-exploration §15).
+"""
+import os
+
+import unreal
+
+MAP = "/Game/Maps/HQ_Slice"
+EXT = "/Game/Ext"
+MQ = f"{EXT}/Megascans"
+FUR = "/Game/JapaneseFurniture_Modern/Assets"
+PH_DIR = os.environ.get("DORM_PH_DIR", "")
+CW, CH, MOD = 240.0, 300.0, 200.0  # 복도 폭, 천장 높이, 모듈 폭(cm)
+
+les = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+eal = unreal.EditorAssetLibrary
+mel = unreal.MaterialEditingLibrary
+at = unreal.AssetToolsHelpers.get_asset_tools()
+CUBE = unreal.load_asset("/Engine/BasicShapes/Cube")
+
+
+def log(msg):
+	unreal.log(f"[DormHQ] {msg}")
+
+
+def mq(key):
+	"""Megascans 폴더 이름(key)의 메시들 — 이름순"""
+	out = []
+	for p in eal.list_assets(f"{MQ}/{key}", recursive=True):
+		a = eal.load_asset(p)
+		if isinstance(a, unreal.StaticMesh):
+			out.append(a)
+	out.sort(key=lambda m: m.get_name())
+	if not out:
+		log(f"없음: {key}")
+	return out
+
+
+def place(meshes, x, y, z=0.0, yaw=0.0, label="", scale=(1, 1, 1), folder="HQ"):
+	acts = []
+	for m in meshes if isinstance(meshes, list) else [meshes]:
+		a = eas.spawn_actor_from_object(m, unreal.Vector(x, y, z), unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw))
+		a.set_actor_scale3d(unreal.Vector(*scale))
+		a.set_actor_label(label or m.get_name())
+		a.set_folder_path(folder)
+		acts.append(a)
+	return acts
+
+
+def box(label, x0, x1, y0, y1, z0, z1, mat, folder="HQ"):
+	a = eas.spawn_actor_from_object(CUBE, unreal.Vector((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2))
+	a.set_actor_scale3d(unreal.Vector((x1 - x0) / 100, (y1 - y0) / 100, (z1 - z0) / 100))
+	a.static_mesh_component.set_material(0, mat)
+	a.set_actor_label(label)
+	a.set_folder_path(folder)
+	return a
+
+
+# ---------- 재질 ----------
+def import_tex(fn, srgb):
+	dest = f"{EXT}/PolyHaven"
+	name = os.path.splitext(fn)[0]
+	if eal.does_asset_exist(f"{dest}/{name}"):
+		return unreal.load_asset(f"{dest}/{name}")
+	t = unreal.AssetImportTask()
+	t.filename = os.path.join(PH_DIR, fn)
+	t.destination_path = dest
+	t.automated = True
+	t.save = True
+	at.import_asset_tasks([t])
+	tex = unreal.load_asset(f"{dest}/{name}")
+	tex.set_editor_property("srgb", srgb)
+	if "nor" in fn:
+		tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
+	if "arm" in fn:
+		tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
+	eal.save_loaded_asset(tex)
+	return tex
+
+
+def make_floor_mat():
+	p = f"{EXT}/HQ/M_HQ_OldWoodFloor"
+	if eal.does_asset_exist(p):
+		return unreal.load_asset(p)
+	diff = import_tex("old_wood_floor_diff_2k.jpg", True)
+	nor = import_tex("old_wood_floor_nor_dx_2k.jpg", False)
+	arm = import_tex("old_wood_floor_arm_2k.jpg", False)
+	m = at.create_asset("M_HQ_OldWoodFloor", f"{EXT}/HQ", unreal.Material, unreal.MaterialFactoryNew())
+	wp = mel.create_material_expression(m, unreal.MaterialExpressionWorldPosition, -900, 0)
+	mask = mel.create_material_expression(m, unreal.MaterialExpressionComponentMask, -750, 0)
+	mask.set_editor_property("r", True)
+	mask.set_editor_property("g", True)
+	mask.set_editor_property("b", False)
+	mel.connect_material_expressions(wp, "", mask, "")
+	div = mel.create_material_expression(m, unreal.MaterialExpressionDivide, -600, 0)
+	div.set_editor_property("const_b", 200.0)  # 텍스처 한 장 = 2m
+	mel.connect_material_expressions(mask, "", div, "A")
+	samples = []
+	for i, (tex, st) in enumerate(((diff, unreal.MaterialSamplerType.SAMPLERTYPE_COLOR),
+			(nor, unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL), (arm, unreal.MaterialSamplerType.SAMPLERTYPE_MASKS))):
+		s = mel.create_material_expression(m, unreal.MaterialExpressionTextureSample, -400, -200 + 220 * i)
+		s.set_editor_property("texture", tex)
+		s.set_editor_property("sampler_type", st)
+		mel.connect_material_expressions(div, "", s, "UVs")
+		samples.append(s)
+	mel.connect_material_property(samples[0], "RGB", unreal.MaterialProperty.MP_BASE_COLOR)
+	mel.connect_material_property(samples[1], "RGB", unreal.MaterialProperty.MP_NORMAL)
+	mel.connect_material_property(samples[2], "R", unreal.MaterialProperty.MP_AMBIENT_OCCLUSION)
+	mel.connect_material_property(samples[2], "G", unreal.MaterialProperty.MP_ROUGHNESS)
+	mel.connect_material_property(samples[2], "B", unreal.MaterialProperty.MP_METALLIC)
+	mel.recompile_material(m)
+	eal.save_loaded_asset(m)
+	return m
+
+
+def make_color_mat(name, rgb, rough):
+	p = f"{EXT}/HQ/{name}"
+	if eal.does_asset_exist(p):
+		return unreal.load_asset(p)
+	m = at.create_asset(name, f"{EXT}/HQ", unreal.Material, unreal.MaterialFactoryNew())
+	c = mel.create_material_expression(m, unreal.MaterialExpressionConstant3Vector, -400, 0)
+	c.set_editor_property("constant", unreal.LinearColor(*rgb, 1.0))
+	r = mel.create_material_expression(m, unreal.MaterialExpressionConstant, -400, 200)
+	r.set_editor_property("r", rough)
+	mel.connect_material_property(c, "", unreal.MaterialProperty.MP_BASE_COLOR)
+	mel.connect_material_property(r, "", unreal.MaterialProperty.MP_ROUGHNESS)
+	mel.recompile_material(m)
+	eal.save_loaded_asset(m)
+	return m
+
+
+# ---------- 건물 ----------
+def wall_run(kind_at, x0, y, yaw, n):
+	"""+X로 n개 모듈. yaw 0 = 앞면 +Y, yaw 180 = 앞면 -Y(원점이 오른쪽 끝)."""
+	for i in range(n):
+		k = kind_at(i)
+		if k is None:
+			continue
+		x = x0 + MOD * i + (MOD if yaw == 180 else 0)
+		place(mq(k), x, y, 0, yaw, f"W_{k}_{i}")
+
+
+def build(floor_mat, plaster):
+	# 바닥(복도 + 방, 두께 10) · 바깥 땅
+	box("Floor", -220, 1420, -150, 760, -10, 0, floor_mat)
+	box("Ground", -3000, 4000, -3000, 4000, -60, -12, make_color_mat("M_HQ_Ground", (0.16, 0.18, 0.12), 0.95))
+	# 복도 남쪽(중정 쪽) = 창·벽 번갈아, 앞면 +Y
+	wall_run(lambda i: "window_wood_modular" if i % 2 == 0 else "wall_wooden_modular_01", 0, -CW / 2, 0, 6)
+	# 복도 북쪽(방 쪽) = 벽, 앞면 -Y. 모듈 2(x 400..600) = 미닫이 문
+	wall_run(lambda i: None if i == 2 else "wall_wooden_modular_02", 0, CW / 2, 180, 6)
+	place(mq("door_wooden_old_02"), 600, CW / 2, 0, 180, "Door_201")
+	box("Door_201_Lintel", 400, 600, CW / 2 - 8, CW / 2 + 8, 201, CH + 20, plaster)
+	place(mq("sign_wooden_old"), 590, CW / 2 - 12, 215, 180, "Sign_201")
+	# 복도 끝(동·서) = 창 모듈, 옆 틈은 벽 모듈로 겹쳐 막음
+	for x, yaw in ((0, -90), (1200, 90)):
+		sgn = 1 if yaw == -90 else -1
+		for k, y in (("window_wood_modular", 100 * sgn), ("wall_wooden_modular_02", 300 * sgn), ("wall_wooden_modular_02", -100 * sgn)):
+			place(mq(k), x, y, 0, yaw, f"End_{k}")
+	# 천장(복도) — 판 201x400, 0..201 x · 0..400 y
+	for i in range(7):
+		place(mq("ceiling_wooden_old_01")[:1], -100 + MOD * i, -200, CH + 8, 0, f"Ceil_{i}")
+	# 방 201: x 400..800, y 120..720
+	place(mq("wall_wooden_modular_02"), 600, CW / 2 + 18, 0, 0, "R_Front_in")  # 문 옆 안쪽 면
+	for k in range(3):
+		place(mq("wall_wooden_modular_01"), 400, CW / 2 + MOD * (k + 1), 0, -90, f"R_West_{k}")
+		place(mq("wall_wooden_modular_01"), 800, CW / 2 + MOD * k, 0, 90, f"R_East_{k}")
+	place(mq("window_wood_modular"), 600, 720, 0, 180, "R_Back_win")
+	place(mq("wall_wooden_modular_01"), 800, 720, 0, 180, "R_Back_wall")
+	for i in range(2):
+		for j in range(2):
+			place(mq("ceiling_wooden_old_01")[:1], 400 + MOD * i, 120 + 400 * j, CH + 8, 0, f"R_Ceil_{i}{j}")
+	# 바깥 덮개(빛 새는 것 막기) — 지붕 판
+	box("Roof", -220, 1420, -400, 760, CH + 20, CH + 40, plaster)
+
+
+def furnish():
+	f = lambda p: unreal.load_asset(f"{FUR}/{p}")  # noqa: E731
+	# 방: 침대 2(벽 쪽) · 책상 · 옷장 · 책장 · 휴지통 · 방석
+	place(f("Bed/SM_Bed_01_100_Single"), 420, 300, 0, 0, "Bed_A")
+	place(f("Bed/SM_Mattress_100"), 420, 300, 26, 0, "Mat_A")
+	place(f("Bed/SM_Bed_01_100_Single"), 780, 300, 0, 180, "Bed_B")
+	place(f("Bed/SM_Mattress_100"), 780, 300, 26, 180, "Mat_B")
+	place(f("Tables/SM_Table_01"), 600, 640, 0, 0, "Desk")
+	place(f("Cupboards/SM_Cupboard_01_Narrow"), 430, 680, 0, 90, "Cupboard")
+	place(f("Shelves/SM_Bookshelf_03_Low"), 770, 660, 0, -90, "Shelf")
+	place(f("Props/SM_Dustbin_01"), 700, 690, 0, 0, "Bin")
+	place(f("Cushion/SM_FloorCushion_01"), 600, 560, 0, 0, "Cushion")
+	place(f("Light/SM_Tablelamp_01"), 640, 650, 72, 0, "Lamp")
+	# 복도: 신발장 대신 낡은 선반 · 난로 · 의자 · 칠판(게시판 대용)
+	place(mq("shelf_wooden_old"), 900, CW / 2 - 25, 0, 180, "C_Shelf")
+	place(mq("stove_metal_old"), 1050, -CW / 2 + 40, 0, 0, "C_Stove")
+	place(mq("chair_wooden_old_02"), 300, -CW / 2 + 35, 0, 20, "C_Chair")
+	place(mq("blackboard_wooden_old"), 1000, CW / 2 - 6, 120, 180, "C_Board")
+	place(mq("rack_wooden_old_01"), 200, CW / 2 - 6, 170, 180, "C_Rack")
+
+
+def world():
+	sun = eas.spawn_actor_from_class(unreal.DirectionalLight, unreal.Vector(0, 0, 2000), unreal.Rotator(roll=0.0, pitch=-32.0, yaw=75.0))
+	sun.set_actor_label("Sun")
+	sc = sun.light_component
+	sc.set_intensity(10.0)
+	sc.set_light_color(unreal.LinearColor(1.0, 0.86, 0.70, 1.0))
+	sc.set_editor_property("atmosphere_sun_light", True)
+	eas.spawn_actor_from_class(unreal.SkyAtmosphere, unreal.Vector(0, 0, 0)).set_actor_label("SkyAtmosphere")
+	skl = eas.spawn_actor_from_class(unreal.SkyLight, unreal.Vector(0, 0, 1000))
+	skl.set_actor_label("SkyLight")
+	slc = skl.light_component
+	slc.set_mobility(unreal.ComponentMobility.MOVABLE)
+	slc.set_editor_property("real_time_capture", True)
+	slc.set_intensity(1.0)
+	eas.spawn_actor_from_class(unreal.VolumetricCloud, unreal.Vector(0, 0, 0)).set_actor_label("Clouds")
+	fog = eas.spawn_actor_from_class(unreal.ExponentialHeightFog, unreal.Vector(0, 0, 0))
+	fog.set_actor_label("Fog")
+	fog.component.set_fog_density(0.03)
+	# 복도·방 천장 등 = 가구 팩 천장등 + 사각 조명(아래로)
+	lamp = unreal.load_asset(f"{FUR}/Light/SM_CeilingLight_01")
+	for i, (x, y) in enumerate(((200, 0), (600, 0), (1000, 0), (600, 420))):
+		for a in place(lamp, x, y, CH - 25, 0, f"Lamp_{i}", folder="HQ/Light"):
+			a.static_mesh_component.set_cast_shadow(False)  # 등갓 무늬 그림자 끔
+		pl = eas.spawn_actor_from_class(unreal.PointLight, unreal.Vector(x, y, CH - 45))
+		pl.set_actor_label(f"LampLight_{i}")
+		pl.set_folder_path("HQ/Light")
+		c = pl.point_light_component
+		c.set_intensity(8.0)
+		c.set_light_color(unreal.LinearColor(1.0, 0.90, 0.76, 1.0))
+		c.set_editor_property("source_radius", 12.0)
+		c.set_attenuation_radius(800.0)
+	# 후처리: PPV(노출·흐림) + PPV_Toon(PP_Toon, 비교 때 무게를 바꿈)
+	ppv = eas.spawn_actor_from_class(unreal.PostProcessVolume, unreal.Vector(0, 0, 0))
+	ppv.set_actor_label("PPV")
+	ppv.set_editor_property("unbound", True)
+	s = ppv.settings
+	s.set_editor_property("override_auto_exposure_bias", True)
+	s.set_editor_property("auto_exposure_bias", -0.3)
+	s.set_editor_property("override_motion_blur_amount", True)
+	s.set_editor_property("motion_blur_amount", 0.0)
+	ppv.set_editor_property("settings", s)
+	tv = eas.spawn_actor_from_class(unreal.PostProcessVolume, unreal.Vector(0, 0, 0))
+	tv.set_actor_label("PPV_Toon")
+	tv.set_editor_property("unbound", True)
+	tv.set_editor_property("blend_weight", 1.0)
+	s = tv.settings
+	wb = unreal.WeightedBlendables()
+	wb.set_editor_property("array", [unreal.WeightedBlendable(weight=1.0, object=unreal.load_asset("/Game/Look/PP_Toon"))])
+	s.set_editor_property("weighted_blendables", wb)
+	tv.set_editor_property("settings", s)
+	ps = eas.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(80, -30, 100), unreal.Rotator(roll=0.0, pitch=0.0, yaw=0.0))
+	ps.set_actor_label("PlayerStart")
+	for a in (sun, skl, fog, ppv, tv, ps):
+		a.set_folder_path("HQ/World")
+
+
+def main():
+	floor_mat = make_floor_mat()
+	plaster = make_color_mat("M_HQ_Plaster", (0.80, 0.77, 0.70), 0.9)
+	if eal.does_asset_exist(MAP):
+		les.load_level(MAP)
+		eas.destroy_actors(eas.get_all_level_actors())
+	else:
+		les.new_level(MAP)
+	world()
+	build(floor_mat, plaster)
+	furnish()
+	les.save_current_level()
+	log(f"레벨 저장 {MAP}: 액터 {len(eas.get_all_level_actors())}개")
+
+
+main()

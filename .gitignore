@@ -12,3 +12,9 @@ DormHorror/.vs/
 DormHorror/*.sln
 DormHorror/*.slnx
 DormHorror/.vsconfig
+
+# 외부 에셋(Fab·Megascans) — 재배포 불가·용량 큼. 다시 받는 법: docs/plan/hq-slice-assets.md
+DormHorror/Content/JapaneseFurniture_Modern/
+DormHorror/Content/JapaneseStyleRoom/
+DormHorror/Content/Ext/
+DormHorror/Japanese_Furniture.png
