@@ -55,3 +55,10 @@
 - **한 명씩 12장**(V4 글 + 태그 1개 · 세기 1.0 · 무릎 위): 모델이 다 알아봄. deyui·hermityy = 밝고 부드러움 · hood·suujiniku = 또렷한 셀 · hintobento·ushikani kassen = 부드러운 칠 · xipa·plentyofempty = 굵은 선 · ratatatat74 = 갸름하고 성숙 · shexyo = 태닝·글자 새어 나옴(부정어로 막음) · flasso = 모자 그늘로 얼굴이 어두움.
 - **약하게 섞기 6안**(3~5명 · 각 0.3~0.5 · 시드 2): 안끼리 차이가 작음 — 세기가 약하면 아니마 기본 쪽으로 돌아감. 시드 2는 피부가 더 짙게 나옴.
 - 모델 비교(Nova Anime AM 5.44GB · Hassaku Anima 3.9GB · Nova Anime XL 6.46GB · 셋 다 그림 판매 ✓)는 내려받기 허락 전이라 안 함.
+
+## 4판 — 고른 두 작가 다시 + 모델 비교 (2026-11-29 사용자 「plentyofempty · hermityy 고름 · 잘 안 뽑힌 것 같아 다시 · 모델도 받아 봐」, 정지 그림만 · 사람 고르기 전)
+보기 페이지 http://127.0.0.1:8794/two/ (좋아요 = 크롬 localStorage `likes_two`) · 그림 `assets/art_src/dorm/artist_two_20261129/` (`_sheet_<모델>.jpg`) · 도구 `gen_artist_two.py`.
+- 안 = P(plentyofempty 1.0) · H(hermityy 1.0) · M(둘 다 0.7) × 시드 4 · 832×1216 → 1.5배(1248×1824) 세기 0.4로 다시 그림 · 얼굴·손 묘사 글 + 손·가방 둘 부정어.
+- 받은 모델(11-29, civitai, 로그인 없이): Hassaku (Anima) v1.3 `diffusion_models/hassakuAnimaV1_3.safetensors` 4.2GB · Nova Anime AM v7.0(아니마 2.9B) `diffusion_models/NovaAnimeAMV70.safetensors` 5.8GB · Nova Anime XL IL v19 `checkpoints/NovaAnimeILV190.safetensors` 6.9GB.
+- **사용 조건 [확인 필요]:** civitai 표시는 셋 다 「그림 판매 ✓」인데, **Nova 두 모델 설명 글에는 「손대지 않은 생성 그림은 상업 사용 금지(손본 것은 가능)」**라고 적혀 있음 → 게임에 쓰려면 반드시 손보는 단계(우리 로라·리터치)를 거쳐야 함. Hassaku는 「License: Anima」(바탕 모델과 같음).
+- Claude 눈 판단 [작업값]: **아니마** = 두 작가 차이가 가장 잘 보임(P 굵은 먹선·흑백 대비 · H 부드럽고 밝음) · **Hassaku** = 자체 그림체가 강해 P·H·M이 거의 같아짐(광택 있는 옷 · 깔끔) · **Nova AM** = 얼굴이 가장 어리고 귀여운 가챠 그림체 · 작가 차이 약함 · 키 큰 몸 비율이 줄어듦 · **Nova XL** = 글을 덜 따름(빨간 눈 · 짧은 원피스 · 밀짚모자 · 모자 뒤 햇무늬 · 가방 둘) · 작가 차이 약함.
