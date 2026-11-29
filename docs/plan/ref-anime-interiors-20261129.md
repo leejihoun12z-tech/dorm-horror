@@ -220,7 +220,7 @@
 | **Substrate Toon BSDF** (5.8 실험) | 중간 | 재질마다 툰(바닥 반사 툰, 빌보드는 툰 없음), 모든 빛·Lumen GI와 함께 동작, 디더링·해칭 | 실험 기능. Blendable GBuffer 필요. Python 재질 코드 수정 | **브랜치에서 방 하나 시험** |
 | 물리 기반 셀 셰이딩 (Jumpeter) | 중간 | 엔진 빛 그대로 + 이미지 기법 | 프로젝트 파일 라이선스 [미확인] | 참고 |
 | 엔진 포크 셰이딩 모델 | 높음 | 완전 제어 | 엔진 업데이트마다 다시 적용 | 비추천 |
-| Toon Studio Lite (Fab 무료, 5.8 전용) | 낮음 | 액터 하나, 3가지 프리셋, 약 1ms | NoAI 표시. 라이선스 문구 확인 | PP_Toon과 나란히 비교 |
+| Toon Studio Lite (Fab 무료, 5.8 전용) | 낮음 | 액터 하나, 3가지 프리셋, 약 1ms | NoAI 표시. **Fab에 "AI로 만듦: 예" 표시 → AI 생성 팩 금지 규칙과 충돌, 쓰지 않음**(ref-toon-styles §, 11-30 확인) | ~~PP_Toon과 나란히 비교~~ |
 
 출처:
 - [UE 5.8 릴리스 노트](https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-engine-5-8-release-notes)
@@ -316,14 +316,15 @@
 |---|---|---|
 | [Kenney Furniture Kit](https://www.kenney.nl/assets/furniture-kit) | CC0, 140개 | 중 — 단순한 모양이라 Toon 가구 바탕으로 좋음 |
 | [Sketchfab Anime Class Room](https://sketchfab.com/3d-models/anime-class-room-4faa1d57304d446995bc3a01af763239) | CC BY 4.0 (크레딧) | 중 — 비율·창 구성 참고. 21.7만 삼각형이라 무거움 |
-| KayKit / Quaternius 가구 | CC0 [원 페이지 확인 필요] | 중 |
+| KayKit 가구 | CC0 | 중 |
+| Quaternius 가구 | **QAL v1.0**(상업 가능·표기 불필요·재배포 금지 — CC0 아님, 11-30 확인) | 중 |
 
 텍스처:
 - 테라조·벽지·징두리용 스타일화 무료 자료는 거의 없다.
 - 셀 셰이딩에는 단순한 색면 텍스처가 맞다. 그래서 **UE 재질로 직접 만들거나 Sampler·ComfyUI로 뽑는 게 빠르다.**
 
 ### 4-6. 에셋 추천 순서
-1. **Toon Studio Lite** (무료): PP_Toon과 비교. 돈이 안 든다.
+1. ~~Toon Studio Lite~~ — "AI로 만듦: 예" 표시라 [폐기] (11-30).
 2. **Kenney Furniture Kit** (CC0): 방 가구 상자를 바로 바꾼다.
 3. **Corridor & Rooftop** (5,595원): 애니 복도 기준 그림. 싸다.
 4. **LIZI 애니 학교** (20,013원): 소품 200개. AI 허용이라 화풍 시안에도 쓸 수 있다.
