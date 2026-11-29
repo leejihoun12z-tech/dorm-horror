@@ -315,7 +315,18 @@ def room_d(ox):
 		put([asset(f"{kit}/SM_DoorFrame")], ox + 90, -T / 2, 0, 0, f"{tag}_DoorFrame", w=112)
 	if asset(f"{kit}/SM_Radiator"):
 		put([asset(f"{kit}/SM_Radiator")], ox + 200, D - 14, 10, 0, f"{tag}_Radiator", w=110)
-	# 가구 — Kenney는 약 2배, KayKit은 약 0.65배가 실제 크기
+	toon_furniture(tag, ox)
+	# 커튼: 우리 물결 커튼(평면 천 색) — 카툰 가구와 결을 맞춤
+	import hq_soft
+	cur = color("M_RV_D_Curtain", (0.80, 0.52, 0.55), 0.92)
+	box(f"{tag}_Rod", ox + 80, ox + 320, D - 10, D - 7, 258, 261, trim)
+	hq_soft.pleats(f"{tag}_CurL", (ox + 82, D - 12), (ox + 128, D - 12), 95, 256, cur, n=6, depth=6)
+	hq_soft.pleats(f"{tag}_CurR", (ox + 272, D - 12), (ox + 318, D - 12), 95, 256, cur, n=6, depth=6)
+	ceiling_light(tag, ox + 200, 300, rect=False, k=1.0)
+
+
+def toon_furniture(tag, ox, wall_x=3):
+	"""카툰 가구 한 벌 — Kenney는 약 2배, KayKit은 약 0.65배가 실제 크기"""
 	put(toon("Kenney", "bedBunk"), ox + 62, 330, 0, 0, f"{tag}_Bunk", h=175)  # Kenney 침대는 이미 y로 길어서 돌리지 않음
 	put(toon("Kenney", "bear"), ox + 62, 265, 48, 180, f"{tag}_Bear", h=30)
 	put(toon("Kenney", "desk"), ox + 355, 460, 0, -90, f"{tag}_Desk", h=76)
@@ -328,13 +339,44 @@ def room_d(ox):
 	put(toon("KayKit", "rug_rectangle_stripes_A"), ox + 205, 300, 0, 0, f"{tag}_Rug", w=170)
 	put(toon("KayKit", "pillow_A"), ox + 205, 330, 1, 20, f"{tag}_Pillow", h=13)
 	for i, (nm, y, z) in enumerate((("pictureframe_small_A", 250, 190), ("pictureframe_medium", 330, 200), ("pictureframe_small_C", 410, 185))):
-		put(toon("KayKit", nm), ox + 3, y, z, -90, f"{tag}_Frame_{i}", h=40 if "medium" in nm else 28)  # 앞면이 방을 보게
-	# 커튼: 우리 물결 커튼(평면 천 색) — 카툰 가구와 결을 맞춤
-	import hq_soft
-	cur = color("M_RV_D_Curtain", (0.80, 0.52, 0.55), 0.92)
-	box(f"{tag}_Rod", ox + 80, ox + 320, D - 10, D - 7, 258, 261, trim)
-	hq_soft.pleats(f"{tag}_CurL", (ox + 82, D - 12), (ox + 128, D - 12), 95, 256, cur, n=6, depth=6)
-	hq_soft.pleats(f"{tag}_CurR", (ox + 272, D - 12), (ox + 318, D - 12), 95, 256, cur, n=6, depth=6)
+		put(toon("KayKit", nm), ox + wall_x, y, z, -90, f"{tag}_Frame_{i}", h=40 if "medium" in nm else 28)  # 앞면이 방을 보게
+
+
+# ---------- E: 카툰 한 벌(Interiors A 벽·바닥·문 + 카툰 가구) ----------
+def ia(name):
+	m = asset(f"{EXT}/Toon/InteriorsA/Interiors_A/StaticMeshes/{name}") or None
+	if m is None:
+		for p in eal.list_assets(f"{EXT}/Toon/InteriorsA", recursive=True):
+			if p.split(".")[0].split("/")[-1] == name:
+				m = eal.load_asset(p)
+				break
+	return [m] if m else []
+
+
+def room_e(ox):
+	"""뼈대도 카툰(CC0 Interiors A: 벽 1·3m·창 벽·문 벽·걸레받이·바닥 판) + D와 같은 카툰 가구"""
+	tag = "E"
+	# 바닥: 2 x 2 m 판 6장(윗면 z 0)
+	for i in range(2):
+		for j in range(3):
+			put(ia("Floor_2x2"), ox + 100 + 200 * i, 100 + 200 * j, -20, 0, f"{tag}_Floor_{i}{j}")
+	# 벽(가운데 선 기준, 두께 20): 앞 = 1m + 문 벽 3m · 뒤 = 창 벽 3m + 1m · 옆 = 3m x 2
+	put(ia("Wall_1m"), ox + 50, 0, 0, 0, f"{tag}_WF1")
+	put(ia("Wall_3m_Door_A"), ox + 250, 0, 0, 0, f"{tag}_WFDoor")
+	put(ia("Wall_3m_Window_A"), ox + 150, D, 0, 0, f"{tag}_WBWin")
+	put(ia("Wall_1m"), ox + 350, D, 0, 0, f"{tag}_WB1")
+	for k, y in enumerate((150, 450)):
+		put(ia("Wall_3m"), ox, y, 0, 90, f"{tag}_WW{k}")
+		put(ia("Wall_3m"), ox + W, y, 0, 90, f"{tag}_WE{k}")
+		put(ia("Wall_Bottom_3m"), ox + 15, y, 0, 90, f"{tag}_BaseW{k}")
+		put(ia("Wall_Bottom_3m"), ox + W - 15, y, 0, 90, f"{tag}_BaseE{k}")
+	# 문(문 벽 구멍 가운데 가정)
+	put(ia("Door_B_Frame") + ia("Door_B_Door") + ia("Door_B_Handle"), ox + 250, 0, 0, 0, f"{tag}_Door")
+	# 천장: 평면(크림)
+	flat = R.make_flat_master()
+	cei = R.mi("MI_RV_D_Ceil", flat, {"GX": 1000, "GY": 1000, "LW": 0, "Var": 0, "Rough": 0.9}, {"Col": (0.94, 0.92, 0.88), "Col2": (0.94, 0.92, 0.88)})
+	box(f"{tag}_Ceil", ox - 20, ox + W + 20, -20, D + 20, H, H + 10, cei)
+	toon_furniture(tag, ox, wall_x=13)
 	ceiling_light(tag, ox + 200, 300, rect=False, k=1.0)
 
 
@@ -380,7 +422,7 @@ def main():
 	else:
 		les.new_level(MAP)
 	world()
-	for i, fn in enumerate((room_a, room_b, room_c, room_d)):
+	for i, fn in enumerate((room_a, room_b, room_c, room_d, room_e)):
 		try:
 			fn(GAP * i)
 		except Exception as e:  # noqa: BLE001
