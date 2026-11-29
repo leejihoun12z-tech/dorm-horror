@@ -50,3 +50,20 @@
 | ceiling_wooden_old_01 | 201 × 400 / 201 × 200 × 9 | 천장 판 |
 | window_wood_weathered | 틀 203 × 15 × 200 + 창짝 2장 | |
 | 소품 | 칠판 370 × 94, 선반 174 × 88, 책장 169 × 93 / 76 × 91, 책상 132 / 84 / 92 / 60, 의자 44 × 89, 난로 50 × 67, 걸이 182 × 11, 표지판 19 × 49, 계단 255 × 22 | |
+
+## 5. 2차로 받은 것 (2026-11-29, 사용자: "1순위 받아") — free-assets §5 공간별 1순위
+
+| 무엇 | 출처 | 들어간 곳 |
+|---|---|---|
+| 표면 10종: Terrazzo Tiles · **Old Terrazzo Tiles** · Terrazzo Floor ×2 · Moldy Plaster Wall · Flaked Paint Wall ×2 · Flaked Paint Ceiling · Damaged Ceiling · Shiny Worn Shower Tiles · Clean White Tiles (4K) | Megascans (Fab, 무료·AI 허용) | `/Game/Ext/Surfaces/<이름>/MI_<이름>` (부모 `M_ExtSurface` = 월드 위치 투영, Tiling = 스캔 크기) |
+| 데칼 7종: Leakage ×3 · Wall Crack · Hand Smear · Mud Footprint (2K) | Megascans | `/Game/Ext/Decals/<이름>/MI_<이름>` (부모 `M_ExtDecal`) |
+| Fluorescent Ceiling Lamp ×2 · **Urban Office Equipment 24개**(사감실용) · **Urban Modular Building 19개**(창밖 건물) | Megascans (GLB high) | `/Game/Ext/Models/<이름>` |
+| metal_office_desk · security_camera_01 · wall_clock · mounted_fluorescent_lights · steel_frame_shelves_01(크기 이상 — 0.1배 필요) · drawer_cabinet | Poly Haven (CC0) | 같음 |
+| Megaplants: Yoshino Cherry (UE 전용, 런처) | Quixel Megaplants | `/Game/Megaplant_Library` — **잎·꽃 없이 가지만 보임**(Megaplants 잎 인스턴스 설정 필요, 확인 필요) |
+| KCISA Korean Traditional Pattern Decal (UE 5.6판, 런처) | 한국문화정보원 | `/Game/KTP_Decal` |
+| (보류) Open HDRI | 16K EXR 1.5GB라 이번엔 안 받음 | — |
+| (대기) Sketchfab CC-BY 1순위 | **sketchfab.com 로그인 필요** | — |
+
+- **가져오기**: `Scripts/import_ext_assets.py`(`DORM_EXT_MQ`=Megascans 폴더, `DORM_EXT_PH`=Poly Haven 폴더). 모델·표면·데칼을 한 번에 가져오고, 표면·데칼은 재질 인스턴스까지 만들어요.
+- **Fab 받기 요령(스크립트화 가능)**: 로그인한 브라우저에서 `/i/listings/<id>/add-to-library`(offerId = 개인 라이선스) → `/asset-formats` → `/download-info`로 서명 링크를 받아요. **링크는 몇 분 안에 끝나요.** 그래서 15~20개씩 받자마자 바로 내려받아요.
+- 프로젝트 안 외부 폴더(git 제외): `JapaneseFurniture_Modern/` `JapaneseStyleRoom/` `Ext/` `KTP_Decal/` `Megaplant_Library/`

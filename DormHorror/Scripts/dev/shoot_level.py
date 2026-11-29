@@ -18,6 +18,10 @@ PREFIX = os.environ.get("DORM_SHOT_PREFIX", "lv")
 WAIT = float(os.environ.get("DORM_SHOT_WAIT", "90"))
 VIEWS_ENV = os.environ.get("DORM_SHOT_VIEWS", "")
 RES = (1600, 900)
+GAP = float(os.environ.get("DORM_SHOT_GAP", "8"))  # 자리 옮긴 뒤 찍기까지(무거운 장면은 길게)
+# capture = 씬 캡처로 바로 파일에 그림(화면이 잠겨 있거나 창이 가려져도 됨) · viewport = 편집기 화면 HighResShot
+MODE = os.environ.get("DORM_SHOT_MODE", "capture")
+OUT = os.path.join(unreal.Paths.project_saved_dir(), "Screenshots", "WindowsEditor")
 
 les = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 ues = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
@@ -78,25 +82,49 @@ def tick(dt):
 			st["phase"] = "quit"
 			st["t"] = 0.0
 			return
+		w = ues.get_editor_world()
+		if MODE == "capture" and "cap" not in st:
+			cap = eas.spawn_actor_from_class(unreal.SceneCapture2D, unreal.Vector(0, 0, 0))
+			comp = cap.capture_component2d
+			rt = unreal.RenderingLibrary.create_render_target2d(w, RES[0], RES[1], unreal.TextureRenderTargetFormat.RTF_RGBA8)
+			comp.set_editor_property("texture_target", rt)
+			comp.set_editor_property("capture_source", unreal.SceneCaptureSource.SCS_FINAL_TONE_CURVE_HDR)
+			comp.set_editor_property("fov_angle", 90.0)
+			comp.set_editor_property("capture_every_frame", True)
+			comp.set_editor_property("always_persist_rendering_state", True)
+			st["cap"], st["rt"] = cap, rt
 		if not st["placed"]:
 			loc, rot = st["views"][st["i"]]
-			ues.set_level_viewport_camera_info(loc, rot)
+			if MODE == "capture":
+				st["cap"].set_actor_location_and_rotation(loc, rot, False, True)
+			else:
+				ues.set_level_viewport_camera_info(loc, rot)
 			st["placed"] = True
 			st["t"] = 0.0
 			return
-		if st["t"] < 3.0:
+		if MODE == "capture":
+			st["cap"].capture_component2d.capture_scene()  # 화면이 안 그려져도 매 틱 직접 그림(Lumen 누적용)
+		if st["t"] < GAP:
 			return
 		name = f"{PREFIX}_{st['i']}"
-		unreal.SystemLibrary.execute_console_command(ues.get_editor_world(), f"HighResShot {RES[0]}x{RES[1]} filename={name}")
-		log(f"찍음 {name}")
+		if MODE == "capture":
+			unreal.RenderingLibrary.export_render_target(w, st["rt"], OUT, f"{name}.png")
+		else:
+			unreal.SystemLibrary.execute_console_command(w, f"HighResShot {RES[0]}x{RES[1]} filename={name}")
+		log(f"찍음 {name} ({MODE})")
 		st["i"] += 1
 		st["placed"] = False
-		st["t"] = -1.0
+		st["t"] = -GAP
 	elif st["phase"] == "quit" and st["t"] > 4.0:
 		log("끝")
 		unreal.SystemLibrary.quit_editor()
 
 
+# 편집기 창이 뒤에 있어도 계속 그리게(창이 뒤로 가면 프레임을 줄여 찍기가 빠짐)
+try:
+	unreal.get_default_object(unreal.EditorPerformanceSettings).set_editor_property("throttle_cpu_when_not_foreground", False)
+except Exception as e:  # noqa: BLE001
+	log(f"성능 설정 못 바꿈: {e}")
 les.load_level(LEVEL)
 log(f"레벨 {LEVEL}")
 builtins._dorm_lvshot_handle = unreal.register_slate_post_tick_callback(tick)

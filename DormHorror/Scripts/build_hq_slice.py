@@ -41,6 +41,39 @@ def mq(key):
 	return out
 
 
+def ext(folder):
+	"""/Game/Ext/Models/<folder> 의 메시들(이름순). 유리 등 여러 조각이면 다 같이 놓음"""
+	out = []
+	for p in eal.list_assets(f"{EXT}/Models/{folder}", recursive=True):
+		a = eal.load_asset(p)
+		if isinstance(a, unreal.StaticMesh):
+			out.append(a)
+	out.sort(key=lambda m: m.get_name())
+	if not out:
+		log(f"없음: Ext/Models/{folder}")
+	return out
+
+
+def ext_mi(rel):
+	name = rel.split("/")[-1]
+	p = f"{EXT}/{rel}/MI_{name}"
+	return unreal.load_asset(p) if eal.does_asset_exist(p) else None
+
+
+def decal(label, rel, x, y, z, rot, size, opacity=1.0):
+	mi = ext_mi(rel)
+	if mi is None:
+		log(f"데칼 없음: {rel}")
+		return None
+	a = eas.spawn_actor_from_class(unreal.DecalActor, unreal.Vector(x, y, z), rot)
+	a.set_actor_label(label)
+	a.set_folder_path("HQ/Decal")
+	c = a.decal
+	c.set_decal_material(mi)
+	c.set_editor_property("decal_size", unreal.Vector(*size))
+	return a
+
+
 def place(meshes, x, y, z=0.0, yaw=0.0, label="", scale=(1, 1, 1), folder="HQ"):
 	acts = []
 	for m in meshes if isinstance(meshes, list) else [meshes]:
@@ -147,7 +180,9 @@ def wall_run(kind_at, x0, y, yaw, n):
 
 def build(floor_mat, plaster):
 	# 바닥(복도 + 방, 두께 10) · 바깥 땅
-	box("Floor", -220, 1420, -150, 760, -10, 0, floor_mat)
+	terr = ext_mi("Surfaces/old_terrazzo_tiles") or floor_mat
+	box("Floor_Corridor", -220, 1420, -150, CW / 2, -10, 0, terr)
+	box("Floor_Room", -220, 1420, CW / 2, 760, -10, 0, floor_mat)
 	box("Ground", -3000, 4000, -3000, 4000, -60, -12, make_color_mat("M_HQ_Ground", (0.16, 0.18, 0.12), 0.95))
 	# 복도 남쪽(중정 쪽) = 창·벽 번갈아, 앞면 +Y
 	wall_run(lambda i: "window_wood_modular" if i % 2 == 0 else "wall_wooden_modular_01", 0, -CW / 2, 0, 6)
@@ -197,6 +232,31 @@ def furnish():
 	place(mq("chair_wooden_old_02"), 300, -CW / 2 + 35, 0, 20, "C_Chair")
 	place(mq("blackboard_wooden_old"), 1000, CW / 2 - 6, 120, 180, "C_Board")
 	place(mq("rack_wooden_old_01"), 200, CW / 2 - 6, 170, 180, "C_Rack")
+	# 2차(무료 1순위): 설비·데칼·창밖 (look-exploration §15-2)
+	cam = ext("security_camera_01")
+	if cam:
+		place(cam, 1160, -CW / 2 + 12, CH - 30, 150, "C_CCTV")
+	clock = ext("wall_clock")
+	if clock:
+		place(clock, 760, CW / 2 - 4, 235, 180, "C_Clock")
+	R = unreal.Rotator
+	decal("D_Leak_Win1", "Decals/leakage", 200, -CW / 2 + 4, 70, R(roll=0.0, pitch=0.0, yaw=-90.0), (20, 90, 110))
+	decal("D_Leak_End", "Decals/leakage", 1196, 60, 240, R(roll=0.0, pitch=0.0, yaw=180.0), (20, 70, 90))
+	decal("D_Crack", "Decals/wall_crack", 880, CW / 2 - 4, 190, R(roll=0.0, pitch=0.0, yaw=90.0), (15, 40, 40))
+	decal("D_Foot1", "Decals/mud_footprint", 760, -25, 0, R(roll=0.0, pitch=-90.0, yaw=0.0), (15, 40, 80))
+	decal("D_Foot2", "Decals/mud_footprint", 1020, 10, 0, R(roll=0.0, pitch=-90.0, yaw=8.0), (15, 40, 80))
+	decal("D_Hand", "Decals/hand_smear", 470, CW / 2 - 6, 125, R(roll=0.0, pitch=0.0, yaw=90.0), (10, 25, 25))
+	# 창밖(남쪽 중정 너머): 건너편 건물 정면 2층 + 왕벚나무
+	for i in range(11):
+		x = -500 + 200 * i
+		for fl, key in enumerate(("bld_window_02", "bld_window_02", "bld_window_03")):
+			place(ext(key), x, -1600, 429 * fl, 0, f"Far_{key}_{i}_{fl}", folder="HQ/Outside")
+	tree = "/Game/Megaplant_Library/Tree_Yoshino_Cherry/Tree_Yoshino_Cherry_01/Tree_Yoshino_Cherry_01_A"
+	if eal.does_asset_exist(tree):
+		for i, (x, y) in enumerate(((150, -800), (850, -950))):
+			a = eas.spawn_actor_from_object(unreal.load_asset(tree), unreal.Vector(x, y, -12), unreal.Rotator(roll=0.0, pitch=0.0, yaw=40.0 * i))
+			a.set_actor_label(f"Cherry_{i}")
+			a.set_folder_path("HQ/Outside")
 
 
 def world():
@@ -218,8 +278,23 @@ def world():
 	fog.set_actor_label("Fog")
 	fog.component.set_fog_density(0.03)
 	# 복도·방 천장 등 = 가구 팩 천장등 + 사각 조명(아래로)
+	fl = ext("fluorescent_ceiling_lamp")
+	fl = [m for m in fl if "vgyidebaw" in m.get_path_name()] or fl[:1]
+	for i, x in enumerate((200, 600, 1000)):
+		for a in place(fl, x, 0, CH + 5, 0, f"Fluo_{i}", folder="HQ/Light"):
+			a.static_mesh_component.set_cast_shadow(False)
+		rl = eas.spawn_actor_from_class(unreal.RectLight, unreal.Vector(x, 0, CH - 18), unreal.Rotator(roll=0.0, pitch=-90.0, yaw=0.0))
+		rl.set_actor_label(f"FluoLight_{i}")
+		rl.set_folder_path("HQ/Light")
+		c = rl.rect_light_component
+		c.set_intensity(14.0)
+		c.set_light_color(unreal.LinearColor(0.95, 0.97, 1.0, 1.0))
+		c.set_editor_property("source_width", 115.0)
+		c.set_editor_property("source_height", 18.0)
+		c.set_editor_property("barn_door_angle", 80.0)
+		c.set_attenuation_radius(900.0)
 	lamp = unreal.load_asset(f"{FUR}/Light/SM_CeilingLight_01")
-	for i, (x, y) in enumerate(((200, 0), (600, 0), (1000, 0), (600, 420))):
+	for i, (x, y) in enumerate(((600, 420),)):
 		for a in place(lamp, x, y, CH - 25, 0, f"Lamp_{i}", folder="HQ/Light"):
 			a.static_mesh_component.set_cast_shadow(False)  # 등갓 무늬 그림자 끔
 		pl = eas.spawn_actor_from_class(unreal.PointLight, unreal.Vector(x, y, CH - 45))
