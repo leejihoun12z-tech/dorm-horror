@@ -1,0 +1,200 @@
+"""고퀄 한 칸(HQ_Slice) — 벽은 스캔 재질 그대로 두고 **천·작은 소품으로** 따뜻한 색을 더한다
+(사용자 11-30 "여자 기숙사 색감이 아니야" → 벽 덧칠은 하얗게 날려 실패 §15-9 → "소품·천으로 시도", look-exploration §15-10).
+build_hq_slice.py가 DORM_HQ_SOFT=1(기본)일 때 부른다.
+
+넣는 것: 창 커튼(주름) · 아래층 침대 커튼 · 줄무늬 러그 · 이불 색(분홍/라벤더) · 게시판 메모·사진 · 침대 위 사진 줄 + 전구 줄(따뜻한 빛)
+색은 채도를 낮춘 따뜻한 파스텔 [작업값] — 하얗게 뜨지 않게 밝기를 0.75 이하로 둠.
+"""
+import math
+import random
+
+import unreal
+
+import hq_renovate as R
+
+eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+CUBE = unreal.load_asset("/Engine/BasicShapes/Cube")
+SPHERE = unreal.load_asset("/Engine/BasicShapes/Sphere")
+CYL = unreal.load_asset("/Engine/BasicShapes/Cylinder")
+
+# [작업값] 따뜻한 파스텔(어둡게 눌러 둠)
+ROSE = (0.62, 0.36, 0.38)
+PEACH = (0.66, 0.44, 0.34)
+BUTTER = (0.76, 0.64, 0.38)
+MINT = (0.40, 0.56, 0.47)
+LILAC = (0.50, 0.44, 0.62)
+CREAM = (0.68, 0.62, 0.52)
+
+TINT_CODE = """
+float lum = dot(C, float3(0.3, 0.59, 0.11));
+return lerp(C, lum * T * K, A);
+"""
+
+
+def log(msg):
+	unreal.log(f"[DormHQ] {msg}")
+
+
+def slab(label, c, size, yaw, mat, mesh=CUBE, folder="HQ/Soft"):
+	"""가운데 c(cm), 크기 size(cm), yaw 도로 기본 도형 하나"""
+	a = eas.spawn_actor_from_object(mesh, unreal.Vector(*c), unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw))
+	a.set_actor_scale3d(unreal.Vector(size[0] / 100, size[1] / 100, size[2] / 100))
+	a.static_mesh_component.set_material(0, mat)
+	a.static_mesh_component.set_cast_shadow(size[0] > 3 and size[2] > 3)
+	a.set_actor_label(label)
+	a.set_folder_path(folder)
+	return a
+
+
+def pleats(label, p0, p1, z0, z1, mat, n=4, depth=5.0, step=2.5):
+	"""p0→p1(수평 두 점) 사이에 물결 커튼: 좁은 판(step cm)을 사인 곡선을 따라 촘촘히 이어 붙임.
+	n = 물결 수, depth = 물결 깊이(앞뒤 폭). 판자 블라인드처럼 보이던 지그재그 판을 대신함"""
+	dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+	length = math.hypot(dx, dy)
+	ux, uy = dx / length, dy / length
+	nx, ny = -uy, ux
+	base_yaw = math.degrees(math.atan2(dy, dx))
+	k = max(2, int(length / step))
+	amp = depth / 2
+	for i in range(k):
+		t = (i + 0.5) / k
+		ph = 2 * math.pi * n * t
+		off = amp * math.sin(ph)
+		slope = amp * 2 * math.pi * n / length * math.cos(ph)  # d(off)/d(거리)
+		seg = length / k
+		cx = p0[0] + dx * t + nx * off
+		cy = p0[1] + dy * t + ny * off
+		yaw = base_yaw + math.degrees(math.atan(slope))
+		slab(f"{label}_{i}", (cx, cy, (z0 + z1) / 2), (seg * math.sqrt(1 + slope * slope) + 0.8, 0.8, z1 - z0), yaw, mat)
+
+
+def bounds(acts):
+	lo = [1e9] * 3
+	hi = [-1e9] * 3
+	for a in acts:
+		o, e = a.get_actor_bounds(False)
+		for i, (c, h) in enumerate(((o.x, e.x), (o.y, e.y), (o.z, e.z))):
+			lo[i] = min(lo[i], c - h)
+			hi[i] = max(hi[i], c + h)
+	return lo, hi
+
+
+def make_tint_master(sample):
+	m = R._fresh_material("M_HQ_Tint")
+	bc = R._node(m, unreal.MaterialExpressionTextureSampleParameter2D, -900, -200)
+	bc.set_editor_property("parameter_name", "BaseColorTexture")
+	bc.set_editor_property("texture", sample)
+	bc.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
+	c = R._custom(m, TINT_CODE, ("C", "T", "K", "A"), unreal.CustomMaterialOutputType.CMOT_FLOAT3, -400, -100)
+	mel = unreal.MaterialEditingLibrary
+	mel.connect_material_expressions(bc, "RGB", c, "C")
+	mel.connect_material_expressions(R._vector(m, "Tint", ROSE, -700, 100), "", c, "T")
+	mel.connect_material_expressions(R._scalar(m, "K", 1.6, -700, 230), "", c, "K")
+	mel.connect_material_expressions(R._scalar(m, "Amount", 0.85, -700, 310), "", c, "A")
+	mel.connect_material_property(c, "", unreal.MaterialProperty.MP_BASE_COLOR)
+	mel.connect_material_property(R._scalar(m, "Rough", 0.9, -400, 150), "", unreal.MaterialProperty.MP_ROUGHNESS)
+	mel.recompile_material(m)
+	unreal.EditorAssetLibrary.save_loaded_asset(m)
+	return m
+
+
+def soften(g):
+	make_color_mat = g["make_color_mat"]
+	acts = eas.get_all_level_actors()
+	by = lambda pre: [a for a in acts if a.get_actor_label().startswith(pre)]  # noqa: E731
+	rnd = random.Random(7)
+	fab = {n: make_color_mat(f"M_HQ_Fab_{n}", c, 0.92) for n, c in (("rose", ROSE), ("peach", PEACH), ("butter", BUTTER), ("mint", MINT), ("lilac", LILAC), ("cream", CREAM))}
+	paper = {n: make_color_mat(f"M_HQ_Paper_{n}", c, 0.8) for n, c in (("yellow", (0.82, 0.74, 0.36)), ("pink", (0.70, 0.40, 0.46)), ("mint", (0.42, 0.62, 0.50)), ("white", (0.80, 0.79, 0.76)), ("photo", (0.16, 0.15, 0.17)))}
+	rod = make_color_mat("M_HQ_Rod", (0.70, 0.70, 0.68), 0.4)
+
+	# 1) 창 커튼(살구, 양쪽으로 걷어 둠) — 창 모듈 안쪽 면 앞
+	win = by("R_Back_win")
+	if win:
+		lo, hi = bounds(win)
+		y = 698  # 벽 안쪽 면(720 - 두께) 바로 앞. 모듈 bounds는 창턱까지 깊어서 쓰지 않음 — 창가 책상 소품과 안 겹치게
+		x0, x1 = lo[0] + 5, hi[0] - 5
+		slab("Curtain_Rod", ((x0 + x1) / 2, y, 262), (x1 - x0 + 30, 2.5, 2.5), 0, rod)
+		pleats("Curtain_L", (x0 - 12, y), (x0 + 38, y), 95, 260, fab["peach"], n=8, depth=5)
+		pleats("Curtain_R", (x1 - 38, y), (x1 + 12, y), 95, 260, fab["peach"], n=8, depth=5)
+
+	# 2) 아래층 침대 커튼(분홍, 반쯤 걷음) — 침대 방 쪽 옆면(x ≈ 517)
+	bunk = by("Bunk_W")
+	if bunk:
+		lo, hi = bounds([a for a in bunk if a.get_actor_label() == "Bunk_W"])
+		x = hi[0] + 2
+		slab("BedCurtain_Rod", (x, (lo[1] + hi[1]) / 2, 128), (1.5, hi[1] - lo[1], 1.5), 0, rod)
+		pleats("BedCurtain", (x, lo[1] + 4), (x, lo[1] + 95), 24, 127, fab["rose"], n=7, depth=5)
+		pleats("BedCurtain_Bunch", (x, hi[1] - 28), (x, hi[1] - 6), 24, 127, fab["rose"], n=4, depth=9)
+
+	# 3) 줄무늬 러그(크림 + 분홍 줄) — 방 가운데
+	flat = R.make_flat_master()
+	rug = R.mi("MI_HQ_RugStripe", flat, {"GX": 1000, "GY": 14, "LW": 4.5, "Var": 0.0, "Rough": 0.95}, {"Col": CREAM, "Col2": ROSE})
+	slab("Rug", (612, 470, 0.5), (130, 90, 1.0), 0, rug)
+
+	# 4) 이불 색: 아래층 분홍 · 위층 라벤더(무늬는 남기고 색만)
+	def blankets(lbl):
+		return [a for a in by(lbl) if a.get_actor_label() == lbl and isinstance(a, unreal.StaticMeshActor)
+			and a.static_mesh_component.static_mesh.get_name() in ("Object_6", "Object_10")]
+	low = blankets("Bunk_W")
+	if low:
+		_, tex = R._src_textures(low[0].static_mesh_component.static_mesh)
+		if "BaseColorTexture" in tex:
+			tint = make_tint_master(tex["BaseColorTexture"])
+			for lbl, col in (("Bunk_W", ROSE), ("Bunk_W_Upper", LILAC)):
+				inst = R.mi(f"MI_HQ_Blanket_{lbl}", tint, {"K": 1.7, "Amount": 0.85}, {"Tint": col}, {"BaseColorTexture": tex["BaseColorTexture"]})
+				for a in blankets(lbl):
+					a.static_mesh_component.set_material(0, inst)
+
+	# 5) 게시판 메모·사진(동쪽 벽)
+	pin = by("Wall_Pinboard")
+	if pin:
+		lo, hi = bounds(pin)
+		x = lo[0] - 0.4
+		for i in range(9):
+			y = rnd.uniform(lo[1] + 8, hi[1] - 8)
+			z = rnd.uniform(lo[2] + 8, hi[2] - 8)
+			kind = rnd.choice(("yellow", "pink", "mint", "white", "yellow"))
+			slab(f"Memo_{i}", (x, y, z), (0.3, 7.5, 7.5), 0, paper[kind])
+		for i in range(4):  # 폴라로이드: 흰 테 + 어두운 사진
+			y = lo[1] + 12 + i * (hi[1] - lo[1] - 24) / 3
+			z = hi[2] - 14 - (i % 2) * 6
+			slab(f"Photo_{i}", (x, y, z), (0.3, 8.8, 10.5), 0, paper["white"])
+			slab(f"Photo_{i}_img", (x - 0.25, y, z + 0.8), (0.3, 7.4, 7.4), 0, paper["photo"])
+
+	# 6) 침대 위 서쪽 벽: 사진 줄 + 전구 줄(따뜻한 빛)
+	west = by("R_West")
+	if west and bunk:
+		lo_w, hi_w = bounds(west)
+		lo_b, hi_b = bounds([a for a in bunk if a.get_actor_label() == "Bunk_W"])
+		x = hi_w[0]  # 서쪽 벽 안쪽 면(방 쪽 = x 큰 쪽)
+		y0, y1 = lo_b[1] + 10, hi_b[1] - 10
+		glow = R.mi("MI_HQ_Bulb", flat, {"GX": 1000, "GY": 1000, "LW": 0, "Var": 0, "Rough": 0.3}, {"Col": (1.0, 0.8, 0.5), "Col2": (1.0, 0.8, 0.5), "Emissive": (40.0, 22.0, 8.0)})
+		wire = make_color_mat("M_HQ_Wire", (0.05, 0.05, 0.05), 0.5)
+		n = 14
+		for i in range(n + 1):
+			t = i / n
+			y = y0 + (y1 - y0) * t
+			z = 205 - 12 * math.sin(math.pi * t)  # 처진 줄(침대 위 175 바로 위)
+			slab(f"Bulb_{i}", (x + 2.5, y, z - 3.0), (3.6, 3.6, 4.4), 0, glow, SPHERE)
+			if i < n:
+				y2 = y0 + (y1 - y0) * (i + 1) / n
+				z2 = 205 - 12 * math.sin(math.pi * (i + 1) / n)
+				ang = math.degrees(math.atan2(z2 - z, y2 - y))
+				w = slab(f"Wire_{i}", (x + 1.0, (y + y2) / 2, (z + z2) / 2), (0.4, math.hypot(y2 - y, z2 - z), 0.4), 0, wire)
+				w.set_actor_rotation(unreal.Rotator(roll=ang, pitch=0.0, yaw=0.0), False)
+		for k, t in enumerate((0.25, 0.75)):  # 전구 빛 두 개(약하게)
+			pl = eas.spawn_actor_from_class(unreal.PointLight, unreal.Vector(x + 15, y0 + (y1 - y0) * t, 196))
+			pl.set_actor_label(f"BulbLight_{k}")
+			pl.set_folder_path("HQ/Soft")
+			c = pl.point_light_component
+			c.set_intensity(1.0)
+			c.set_light_color(unreal.LinearColor(1.0, 0.72, 0.42, 1.0))
+			c.set_attenuation_radius(160.0)
+			c.set_cast_shadows(False)
+		for i in range(5):  # 사진 줄(전구 줄 밑, 집게로 건 폴라로이드)
+			t = (i + 0.5) / 5
+			y = y0 + (y1 - y0) * t
+			z = 205 - 12 * math.sin(math.pi * t) + 20  # 전구 줄 위쪽 벽
+			slab(f"BedPhoto_{i}", (x + 0.6, y, z), (0.3, 12.0, 14.0), 0, paper["white"])
+			slab(f"BedPhoto_{i}_img", (x + 0.9, y, z + 1.2), (0.3, 10.0, 10.0), 0, paper[rnd.choice(("photo", "pink", "mint", "photo"))])
+	log("천·소품 색 더함(DORM_HQ_SOFT)")

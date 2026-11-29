@@ -590,6 +590,13 @@ def main():
 			sys.path.insert(0, here)
 		import hq_renovate
 		hq_renovate.renovate(reno, globals(), os.environ.get("DORM_HQ_PAL", "rose"))  # 색: rose|mint|lavender|green
+	if os.environ.get("DORM_HQ_SOFT", "1") == "1":  # 천·소품으로 따뜻한 색(look §15-10). 0 = 끔
+		import sys
+		here = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.path.join(unreal.Paths.project_dir(), "Scripts")
+		if here not in sys.path:
+			sys.path.insert(0, here)
+		import hq_soft
+		hq_soft.soften(globals())
 	les.save_current_level()
 	log(f"레벨 저장 {MAP}: 액터 {len(eas.get_all_level_actors())}개")
 
