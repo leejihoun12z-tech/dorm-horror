@@ -23,7 +23,7 @@ _마지막 갱신: 2026-11-29 · **새 채팅은 PC Claude Code에서 시작 —
 7. 사용자 결정 대기: 건물 이름 · 메인 기숙생 고르기 · 게임 길이 · 가제 · 밤 방식(어두운 빛 / 거친 저해상도) · 정확한 등신(작업값 5.5)
 
 ## 최근 완료
-- 2026-11-29: **무료 에셋 넓게 찾기** [후보] — Fab 무료 750개 확인(라이선스·AI 표시) + Fab 밖(Poly Haven·ambientCG CC0, Sketchfab CC-BY, BOOTH, Epic 샘플, 한국 소품, OFL 한글 글꼴) · 추천 순서: Megascans 표면 재질+ambientCG 테라초 → 사감실(Urban Office) → 소품 → 창밖 · Megascans 11-13부터 다시 무료 (free-assets-20261129.md)
+- 2026-11-29: **무료 에셋 넓게 찾기** [후보] — Fab 무료 750개 확인(라이선스·AI 표시) + Fab 밖(Poly Haven·ambientCG CC0, Sketchfab CC-BY, BOOTH, Epic 샘플, 한국 소품, OFL 한글 글꼴) · 추천 순서: Megascans 표면 재질+ambientCG 테라초 → 사감실(Urban Office) → 소품 → 창밖 · Megascans 11-13부터 다시 무료 · 2차: 유튜브·커뮤니티(아카라이브·DC·Reddit 목록·BOOTH·한중일)·한국 공공 3D·Unity·itch·텍스처·소리까지 라이선스 확인, 공간별 받을 것 표(§5). 한국 공공 3D 건물은 영리 금지 → 창밖은 PLATEAU(일본, CC BY 호환) 등 (free-assets-20261129.md)
 - 2026-11-29: **고퀄 한 칸 시험 v1** — 무료 에셋(Megascans 일본 목조 학교 23 · Nimikko 가구 · Poly Haven 바닥 CC0 · 참고 Cicitoon 방)으로 복도 12m+방 1칸 `HQ_Slice` · 실사/중간/셀 비교 → 바탕을 채우니 같은 셀 룩도 품질이 확 오름, 애니 느낌은 후처리보다 텍스처 스타일라이즈가 본체 · 외부 에셋은 git 제외 · 외곽선이 어두운 나무 위에서 밝은 줄로 뜨던 것 고침(선 색을 바탕 기준으로, §15-1) (look-exploration §15, hq-slice-assets.md)
 - 2026-11-29: **여자 기숙사 참고 자료** [후보] — 한국 실제(대학·선교 여학교·여공)·한국 매체·일본 애니/실제 女子寮·게임·에셋 약 190개 · 옮길 것 12개(문 밖 재실 신호 점호, 생활 소품 수칙, 남자 사감 출입 수칙·완장, 별관 벽돌+기와 외관 등) (ref-womens-dorm-20261129.md)
 - 2026-11-29: **재질 1차** — 월드 위치 무늬 재질 M_DormSurface: 방 나무 마루 · 복도·1층 인조석(황동 줄눈·광택) · 화장실 타일 · 벽 걸레받이+나무 징두리+크림 칠 · 나무 창틀 · 푸른 벽 안쪽 면에도 징두리(사용자 "붙여줘") (look-exploration §14, §14-1)
