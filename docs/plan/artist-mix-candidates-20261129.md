@@ -99,3 +99,4 @@
 ## 결정 다시 (2026-11-30 사용자 「러프 약하게로 가는데 외곽선이 너무 과해짐」)
 - **그림체 = 아니마 (anima_aestheticV11) + 섞기 B (hood .8 · suujiniku .6 · xipa .4) + 러프 약하게** [작업값 — 사람 고름]. 앞의 「Hassaku + B」 결정은 [폐기·대체]: Hassaku가 글을 덮어 AI 느낌(광택·매끈함)을 못 줄였고, 아니마는 손그림 선 글을 따름.
 - 외곽선: 「러프 약하게」 글의 「bold outlines」 때문에 바깥 선이 너무 굵었음 → 팔척 2장 비교(`gen_main_rough.py --outline` → `main_rough_20261130/_outline.jpg` · `_outline_face.jpg`): 굵은 선 글 뺌 = 보통 굵기 · 가는 선 = 아주 가늘고 옅음 [Claude 추천 = 굵은 선 글 뺌, 사용자 고르기 전].
+- 11-30 사용자 「굵은 선 글 뺌」 → 외곽선 확정 [작업값]. 그림체 글을 한 파일로 고정: `tools/dorm_comfy/dorm_style.py`(모델 · 섞기 B · 러프 약하게 · 젊은 얼굴 · 부정어 · `job()`) — 새 그림 도구는 여기서 가져다 씀.
