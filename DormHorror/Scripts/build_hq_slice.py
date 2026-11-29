@@ -582,6 +582,14 @@ def main():
 	world()
 	build(floor_mat, plaster)
 	furnish()
+	reno = int(os.environ.get("DORM_HQ_RENO", "0"))  # 0 = 고치기 전 · 1 = 반쯤 고침 · 2 = 많이 고침 (look §15-8)
+	if reno:
+		import sys
+		here = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.path.join(unreal.Paths.project_dir(), "Scripts")
+		if here not in sys.path:
+			sys.path.insert(0, here)
+		import hq_renovate
+		hq_renovate.renovate(reno, globals())
 	les.save_current_level()
 	log(f"레벨 저장 {MAP}: 액터 {len(eas.get_all_level_actors())}개")
 
