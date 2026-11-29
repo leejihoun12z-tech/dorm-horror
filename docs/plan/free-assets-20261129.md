@@ -583,7 +583,7 @@
 - **시대·용도 안 맞음**: 란도셀(초등학생 가방), 화지 우산, 폴더폰, 워크맨, 가죽 남성 슬리퍼, 명화 포스터 모음(그림 권리 확인이 번거로움).
 - **너무 무거움**: Clothes Drying Rack(@adef, 25만 면) → 가벼운 건조대로 대체.
 
-### 6-4. 받기 계획(승인 대기)
+### 6-4. 받기 — **받음(2026-11-30, 사용자 "1순위 받아")**, 놓은 결과 look-exploration §15-7
 - 받을 양: Sketchfab 1순위 약 24개 + Poly Haven 약 20개(2K) + Megascans 약 12개. 정확한 파일 크기는 받을 때 확인(Sketchfab은 로그인해야 크기가 보임). 대략 0.5~1GB 예상, 외부 에셋이라 git에는 안 넣음.
 - 받는 법: 지난번과 같음(hq-slice-assets §5). Sketchfab은 로그인한 브라우저에서 3개씩, Megascans는 Fab 라이브러리 추가 후 GLB, Poly Haven은 API.
 - 받으면 `docs/CREDITS.md`에 CC BY 작가를 모두 적어요.

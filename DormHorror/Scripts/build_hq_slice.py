@@ -33,7 +33,7 @@ def mq(key):
 	out = []
 	for p in eal.list_assets(f"{MQ}/{key}", recursive=True):
 		a = eal.load_asset(p)
-		if isinstance(a, unreal.StaticMesh):
+		if isinstance(a, (unreal.StaticMesh, unreal.SkeletalMesh)):  # 관절 있는 모델(곰 인형 등)도
 			out.append(a)
 	out.sort(key=lambda m: m.get_name())
 	if not out:
@@ -103,6 +103,77 @@ def rest_on(acts, z):
 		l = a.get_actor_location()
 		a.set_actor_location(unreal.Vector(l.x, l.y, l.z + (z - low)), False, False)
 	return acts
+
+
+def put(meshes, x, y, z=0.0, yaw=0.0, label="", s=1.0, skip=(), folder="HQ/Girl", h=None):
+	"""외부 모델용: 피벗이 엉뚱해도 묶음의 바닥 가운데를 (x, y, z)에 맞춤. s = 단위 맞추는 배율, h = 목표 높이(cm, 주면 s 대신 자동),
+	skip = 빼낼 조각 이름(바닥판 등). 조각들이 같은 자리에 놓이므로 배율을 같이 바꿔도 모양이 안 흐트러짐"""
+	ms = [m for m in meshes if not any(k in m.get_name().lower() for k in skip)]
+	acts = place(ms, x, y, z, yaw, label, scale=(s, s, s), folder=folder)
+	if not acts:
+		return acts
+	if h:
+		zs = [(a.get_actor_bounds(False)[0].z, a.get_actor_bounds(False)[1].z) for a in acts]
+		cur = max(o + e for o, e in zs) - min(o - e for o, e in zs)
+		k = h / cur if cur > 0.01 else 1.0
+		for a in acts:
+			a.set_actor_scale3d(unreal.Vector(s * k, s * k, s * k))
+	lo = [1e9, 1e9, 1e9]
+	hi = [-1e9, -1e9, -1e9]
+	for a in acts:
+		o, e = a.get_actor_bounds(False)
+		for i, (c, h) in enumerate(((o.x, e.x), (o.y, e.y), (o.z, e.z))):
+			lo[i] = min(lo[i], c - h)
+			hi[i] = max(hi[i], c + h)
+	d = unreal.Vector(x - (lo[0] + hi[0]) / 2, y - (lo[1] + hi[1]) / 2, z - lo[2])
+	for a in acts:
+		a.set_actor_location(a.get_actor_location() + d, False, False)
+	return acts
+
+
+def girl_props(desk_top, side_top):
+	"""여학생 생활 소품(사용자 11-30 "1순위 받아", free-assets §6). Sketchfab은 단위가 제각각이라 배율 s로 실제 크기에 맞춤.
+	방: x 400..800, y 120..720 · 2층 침대 서쪽(x 405..517, y 226..434, 아래층 매트리스 윗면 ≈ 48, 위층 ≈ 148)"""
+	# 침대: 곰 인형·오리 인형·접은 수건·모자, 침대 옆 털 슬리퍼·옷 더미
+	# 곰 인형(sf_teddy_bears)은 관절 모델(스켈레탈)이라 몸통이 안 놓이고 리본만 남음 → 보류, 대신 쿠션
+	put(ext("throw_pillows_01"), 472, 300, 48, 95, "G_Pillow", skip=("pillow02",))
+	put(ext("sf_duck_plush"), 470, 300, 148, 80, "G_Duck", s=0.2)
+	put(ext("folded_towel"), 465, 405, 48, 90, "G_Towel_Bed")
+	put(ext("urban_camping_gear_hat_fabric_worn_01"), 465, 400, 148, 30, "G_Hat")
+	put(ext("sf_fuzzy_slippers"), 545, 300, 0, 75, "G_Slippers")
+	put(ext("sf_pile_of_clothes"), 575, 470, 0, 20, "G_Clothes", s=0.08)
+	# 창가 책상(니미코, 윗면 70): 탁상 거울·화장품·빗·드라이어
+	put(ext("sf_table_mirror"), 585, 665, 70, 180, "G_Mirror", s=1.6)
+	put(ext("sf_makeup"), 560, 628, 70, 200, "G_Makeup", s=0.015)
+	put(ext("sf_comb_brush"), 617, 618, 70, 35, "G_Comb", s=0.001)
+	put(ext("sf_hair_dryer"), 552, 662, 70, 150, "G_Dryer", s=0.11)
+	# 동쪽 책상: 노트북·탁상 달력·연필꽂이·노트·커피 컵, 바닥에 멀티탭·배낭·가방
+	put(ext("sf_laptop"), 742, 368, desk_top, -90, "G_Laptop", s=0.011)
+	put(ext("sf_desk_calendar"), 775, 336, desk_top, -110, "G_Calendar", s=2.5)
+	put(ext("stationery"), 772, 405, desk_top, 0, "G_Pens")
+	put(ext("office_notebook_leather_old_01"), 735, 412, desk_top, 70, "G_Notebook")
+	put(ext("travel_coffee_cup"), 778, 455, desk_top, 0, "G_Cup")
+	put(ext("sf_powerstrip"), 780, 395, 0, 90, "G_Powerstrip", s=0.6, skip=("ground",))
+	put(ext("sf_grey_backpack"), 700, 455, 0, 200, "G_Backpack", s=0.75)
+	put(ext("sf_school_bag"), 787, 290, 0, 90, "G_SchoolBag")
+	# 협탁: 자명종·사진 액자 · 바닥: 탁상 선풍기
+	put(ext("alarm_clock_01"), 450, 452, side_top, 80, "G_Alarm")
+	put(ext("standing_picture_frame_01"), 432, 488, side_top, 75, "G_Photo")
+	put(ext("sf_desk_fan"), 560, 255, 0, 120, "G_Fan", s=0.28, skip=("ground",))
+	# 빨래: 건조대(문 옆 동쪽 벽)+수건, 빨래 바구니, 옷걸이 스탠드
+	rack = put(ext("sf_drying_rack"), 722, 232, 0, 90, "G_DryingRack", s=0.0033, skip=("object_6",))
+	put(ext("sf_towel_rolls"), 722, 205, top_z(rack) if rack else 80, 0, "G_TowelRolls", s=0.004)
+	put(ext("sf_laundry_basket"), 765, 495, 0, 30, "G_Laundry", s=0.0023)
+	put(ext("wooden_standing_coat_hanger"), 775, 170, 0, 0, "G_CoatHanger")
+	# 세숫대야 + 세면용품(목욕 바구니 대신), 창가 화분, 책장 위 책
+	basin = put(ext("sf_wash_basin"), 482, 590, 0, 0, "G_Basin", s=1.2)
+	put(ext("sf_toiletry_pastel"), 482, 590, (top_z(basin) - 10) if basin else 5, 0, "G_Toiletry", s=0.6)
+	put(ext("potted_plant_02"), 706, 693, 0, 0, "G_Plant")
+	put(ext("book_encyclopedia_set_01"), 772, 660, 107, -90, "G_Books", s=0.9)
+	# 복도: 공중전화(벽, 앞면 확인 필요)·장화·쓰레기봉투
+	put(ext("korean_public_payphone_01"), 120, CW / 2 - 16, 105, 180, "C_Payphone", folder="HQ")
+	put(ext("rubber_boots"), 345, CW / 2 - 18, 0, 90, "C_Boots", skip=("dirt",), folder="HQ")
+	put(ext("trashbag"), 1160, 40, 0, 30, "C_Trashbag", folder="HQ")
 
 
 def box(label, x0, x1, y0, y1, z0, z1, mat, folder="HQ"):
@@ -332,15 +403,13 @@ def furnish():
 			top = top_z(desk_e)
 			rest_on(place(ext("office_file_paper_stacked_01"), 755, 340, top, 80, "Desk_E_Papers"), top)
 			rest_on(place(ext("office_lamp_metal_old"), 770, 430, top, 200, "Desk_E_Lamp"), top)
-			rest_on(place(ext("office_holder_leather_old"), 740, 395, top, 95, "Desk_E_Holder"), top)
 			place(ext("office_pinboard_felt_stained"), 797, 380, 130, 90, "Wall_Pinboard")
 			side_a = [a for a in eas.get_all_level_actors() if a.get_actor_label() == "Bunk_Side"]
-			rest_on(place(f("Props/SM_Tissuebox_01"), 440, 470, 71, 10, "Side_Tissue"), top_z(side_a) if side_a else 71)
 			shelf_w = place(f("Shelves/SM_Wallshelf_90"), 406, 520, 150, 90, "Wall_Shelf_W")
 			rest_on(place(f("SmallStorage/SM_Basket_02"), 412, 520, 162, 90, "Wall_Shelf_Basket"), top_z(shelf_w))
 			place(f("Props/SM_Mirror_Wall"), 720, 152, 150, 180, "Wall_Mirror")  # 방 앞벽 안쪽 면(R_Front_in y≈138+8) 바로 앞
-			place(f("SmallStorage/SM_Basket_01"), 760, 560, 0, 80, "Floor_Basket")
 			place(f("Props/SM_UmbrellaStand"), 625, 170, 0, 0, "Umbrella")
+			girl_props(top_z(desk_e), top_z(side_a) if side_a else 71)
 		else:
 			place(f("Bed/SM_Bed_01_100_Single"), 420, 300, 0, 0, "Bed_A")
 			place(f("Bed/SM_Mattress_100"), 420, 300, 26, 0, "Mat_A")

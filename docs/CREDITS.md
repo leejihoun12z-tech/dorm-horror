@@ -21,6 +21,25 @@
 | Exit Sign | tboiston (@tboiston) | https://sketchfab.com/3d-models/46b52e08b8b64b81ad9ff5fb752bcc06 | CC BY 4.0 | 비상구 표시 |
 | Commercial Fridge | Sean Thomas (@foon.) | https://sketchfab.com/3d-models/2174e1e4f1f24f1a95aa110ee060f473 | CC BY 4.0 | 매점(후보) |
 | Speer Hall | Gwangju Arts & Culture Humanities Story Platform (@gwangju_inmunstory) | https://sketchfab.com/3d-models/af82d8609494479cbe066139e1275eca | CC BY 4.0 | 창밖 원경(1911 수피아여학교) |
+| Duck Plush | SunnyBuns (@SunnyBuns) | https://sketchfab.com/3d-models/886b9a0dfbc34cf2bea40cfb724457a6 | CC BY 4.0 | 방 오리 인형 |
+| Pile of Clothes | lyricizt (@lyricizt) | https://sketchfab.com/3d-models/7b427315315a42b0a73939fe453314a5 | CC BY 4.0 | 방 바닥 옷 더미 |
+| Grey backpack | kj3987 (@kj3987) | https://sketchfab.com/3d-models/e00d974c4e994e76a8f69e7e3fdf0a30 | CC BY 4.0 | 방 배낭 |
+| Japanese School Bag / Briefcase | bryanchoo1997 (@bryanchoo1997) | https://sketchfab.com/3d-models/28080148c79b4403a11ee216a5c7cdb9 | CC BY 4.0 | 방 학생 가방 |
+| Makeup & Cosmetics | DianaV.Mendoza (@DianaV.Mendoza) | https://sketchfab.com/3d-models/97038c2b5b7d44b1851ba9e33fbd20d7 | CC BY 4.0 | 책상 화장품 |
+| Table Mirror | rickmaolly (@rickmaolly) | https://sketchfab.com/3d-models/99767db78b3248c1b5078ea4b9bb369d | CC BY 4.0 | 책상 탁상 거울 |
+| Pastel Toiletry Set | jerovdl (@Jerovdl) | https://sketchfab.com/3d-models/2f5c49ca7e3246df91c531fb515b9431 | CC BY 4.0 | 세면용품 |
+| Hair Dryer | sweedboy69 (@sweedboy69) | https://sketchfab.com/3d-models/4a32ed9cc04441bb83b480d056b6f314 | CC BY 4.0 | 책상 드라이어 |
+| Comb & Brush | Armin2am (@Armin2am) | https://sketchfab.com/3d-models/12e00d81ecd94ddbb9e3bdf34c3d2e19 | CC BY 4.0 | 책상 빗 |
+| Fuzzy Slippers | benitaS (@benitaS) | https://sketchfab.com/3d-models/f6dcfa2215324d8d9b96216f06490d52 | CC BY 4.0 | 침대 옆 슬리퍼 |
+| Drying Rack FREE Low Poly | LadyLionStudios (@LadyLionStudios) | https://sketchfab.com/3d-models/b2bcc6bd61d24d4b843fa78f75a4a8ca | CC BY 4.0 | 방 빨래 건조대 |
+| laundry basket | chanmagomed (@chanmagomed) | https://sketchfab.com/3d-models/2049ca95ca424b66a8e1948660c68b7e | CC BY 4.0 | 방 빨래 바구니 |
+| CC0 - Plastic Wash Basin 2 | plaggy (@plaggy) — 제목은 CC0, 페이지 라이선스는 CC BY라 표기 | https://sketchfab.com/3d-models/1524f04f2d8147d7a63d36bfee1c5458 | CC BY 4.0 | 세숫대야 |
+| Towel | maestronoov (@maestronoov) | https://sketchfab.com/3d-models/d33491d3eaf845a78028afa842bf9970 | CC BY 4.0 | 건조대 위 수건 |
+| DeskCalendar | xin2nx (@xin2nx) | https://sketchfab.com/3d-models/8bf6cd3f54504302abad4e028863c94f | CC BY 4.0 | 책상 달력 |
+| Laptop | Aullwen (@Aullwen) | https://sketchfab.com/3d-models/7d870e900889481395b4a575b9fa8c3e | CC BY 4.0 | 책상 노트북 |
+| Powerstrip | re1monsen (@re1monsen) | https://sketchfab.com/3d-models/2a8bb80f763447a9bc2c250bf1c69d61 | CC BY 4.0 | 책상 밑 멀티탭 |
+| Desk Fan - Household Props Challenge | zhixson (@zhixson) | https://sketchfab.com/3d-models/1ae3b86fbbbe40909ecc09c7c9990a5e | CC BY 4.0 | 방 선풍기 |
+| (받음·아직 안 씀) Teddy bears · Clothes · Stationery · Tissue Box · Phone Charger Low Poly | hectopod · naira001 · xeofox · zhixson · vadzaecc | 위 §6 링크(free-assets §6-1) | CC BY 4.0 | 쓰게 되면 줄을 따로 만듦 |
 
 ## 표기 의무 없음 (기록용)
 
@@ -32,4 +51,6 @@
 | Modern Japanese Furniture Pack | Nimikko (Fab) | Fab Standard (개인), **NoAI** | 2026-11-29 |
 | Cicitoon Japanese-style Room V1.0 (참고용) | MrCici (Fab) | Fab Standard (개인) | 2026-11-29 |
 | KCISA – Korean Traditional Pattern Decal | 한국문화정보원 (Fab) | 무료, 출처 "한국문화정보원" 표기 권장 | 2026-11-29 |
+| alarm_clock_01 · binder_notebook · book_encyclopedia_set_01 · standing/hanging_picture_frame · stationery_supplies · throw_pillows_01 · rubber_duck_toy · wicker_basket_01/02 · vintage_suitcase · potted_plant_01/02 · vintage_electric_kettle · tea_set_01 · wooden_broom · trashbag · rubber_boots · korean_public_payphone_01 | Poly Haven | CC0 | 2026-11-30 |
+| Folded Towel · Paper Towel Roll · Wooden Standing Coat Hanger · Book ×2 · Notebook Leather Old 01 · Pencil · Travel Coffee Cup · Flower Pot · Cardboard Box · Plastic Bucket White · Camping Gear Hat | Quixel Megascans (Fab) | Fab Standard (개인) | 2026-11-30 |
 | old_wood_floor · metal_office_desk · security_camera_01 · wall_clock · mounted_fluorescent_lights · steel_frame_shelves_01 · drawer_cabinet · kloofendal_48d_partly_cloudy_puresky | Poly Haven | CC0 | 2026-11-29 |

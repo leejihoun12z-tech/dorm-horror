@@ -70,3 +70,8 @@
 - 프로젝트 안 외부 폴더(git 제외): `JapaneseFurniture_Modern/` `JapaneseStyleRoom/` `Ext/` `KTP_Decal/` `Megaplant_Library/`
 
 - 2026-11-30: HQ_Slice가 **Cicitoon 팩의 잔디 텍스처·식물·돌**도 써요(`/Game/JapaneseStyleRoom`). 없으면 땅은 단색으로 돌아가고 식물은 빠져요.
+
+## 6. 3차로 받은 것 (2026-11-30, 사용자: "1순위 받아") — 여학생 생활 소품 (free-assets §6)
+- Sketchfab CC BY 23개 → `/Game/Ext/Models/sf_<이름>` · Poly Haven 22개(glTF가 없는 decorative_book_set_01은 뺌) · Megascans 12개(`_mid.glb`, 같은 이름 book 두 개는 `book2`로 바꿔 가져옴).
+- 가져오기: `DORM_EXT_SF`·`DORM_EXT_PH`·`DORM_EXT_MQ`를 새 폴더로 주고 `import_ext_assets.py`. 이름 줄이기 규칙 때문에 Poly Haven `stationery_supplies` → `stationery`, `vintage_suitcase` → `vintage`, `binder_notebook` → `binder`로 들어가요.
+- Fab 받기: `/i/listings/<id>`(offerId) → `add-to-library` → `asset-formats`의 `converted-files`에서 `_mid.glb` → `download-info`. Sketchfab: 로그인한 창에서 `/i/models/<uid>/download` → glb(텍스처 2K 이하) 서명 링크를 4개씩 받아 바로 curl(429면 기다렸다 다시).
