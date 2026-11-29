@@ -216,7 +216,7 @@ def build(floor_mat, plaster):
 def furnish():
 	f = lambda p: unreal.load_asset(f"{FUR}/{p}")  # noqa: E731
 	# 방: 기숙사 일체형 가구(위 침대 + 아래 책상, Sketchfab CC-BY GinZeH, 3.6 x 5.0m) — 없으면 가구 팩 침대
-	sysu = ext("sf_sysu_dorm_furniture")
+	sysu = ext("sf_sysu_dorm_furniture") if os.environ.get("DORM_HQ_SYSU") == "1" else []  # 텍스처 없는 흰 모델·4인용이라 기본은 끔(배치 참고용)
 	if sysu:
 		place(sysu, 420, 700, 0, 0, "Dorm_LoftBeds")
 	else:
@@ -246,7 +246,7 @@ def furnish():
 	R = unreal.Rotator
 	decal("D_Leak_Win1", "Decals/leakage", 200, -CW / 2 + 4, 70, R(roll=0.0, pitch=0.0, yaw=-90.0), (20, 90, 110))
 	decal("D_Leak_End", "Decals/leakage", 1196, 60, 240, R(roll=0.0, pitch=0.0, yaw=180.0), (20, 70, 90))
-	decal("D_Crack", "Decals/wall_crack", 880, CW / 2 - 4, 190, R(roll=0.0, pitch=0.0, yaw=90.0), (15, 40, 40))
+	decal("D_Crack", "Decals/wall_crack", 700, -CW / 2 + 4, 230, R(roll=0.0, pitch=0.0, yaw=-90.0), (15, 40, 40))  # 칠판 피해 남쪽 벽 회벽
 	decal("D_Foot1", "Decals/mud_footprint", 760, -25, 0, R(roll=0.0, pitch=-90.0, yaw=0.0), (15, 40, 80))
 	decal("D_Foot2", "Decals/mud_footprint", 1020, 10, 0, R(roll=0.0, pitch=-90.0, yaw=8.0), (15, 40, 80))
 	decal("D_Hand", "Decals/hand_smear", 470, CW / 2 - 6, 125, R(roll=0.0, pitch=0.0, yaw=90.0), (10, 25, 25))
