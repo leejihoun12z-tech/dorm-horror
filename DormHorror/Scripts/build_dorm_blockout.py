@@ -15,6 +15,12 @@ KIT = None if KIT.lower() == "none" else KIT
 KIT_CACHE = {}
 # 룩: "toon" = 화풍 S06 빛 + S31 셀 셰이딩 [확정, 사용자 11-29] (색 팔레트 + PP_Toon 후처리) / "gray" = 회색 상자 색
 LOOK = os.environ.get("DORM_LOOK", "toon").lower()
+# 툰 천장 등 = 아래만 비추는 사각 조명(rect) — 점광원이 천장에 밝은 타원·바닥에 둥근 고리를 만들어서 (look-exploration §13) [작업값]
+LAMP = os.environ.get("DORM_LAMP", "rect" if LOOK == "toon" else "point").lower()
+LAMP_K = float(os.environ.get("DORM_LAMP_K", "0.6"))  # 사각 천장 등 세기 배율 — 0.6 = 벽 얼룩이 가장 적음 (§13 시험 r3)
+SHAFTS = os.environ.get("DORM_SHAFTS", "1" if LOOK == "toon" else "0") == "1"  # 창빛 줄기 판
+# 해 방향 (build_world와 같게): 툰 = 남서쪽 낮은 해
+SUN_PITCH, SUN_YAW = (-36.0, -70.0) if LOOK == "toon" else (-55.0, -55.0)
 CUBE = "/Engine/BasicShapes/Cube.Cube"
 
 # ---- 평면 [작업값] (building-layout §11·§17) ----
@@ -218,10 +224,21 @@ def label(text, x, y, z, yaw, size=22.0, color=(0.05, 0.05, 0.05)):
 	a.set_folder_path(FOLDER)
 
 
-def light(name, x, y, z, cd, color=(1.0, 0.95, 0.88), tag="Dorm_Ceiling", radius=650.0, shadows=False):
-	a = eas.spawn_actor_from_class(unreal.PointLight, P(x, y, z))
-	a.set_actor_label(name)
-	c = a.point_light_component
+def light(name, x, y, z, cd, color=(1.0, 0.95, 0.88), tag="Dorm_Ceiling", radius=650.0, shadows=False, size=(60.0, 60.0), yaw=0.0):
+	"""천장 등. LAMP == "rect"이고 낮 천장 등(Dorm_Ceiling)이면 아래를 비추는 사각 조명(size = 길이·폭 cm, yaw = 긴 쪽 방향)"""
+	if LAMP == "rect" and tag == "Dorm_Ceiling":
+		a = eas.spawn_actor_from_class(unreal.RectLight, P(x, y, z + 20), unreal.Rotator(roll=0.0, pitch=-90.0, yaw=yaw))
+		a.set_actor_label(name)
+		c = a.rect_light_component
+		c.set_editor_property("source_width", size[0])
+		c.set_editor_property("source_height", size[1])
+		c.set_editor_property("barn_door_angle", 45.0)  # 70 = 벽에 둥근 얼룩, 30 = 가장자리가 딱딱함
+		c.set_editor_property("barn_door_length", 25.0)
+		cd = cd * LAMP_K
+	else:
+		a = eas.spawn_actor_from_class(unreal.PointLight, P(x, y, z))
+		a.set_actor_label(name)
+		c = a.point_light_component
 	c.set_mobility(unreal.ComponentMobility.MOVABLE)
 	c.set_editor_property("intensity_units", unreal.LightUnits.CANDELAS)
 	c.set_intensity(cd)
@@ -231,6 +248,40 @@ def light(name, x, y, z, cd, color=(1.0, 0.95, 0.88), tag="Dorm_Ceiling", radius
 	a.tags = [tag]
 	a.set_folder_path(FOLDER)
 	return a
+
+
+SHAFT_MAT = {}
+
+
+def shaft(name, x, y, z0, op):
+	"""창빛 줄기: 창(가운데 x, 벽 안쪽 면 y, 폭·아래·위)에서 해 방향으로 뻗는 빛 판 3장(축 둘레 0·60·120°).
+	셀 셰이딩 뒤에 덧그림(M_LightShaft = 더하기·DOF 뒤 반투명) — 진짜 볼류메트릭 안개는 셀 단계에 묻혀서 안 보임 (look-exploration §13)"""
+	if "m" not in SHAFT_MAT:
+		SHAFT_MAT["m"] = unreal.load_asset("/Game/Look/M_LightShaft") if eal.does_asset_exist("/Game/Look/M_LightShaft") else None
+		SHAFT_MAT["plane"] = unreal.load_asset("/Engine/BasicShapes/Plane.Plane")
+	if SHAFT_MAT["m"] is None:
+		return
+	import math
+	w, lo, hi, _ = op
+	p, yw = math.radians(-SUN_PITCH), math.radians(SUN_YAW)
+	# 해 빛이 나아가는 방향(평면 m 좌표: x 동, y 북, z 위)
+	d = (math.cos(p) * math.cos(yw), -math.cos(p) * math.sin(yw), -math.sin(p))
+	zc = (lo + hi) / 2 / 100.0  # 창 가운데 높이 m
+	L = min(zc / -d[2], 4.5)  # 창 가운데에서 바닥까지(최대 4.5m)
+	cx, cy, cz = x + d[0] * L / 2, y + d[1] * L / 2, zc + d[2] * L / 2
+	rot = unreal.MathLibrary.make_rot_from_x(unreal.Vector(d[0], -d[1], d[2]))
+	for k, roll in enumerate((0.0, 60.0, 120.0)):
+		a = eas.spawn_actor_from_class(unreal.StaticMeshActor, P(cx, cy, z0 + cz * 100),
+			unreal.Rotator(roll=roll, pitch=rot.pitch, yaw=rot.yaw))
+		a.set_actor_label(f"{name}_{k}")
+		smc = a.static_mesh_component
+		smc.set_static_mesh(SHAFT_MAT["plane"])
+		smc.set_material(0, SHAFT_MAT["m"])
+		smc.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+		smc.set_cast_shadow(False)
+		a.set_actor_scale3d(unreal.Vector(L, w * 0.9, 1.0))  # 판 100cm 기준: 길이 L m, 폭 = 창 폭
+		a.tags = ["Dorm_DayOnly"]  # 밤엔 숨김(DormGameMode::ApplyPhaseLighting)
+		a.set_folder_path(FOLDER + "_Shaft")
 
 
 def thing(id_, x1, x2, y1, y2, za, zb):
@@ -420,6 +471,10 @@ def build_floor(f):
 		outer["W"][2].append((B + CW / 2, "endwin"))
 	for side, (axis, c, ops) in outer.items():
 		wall(f"F{f}_{side}_Outer", axis, c, 0.0, OUT, z0, ops, mat="outer")
+	if SHAFTS:
+		for m, kind in outer["S"][2]:
+			if kind == "window":
+				shaft(f"F{f}_Shaft{m:.1f}", m, T / 2, z0, OPEN[kind])
 
 	# --- 주 계단 · 엘리베이터 ---
 	rbox(f"F{f}_Elevator", *ELEV, z0, z0 + FH, "elev")
@@ -439,12 +494,13 @@ def build_floor(f):
 	pts = [(m, m0) for m in mids_c] + [(m, m1) for m in mids_c] + [(m0, m) for m in mids_c] + [(m1, m) for m in mids_c]
 	pts += [(m0, m0), (m1, m0), (m0, m1), (m1, m1)]
 	for i, (x, y) in enumerate(pts):
+		along_x = abs(y - m0) < 0.01 or abs(y - m1) < 0.01  # 남·북 복도는 동서로 김
+		lyaw = 90.0 if along_x and not (abs(x - m0) < 0.01 or abs(x - m1) < 0.01) else 0.0
 		if LOOK == "toon":
-			light(f"F{f}_L_Corr{i}", x, y, zc, 8.0, (1.0, 0.95, 0.88), radius=900.0)
+			light(f"F{f}_L_Corr{i}", x, y, zc, 8.0, (1.0, 0.95, 0.88), radius=900.0, size=(110.0, 35.0), yaw=lyaw)
 		else:
 			light(f"F{f}_L_Corr{i}", x, y, zc, 7.0, (0.92, 1.0, 0.95))
-		along_x = abs(y - m0) < 0.01 or abs(y - m1) < 0.01  # 남·북 복도는 동서로 김
-		kit("SM_Lamp", x, y, z0 + CH, 90.0 if along_x and not (abs(x - m0) < 0.01 or abs(x - m1) < 0.01) else 0.0)
+		kit("SM_Lamp", x, y, z0 + CH, lyaw)
 	h1 = (mids_c[0] + mids_c[1]) / 2
 	for x, y in ((h1, m0), (m1, h1), (h1, m1), (m0, h1)):
 		kit("SM_Hatch", x, y, z0 + CH, 0.0)
@@ -548,7 +604,7 @@ def build_world():
 	toon = LOOK == "toon"
 	# 툰: 남서쪽 낮은 해 → 남쪽 방 창으로 따뜻한 빛이 깊게 들어옴 (S06)
 	sun = eas.spawn_actor_from_class(unreal.DirectionalLight, unreal.Vector(0, 0, 3000),
-		unreal.Rotator(roll=0.0, pitch=-36.0 if toon else -55.0, yaw=-70.0 if toon else -55.0))
+		unreal.Rotator(roll=0.0, pitch=SUN_PITCH, yaw=SUN_YAW))
 	sun.set_actor_label("Sun")
 	sc = sun.light_component
 	sc.set_intensity(10.0 if toon else 5.0)
@@ -576,7 +632,7 @@ def build_world():
 	ppv.set_editor_property("unbound", True)
 	s = ppv.settings
 	s.set_editor_property("override_auto_exposure_bias", True)
-	s.set_editor_property("auto_exposure_bias", -0.9 if toon else -1.5)
+	s.set_editor_property("auto_exposure_bias", -0.6 if toon else -1.5)  # 노출은 고정(r.DefaultFeature.AutoExposure=False). 툰 -0.6 = 사각 천장 등 0.6배에 맞춤
 	s.set_editor_property("override_motion_blur_amount", True)  # 움직임 흐림 끔 (사용자 11-29 "어지러움")
 	s.set_editor_property("motion_blur_amount", 0.0)
 	if toon and eal.does_asset_exist("/Game/Look/PP_Toon"):

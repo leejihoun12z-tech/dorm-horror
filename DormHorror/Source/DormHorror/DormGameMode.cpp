@@ -1,4 +1,4 @@
-#include "DormGameMode.h"
+﻿#include "DormGameMode.h"
 #include "DormDaySubsystem.h"
 #include "DormHUD.h"
 #include "DormPlayerCharacter.h"
@@ -50,6 +50,14 @@ void ADormGameMode::ApplyPhaseLighting()
 		else if (It->ActorHasTag(TEXT("Dorm_Night")))
 		{
 			It->GetLightComponent()->SetVisibility(bNight);
+		}
+	}
+	// 낮에만 보이는 메시(창빛 줄기 판 등)
+	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+	{
+		if (It->ActorHasTag(TEXT("Dorm_DayOnly")))
+		{
+			It->SetActorHiddenInGame(bNight);
 		}
 	}
 }

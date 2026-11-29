@@ -18,7 +18,7 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 private:
-	/** 태그 Dorm_Ceiling 불 = 낮에만, Dorm_Night 불 = 밤에만 */
+	/** 태그 Dorm_Ceiling 불 = 낮에만, Dorm_Night 불 = 밤에만, Dorm_DayOnly 액터(창빛 줄기 판 등) = 낮에만 보임 */
 	void ApplyPhaseLighting();
 
 	FDelegateHandle PhaseHandle;
