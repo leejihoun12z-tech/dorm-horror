@@ -40,6 +40,9 @@
 | Powerstrip | re1monsen (@re1monsen) | https://sketchfab.com/3d-models/2a8bb80f763447a9bc2c250bf1c69d61 | CC BY 4.0 | 책상 밑 멀티탭 |
 | Desk Fan - Household Props Challenge | zhixson (@zhixson) | https://sketchfab.com/3d-models/1ae3b86fbbbe40909ecc09c7c9990a5e | CC BY 4.0 | 방 선풍기 |
 | Clothes | naira001 (@naira001) | https://sketchfab.com/3d-models/54646263f96a47be9b3d2befe8d0555e | CC BY 4.0 | 옷걸이 스탠드·벽 고리의 옷 (색 바꿈 — 수정함) |
+| Curtain Fabric with Organic Pattern | whitewashstudio (@whitewashstudio) | https://sketchfab.com/3d-models/0d672a10acf94737ba672b4f747f9c97 | CC BY 4.0 | 아래층 침대 꽃무늬 커튼 |
+| Window | jesseroberts (@jesseroberts) | https://sketchfab.com/3d-models/e826c513779149d7ab3bde944647573f | CC BY 4.0 | 창 커튼(커튼 두 장만 씀, 면 천 재질로 바꿈 — 수정함) |
+| Pillow & Quilt | kenlaukkl (@kenlaukkl) | https://sketchfab.com/3d-models/13b51cb8742e49dca344cfd4bceb4eaf | CC BY 4.0 | 침대 누빔 이불 |
 | (받음·아직 안 씀) Teddy bears · Stationery · Tissue Box · Phone Charger Low Poly | hectopod · xeofox · zhixson · vadzaecc | 위 §6 링크(free-assets §6-1) | CC BY 4.0 | 쓰게 되면 줄을 따로 만듦 |
 
 ## 표기 의무 없음 (기록용)
@@ -53,5 +56,5 @@
 | Cicitoon Japanese-style Room V1.0 (참고용) | MrCici (Fab) | Fab Standard (개인) | 2026-11-29 |
 | KCISA – Korean Traditional Pattern Decal | 한국문화정보원 (Fab) | 무료, 출처 "한국문화정보원" 표기 권장 | 2026-11-29 |
 | alarm_clock_01 · binder_notebook · book_encyclopedia_set_01 · standing/hanging_picture_frame · stationery_supplies · throw_pillows_01 · rubber_duck_toy · wicker_basket_01/02 · vintage_suitcase · potted_plant_01/02 · vintage_electric_kettle · tea_set_01 · wooden_broom · trashbag · rubber_boots · korean_public_payphone_01 | Poly Haven | CC0 | 2026-11-30 |
-| Folded Towel · Paper Towel Roll · Wooden Standing Coat Hanger · Book ×2 · Notebook Leather Old 01 · Pencil · Travel Coffee Cup · Flower Pot · Cardboard Box · Plastic Bucket White · Camping Gear Hat | Quixel Megascans (Fab) | Fab Standard (개인) | 2026-11-30 |
+| Fabric Clothes Cotton Plain Weave White (표면) · Folded Towel · Paper Towel Roll · Wooden Standing Coat Hanger · Book ×2 · Notebook Leather Old 01 · Pencil · Travel Coffee Cup · Flower Pot · Cardboard Box · Plastic Bucket White · Camping Gear Hat | Quixel Megascans (Fab) | Fab Standard (개인) | 2026-11-30 |
 | old_wood_floor · metal_office_desk · security_camera_01 · wall_clock · mounted_fluorescent_lights · steel_frame_shelves_01 · drawer_cabinet · kloofendal_48d_partly_cloudy_puresky | Poly Haven | CC0 | 2026-11-29 |

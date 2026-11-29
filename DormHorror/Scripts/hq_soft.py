@@ -107,24 +107,44 @@ def soften(g):
 	paper = {n: make_color_mat(f"M_HQ_Paper_{n}", c, 0.8) for n, c in (("yellow", (0.82, 0.74, 0.36)), ("pink", (0.70, 0.40, 0.46)), ("mint", (0.42, 0.62, 0.50)), ("white", (0.80, 0.79, 0.76)), ("photo", (0.16, 0.15, 0.17)))}
 	rod = make_color_mat("M_HQ_Rod", (0.70, 0.70, 0.68), 0.4)
 
-	# 1) 창 커튼(살구, 양쪽으로 걷어 둠) — 창 모듈 안쪽 면 앞
+	put, ext = g["put"], g["ext"]
+	fab_src = unreal.load_asset("/Game/Ext/Surfaces/fabric_clothes_cotton_plain_weave_white/MI_fabric_clothes_cotton_plain_weave_white")
+	# 1) 창 커튼(살구, 양쪽으로 묶음) — 천 모델(Sketchfab "Window"의 커튼 두 장) + Megascans 면 천 표면에 살구색. 없으면 물결 판
 	win = by("R_Back_win")
+	wc = [m for m in ext("sf_window_curtains") if m.get_name().startswith("Curtain_")]
 	if win:
 		lo, hi = bounds(win)
 		y = 698  # 벽 안쪽 면(720 - 두께) 바로 앞. 모듈 bounds는 창턱까지 깊어서 쓰지 않음 — 창가 책상 소품과 안 겹치게
 		x0, x1 = lo[0] + 5, hi[0] - 5
 		slab("Curtain_Rod", ((x0 + x1) / 2, y, 262), (x1 - x0 + 30, 2.5, 2.5), 0, rod)
-		pleats("Curtain_L", (x0 - 12, y), (x0 + 38, y), 95, 260, fab["peach"], n=8, depth=5)
-		pleats("Curtain_R", (x1 - 38, y), (x1 + 12, y), 95, 260, fab["peach"], n=8, depth=5)
+		if len(wc) >= 2 and fab_src:
+			peach = R.mi("MI_HQ_Fabric_Peach", fab_src, None, {"Tint": (0.92, 0.66, 0.52)})
+			for m, x, nm in ((wc[0], x0 + 14, "L"), (wc[1], x1 - 14, "R")):
+				for a in put([m], x, y - 6, 92, -90, f"Curtain_{nm}", h=170, folder="HQ/Soft"):  # 한쪽 면만 그려지는 모델 — yaw 90이면 방에서 뒷면이라 안 보였음
+					a.static_mesh_component.set_material(0, peach)
+		else:
+			pleats("Curtain_L", (x0 - 12, y), (x0 + 38, y), 95, 260, fab["peach"], n=8, depth=5)
+			pleats("Curtain_R", (x1 - 38, y), (x1 + 12, y), 95, 260, fab["peach"], n=8, depth=5)
 
-	# 2) 아래층 침대 커튼(분홍, 반쯤 걷음) — 침대 방 쪽 옆면(x ≈ 517)
+	# 2) 아래층 침대 커튼 — 꽃무늬 커튼 모델(Sketchfab "Curtain Fabric with Organic Pattern", 원래 무늬 그대로). 없으면 분홍 물결 판
 	bunk = by("Bunk_W")
+	floral = [m for m in ext("sf_curtain_floral") if m.get_name() == "Object_2"]
 	if bunk:
 		lo, hi = bounds([a for a in bunk if a.get_actor_label() == "Bunk_W"])
 		x = hi[0] + 2
 		slab("BedCurtain_Rod", (x, (lo[1] + hi[1]) / 2, 128), (1.5, hi[1] - lo[1], 1.5), 0, rod)
-		pleats("BedCurtain", (x, lo[1] + 4), (x, lo[1] + 95), 24, 127, fab["rose"], n=7, depth=5)
-		pleats("BedCurtain_Bunch", (x, hi[1] - 28), (x, hi[1] - 6), 24, 127, fab["rose"], n=4, depth=9)
+		if floral:
+			put(floral, x + 8, lo[1] + 46, 22, 90, "BedCurtain_Floral", h=105, folder="HQ/Soft")
+		else:
+			pleats("BedCurtain", (x, lo[1] + 4), (x, lo[1] + 95), 24, 127, fab["rose"], n=7, depth=5)
+			pleats("BedCurtain_Bunch", (x, hi[1] - 28), (x, hi[1] - 6), 24, 127, fab["rose"], n=4, depth=9)
+
+	# 2-1) 아래층 침대 발치에 누빔 이불(Sketchfab "Pillow & Quilt"의 이불만) — 접은 수건은 위층으로
+	quilt = [m for m in ext("sf_pillow_quilt") if m.get_name() == "Object_3"]
+	if quilt and bunk:
+		eas.destroy_actors([a for a in acts if a.get_actor_label() == "G_Towel_Bed"])
+		acts = eas.get_all_level_actors()  # 지운 액터가 목록에 남으면 뒤에서 오류
+		put(quilt, 466, 398, 48, 90, "G_Quilt", s=0.75, folder="HQ/Soft")
 
 	# 3) 줄무늬 러그(크림 + 분홍 줄) — 방 가운데
 	flat = R.make_flat_master()

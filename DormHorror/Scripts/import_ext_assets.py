@@ -83,7 +83,8 @@ def import_models(files):
 DEFAULT_TEX = {
 	unreal.MaterialSamplerType.SAMPLERTYPE_COLOR: "/Engine/EngineResources/DefaultTexture",
 	unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL: "/Engine/EngineMaterials/DefaultNormal",
-	unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_GRAYSCALE: "/Engine/EngineResources/WhiteSquareTexture",
+	# 회색조 칸 기본값은 회색조로 들어온 텍스처여야 함(WhiteSquareTexture는 컬러라 데칼 재질 컴파일이 실패했음, 11-30)
+	unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_GRAYSCALE: "/Game/Ext/Surfaces/old_terrazzo_tiles/Old_Terrazzo_Tiles_tjnmefcfw_4K_Roughness",
 }
 
 
@@ -149,6 +150,8 @@ def make_surface_master():
 	mul = mel.create_material_expression(m, unreal.MaterialExpressionMultiply, -300, -350)
 	mel.connect_material_expressions(bc, "RGB", mul, "A")
 	mel.connect_material_expressions(tint, "", mul, "B")
+	mel.connect_material_expressions(wp, "", c, "WP")  # 다시 지을 때 월드 위치 연결만 빠지는 일이 있어 한 번 더(11-30)
+	mel.connect_material_expressions(nn, "", c, "N")
 	mel.connect_material_property(mul, "", unreal.MaterialProperty.MP_BASE_COLOR)
 	mel.connect_material_property(nm, "RGB", unreal.MaterialProperty.MP_NORMAL)
 	mel.connect_material_property(rg, "R", unreal.MaterialProperty.MP_ROUGHNESS)
