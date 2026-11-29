@@ -37,3 +37,9 @@
 - 같이 돌린 로라 섞기 2차 `style_mix2_20261129/_sheet.jpg` — 차이 작음(Nya 모델 쪽만 조금).
 
 - 11-29 사용자 「너무 작아서 안 보여」 → 크게 보는 고르기 사이트 https://claude.ai/artifact/EZuySaA1d63uiX883HPMYo (전신·상반신 두 장 나란히 · 누르면 원래 크기 · 고른 것 저장 = db `artist_picks`) · 자료 도구 `tools/dorm_comfy/build_artist_reps_site.py`
+
+## 2판 — 요즘 작가 · civitai (2026-11-29 사용자 「다 별로 · 너무 올드 · 00~10년대 그림 · 아줌마 같아」 → 「아직 뽑지 말고 작가 리스트·대표 그림 먼저」 · 「아니마 별로야? civitai에서도」)
+- 1판 36명은 대부분 2000~2010년대 작가 → [폐기]. 아줌마 느낌 원인 짐작(시험 전): 얼굴 글 「motherly smile · half-lidded eyes」 · 두 번째 단계의 「dark moody · muted colors」 · 옛 작가 명단. 원인 시험 `tools/dorm_comfy/gen_modern_test.py`(V0 지금 · V1 얼굴 젊게 · V2 연도 태그 · V3 옛 그림 부정어 · V4 더 젊게)는 사용자 「아직 뽑지 말고」로 멈춤(V0 한 장만 나옴).
+- 고르기 사이트 https://claude.ai/artifact/1rXVhjSnHxM4zYJekHVLRv — 단부루 2024-01~2025-10 달마다 인기 그림(전체 이용가·약간 아슬, 1girl) 1,890장 → 인기 3달 이상 · 첫 그림 2016년 이후 · 그림 150장 이상 = 104명 (`style_survey_20261129/danbooru_artists_2024_2025.json`) · 대표 그림 = 세이프부루 링크(남의 그림은 받지 않음) · 고른 것 db `artist_picks2`.
+- civitai(11-29): 아니마는 지금 애니 기본 모델 중 받은 수 최상위(아니마 기본 31.7만 · 아니마 기반 모델 다수) → 「아니마가 별로」라기보다 글·채색 단계·작가 명단 쪽이 유력 [확인 필요 — 시험 전]. 새 기본 모델 MOSS Image(10월)도 나옴. 후보 모델 27 · 작가 하나를 베끼지 않은 그림체 로라 16 (`style_survey_20261129/civitai_models_loras.json`) · 「그림 판매」 허용(✓)만 게임에 씀 — AnimaYume · One obsession · AnimaIka · Kirazuri · MossYume 등은 ✗. 고른 것 db `civ_picks`.
+- 작가 한 명 그림으로 학습한 civitai 로라(예: shexyo · ratatatat74 · yd · meion · ningenmame style)는 「남의 그림 학습 금지」 규칙과 같은 문제 → 안 씀 [작업값].
