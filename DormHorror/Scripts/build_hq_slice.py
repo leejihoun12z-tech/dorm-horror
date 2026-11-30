@@ -607,6 +607,13 @@ def main():
 		hq_stylized.stylize()
 		if sr == "2":
 			hq_stylized.clean_surfaces()
+	if os.environ.get("DORM_HQ_CARDS", "1") == "1":  # 캐릭터 카드(종이인형 빌보드) 임시 세팅(tech-plan §5-5-5)
+		import sys
+		here = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.path.join(unreal.Paths.project_dir(), "Scripts")
+		if here not in sys.path:
+			sys.path.insert(0, here)
+		import paper_cards
+		paper_cards.place_cards()
 	les.save_current_level()
 	log(f"레벨 저장 {MAP}: 액터 {len(eas.get_all_level_actors())}개")
 
