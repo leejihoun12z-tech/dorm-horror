@@ -93,6 +93,29 @@ def _mat(name, rgb, rough, metallic=0.0, opacity=None, two_sided=False):
 	return m
 
 
+def _two_sided(m):
+	"""재질을 양면으로(가져온 모델의 뒤집힌 면 대비). 인스턴스면 기본 속성 덮어쓰기, 재질이면 직접"""
+	if m is None:
+		return 0
+	try:
+		if isinstance(m, unreal.MaterialInstanceConstant):
+			o = m.get_editor_property("base_property_overrides")
+			o.set_editor_property("override_two_sided", True)
+			o.set_editor_property("two_sided", True)
+			m.set_editor_property("base_property_overrides", o)
+			mel.update_material_instance(m)
+		elif isinstance(m, unreal.Material):
+			m.set_editor_property("two_sided", True)
+			mel.recompile_material(m)
+		else:
+			return 0
+		eal.save_loaded_asset(m)
+		return 1
+	except Exception as e:  # noqa: BLE001
+		log(f"양면 못 바꿈 {m.get_name()}: {e}")
+		return 0
+
+
 def _set_all(a, mat):
 	for c in a.get_components_by_class(unreal.StaticMeshComponent):
 		for i in range(c.get_num_materials()):
@@ -201,8 +224,15 @@ def models(g, bump):
 				a.destroy_actor()
 		# 물통이 직접 만든 원기둥이라 "폴리곤 덩어리"(사용자 12-01) → 물통 달린 정수기 통째(dmytronikonov, 물통은 ASA21 모델 — 둘 다 CC-BY)
 		# 원래 10배 단위(몸통 447·물통 위 600) → 0.24배 = 몸통 약 107 cm · 물통 위 약 144 cm. 자리 = 옛 정수기(복도 남쪽 끝)
-		place(cooler, 1140.0, -65.0, 0.0, COOLER_YAW, "C_WaterCooler", scale=(0.24, 0.24, 0.24))
+		acts = place(cooler, 1140.0, -65.0, 0.0, COOLER_YAW, "C_WaterCooler", scale=(0.24, 0.24, 0.24))
+		# 모델 일부 면이 뒤집혀 있어 한쪽에서 보면 겉면 없이 뚫려 보임(사용자 12-01 사진) → 재질을 양면으로
+		n2 = 0
+		for a in acts:
+			for c in a.get_components_by_class(unreal.StaticMeshComponent):
+				for i in range(c.get_num_materials()):
+					n2 += _two_sided(c.get_material(i))
 		bump("정수기 모델")
+		bump(f"정수기 양면 재질 {n2}")
 	if locker:
 		for a in eas.get_all_level_actors():
 			if a.get_actor_label().startswith("Mail_"):
