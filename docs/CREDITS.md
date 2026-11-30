@@ -16,7 +16,8 @@
 | Washing Machine | re1monsen (@re1monsen) | https://sketchfab.com/3d-models/d81d81853a9f478ca9fac019eabcf453 | CC BY 4.0 | 세탁실(후보) |
 | School_[entrance] | Comicaroid (@yuuuusukeeee) | https://sketchfab.com/3d-models/62bf26754b2e42fd960dccfc3f9f6ceb | CC BY 4.0 | 현관·신발장(후보) |
 | Fire Extinguisher | Loïc (@loichuet1) | https://sketchfab.com/3d-models/5676b179b3b744c0aaae53a3dcea2300 | CC BY 4.0 | 복도 소화기 |
-| Electrical panel | back (@efimknife) | https://sketchfab.com/3d-models/54970d4284da4575a938d0bdfb6f021c | CC BY 4.0 | 복도 분전반 |
+| Electrical panel | back (@efimknife) | https://sketchfab.com/3d-models/54970d4284da4575a938d0bdfb6f021c | CC BY 4.0 | 복도 분전반 (문을 닫은 자세로 씀 — 수정함, 12-01) |
+| School Locker for Anime Schools | FProSensei (@FProSensei) | https://sketchfab.com/3d-models/48cdb59672784afe9f6aae6164684570 | CC BY 4.0 | 현관 신발장(옛 우편함 자리, 0.515배 두 개) |
 | Water Dispencer - PBR - Game Ready | RavenLoh (@RavenLoh) | https://sketchfab.com/3d-models/7f731275e50143b49dca4a1f224f98ec | CC BY 4.0 | 복도 정수기 |
 | Exit Sign | tboiston (@tboiston) | https://sketchfab.com/3d-models/46b52e08b8b64b81ad9ff5fb752bcc06 | CC BY 4.0 | 비상구 표시 |
 | Commercial Fridge | Sean Thomas (@foon.) | https://sketchfab.com/3d-models/2174e1e4f1f24f1a95aa110ee060f473 | CC BY 4.0 | 매점(후보) |
@@ -62,7 +63,4 @@
 | Furniture Kit 2.0 (140개) | Kenney (kenney.nl) | CC0 | 2026-11-30 |
 | KayKit Furniture Bits 1.0 FREE (53개) | Kay Lousberg (itch.io) | CC0 (재판매·내 것이라고 주장 금지 부탁) | 2026-11-30 |
 | Interiors A (모듈 375개: 벽·문·창 벽·계단·바닥·환풍구) | loafbrr (itch.io) | CC0 (표기는 감사히 받음) | 2026-11-30 |
-| "Electrical panel" (복도 분전함, 문은 닫아서 씀) | efimknife — https://sketchfab.com/3d-models/54970d4284da4575a938d0bdfb6f021c | CC BY 4.0 | 2026-12-01 |
-| "School Locker for Anime Schools" (현관 신발장, 0.515배 두 개) | FProSensei — https://sketchfab.com/3d-models/48cdb59672784afe9f6aae6164684570 | CC BY 4.0 | 2026-12-01 |
-| 소리: Morning Sky 등 | 사운드 채팅이 assets/audio/SOURCES.md에 기록 | — | — |
 
