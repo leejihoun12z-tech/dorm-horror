@@ -1,0 +1,134 @@
+﻿#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "DormPaperCard.generated.h"
+
+class UStaticMeshComponent;
+class UMaterialInstanceDynamic;
+class UMaterialInterface;
+class UTexture2D;
+
+/**
+ * 종이인형 카드(캐릭터 빌보드, tech-plan §5-5-5).
+ * 늘 나를 보는 것은 재질(M_PaperCard, 세로축 빌보드)이 하고, 이 액터는 움직임만 맡는다:
+ *   콩콩 걷기(위아래 + 좌우 기울기) · 숨쉬기 · 다가가면 팝업(팝업북) · 가까이 가면 들썩(인사·말하기) · 그림 바꾸기(접었다 펴기).
+ * 재질 손잡이: SX·SY(발 기준 가로·세로 늘이기) · Tilt(발 기준 기울기, 라디안) · HalfH(카드 반 높이 cm).
+ * 값은 전부 [작업값] — 사용자 걸어 보기로 고친다.
+ */
+UCLASS()
+class DORMHORROR_API ADormPaperCard : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ADormPaperCard();
+
+	virtual void OnConstruction(const FTransform& Transform) override;
+	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaSeconds) override;
+
+	/** 앞모습 그림(알파로 오려낸 카드 PNG) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card")
+	TObjectPtr<UTexture2D> Front;
+
+	/** 부모 재질(M_PaperCard). 그림은 "Card" 파라미터로 넣는다 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card")
+	TObjectPtr<UMaterialInterface> CardMaterial;
+
+	/** 카드 높이(cm, 칼선·모자 포함). 액터 위치 = 발 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card", meta = (ClampMin = "20"))
+	float HeightCm = 160.f;
+
+	/** 폭 / 높이 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card", meta = (ClampMin = "0.05"))
+	float Aspect = 0.33f;
+
+	/** 걸어 다닐 점(액터 기준 cm). 비우면 제자리. 집 → 점1 → 점2 … → 집 순서로 오간다 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card|Walk", meta = (MakeEditWidget))
+	TArray<FVector> PatrolPoints;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card|Walk")
+	float WalkSpeed = 75.f;
+
+	/** 점에 닿으면 쉬는 시간(초) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card|Walk")
+	float PauseSeconds = 2.5f;
+
+	/** 콩콩 높이(cm) · 1m에 몇 번 · 좌우 기울기(도) — §5-5-5 표 4.5cm · 2.4번 · 4° */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card|Walk")
+	float HopHeight = 4.5f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card|Walk")
+	float HopsPerMeter = 2.4f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card|Walk")
+	float TiltDeg = 4.f;
+
+	/** 숨쉬기: 세로로 늘었다 줄었다(비율) · 주기(초) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card|Idle")
+	float BreathAmount = 0.008f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card|Idle")
+	float BreathPeriod = 3.2f;
+
+	/** 처음엔 납작하게 숨어 있다가, 플레이어가 이 거리 안에서 카드를 보고 있고(시야 앞쪽) 벽에 가리지 않으면 바닥에서 쑥 올라옴 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card|React")
+	bool bPopUpOnApproach = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card|React")
+	float PopUpDistance = 600.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card|React")
+	float PopUpSeconds = 0.45f;
+
+	/** 이 거리 안에 들어오면 한 번 들썩(인사). 멀어졌다 다시 오면 또 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card|React")
+	float GreetDistance = 260.f;
+
+	/** 바닥에서 쑥 올라오기 */
+	UFUNCTION(BlueprintCallable, Category = "Card")
+	void PopUp();
+
+	/** 퇴장: 접히듯 바닥으로 쓰러짐(약 0.3초) → 다시 숨은 상태(가까이 와서 보면 또 팝업) */
+	UFUNCTION(BlueprintCallable, Category = "Card")
+	void Fold();
+
+	/** 살짝 들썩(말할 때·인사) */
+	UFUNCTION(BlueprintCallable, Category = "Card")
+	void Bump();
+
+	/** 그림 바꾸기: 카드를 가로로 접었다가 새 그림으로 펴기(약 0.2초) */
+	UFUNCTION(BlueprintCallable, Category = "Card")
+	void SwapPicture(UTexture2D* NewPicture);
+
+protected:
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Card")
+	TObjectPtr<UStaticMeshComponent> CardMesh;
+
+private:
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> Mid;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UTexture2D> PendingPicture;
+
+	FVector Home = FVector::ZeroVector;
+	int32 Target = 0;
+	float PauseLeft = 0.f;
+	float Walked = 0.f;
+	float Clock = 0.f;
+	float WalkBlend = 0.f;
+	float PopT = -1.f;
+	float BumpT = -1.f;
+	float SwapT = -1.f;
+	float FoldT = -1.f;
+	bool bHiddenCard = false;
+	bool bGreeted = false;
+
+	void ApplyLook(float DeltaSeconds);
+	FVector PointWorld(int32 Index) const;
+	float DistanceToViewer() const;
+	/** 플레이어 눈에서 카드 가운데가 보이는지(시야 앞쪽 + 벽에 안 가림) */
+	bool IsSeenByViewer() const;
+};

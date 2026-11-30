@@ -1,0 +1,289 @@
+﻿#include "DormPaperCard.h"
+
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/Texture2D.h"
+#include "Camera/PlayerCameraManager.h"
+#include "CollisionQueryParams.h"
+#include "Engine/World.h"
+#include "Kismet/GameplayStatics.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "UObject/ConstructorHelpers.h"
+
+namespace
+{
+	constexpr float SwapHalf = 0.1f;   // 접기·펴기 각각(초)
+	constexpr float BumpSeconds = 0.28f;
+	constexpr float BumpHeight = 2.5f; // cm
+	constexpr float FoldSeconds = 0.3f;
+
+	/** 살짝 넘쳤다 돌아오는 곡선(팝업·펴기) */
+	float EaseOutBack(float T)
+	{
+		const float C1 = 1.9f;
+		const float C3 = C1 + 1.f;
+		const float U = T - 1.f;
+		return 1.f + C3 * U * U * U + C1 * U * U;
+	}
+}
+
+ADormPaperCard::ADormPaperCard()
+{
+	PrimaryActorTick.bCanEverTick = true;
+
+	USceneComponent* Feet = CreateDefaultSubobject<USceneComponent>(TEXT("Feet"));
+	SetRootComponent(Feet);
+
+	CardMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Card"));
+	CardMesh->SetupAttachment(Feet);
+	CardMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	CardMesh->SetCastShadow(true);
+	CardMesh->BoundsScale = 3.f; // 재질이 카메라 쪽으로 돌려도 잘리지 않게
+
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> Plane(TEXT("/Engine/BasicShapes/Plane.Plane"));
+	if (Plane.Succeeded())
+	{
+		CardMesh->SetStaticMesh(Plane.Object);
+	}
+}
+
+void ADormPaperCard::OnConstruction(const FTransform& Transform)
+{
+	Super::OnConstruction(Transform);
+	const float W = HeightCm * Aspect;
+	// 엔진 Plane(100×100, 바닥에 누운 판)을 세움: 로컬 X = 가로, 로컬 Y → 위
+	CardMesh->SetRelativeRotation(FRotator(0.f, 0.f, 90.f));
+	CardMesh->SetRelativeLocation(FVector(0.f, 0.f, HeightCm * 0.5f));
+	CardMesh->SetRelativeScale3D(FVector(W / 100.f, HeightCm / 100.f, 1.f));
+	if (CardMaterial)
+	{
+		Mid = UMaterialInstanceDynamic::Create(CardMaterial, this);
+		if (Front)
+		{
+			Mid->SetTextureParameterValue(TEXT("Card"), Front);
+		}
+		CardMesh->SetMaterial(0, Mid);
+	}
+	ApplyLook(0.f);
+}
+
+void ADormPaperCard::BeginPlay()
+{
+	Super::BeginPlay();
+	// 동적 재질은 Transient라 플레이용 복사본에 안 넘어옴 → 플레이 시작 때 새로 만듦
+	// (처음엔 이걸 빼먹어 걷기 위치만 움직이고 팝업·기울기·숨쉬기가 안 먹었음)
+	if (CardMaterial)
+	{
+		Mid = CardMesh->CreateDynamicMaterialInstance(0, CardMaterial);
+		if (Mid && Front)
+		{
+			Mid->SetTextureParameterValue(TEXT("Card"), Front);
+		}
+	}
+	Home = GetActorLocation();
+	Target = PatrolPoints.Num() > 0 ? 1 : 0;
+	PauseLeft = PauseSeconds;
+	Clock = FMath::FRand() * 10.f; // 카드마다 숨 박자가 어긋나게
+	bHiddenCard = bPopUpOnApproach;
+	ApplyLook(0.f);
+}
+
+FVector ADormPaperCard::PointWorld(int32 Index) const
+{
+	return Index == 0 ? Home : Home + PatrolPoints[Index - 1];
+}
+
+float ADormPaperCard::DistanceToViewer() const
+{
+	const APawn* P = UGameplayStatics::GetPlayerPawn(this, 0);
+	return P ? FVector::Dist2D(P->GetActorLocation(), GetActorLocation()) : BIG_NUMBER;
+}
+
+bool ADormPaperCard::IsSeenByViewer() const
+{
+	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
+	if (!Cam)
+	{
+		return false;
+	}
+	const FVector Eye = Cam->GetCameraLocation();
+	const FVector Mid3 = GetActorLocation() + FVector(0.f, 0.f, HeightCm * 0.5f);
+	const FVector To = Mid3 - Eye;
+	// 시야 앞쪽(약 ±60°)만 — 등 뒤에서 몰래 올라오면 팝업북 느낌이 안 남
+	if (FVector::DotProduct(Cam->GetCameraRotation().Vector(), To.GetSafeNormal()) < 0.5f)
+	{
+		return false;
+	}
+	// 벽에 가리면 안 올라옴(처음엔 거리만 봐서 복도에 있을 때 벽 너머 방 카드가 미리 올라와 있었음)
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DormCardSight), false, this);
+	Q.AddIgnoredActor(UGameplayStatics::GetPlayerPawn(this, 0));
+	FHitResult Hit;
+	return !GetWorld()->LineTraceSingleByChannel(Hit, Eye, Mid3, ECC_Visibility, Q);
+}
+
+void ADormPaperCard::PopUp()
+{
+	bHiddenCard = false;
+	PopT = 0.f;
+}
+
+void ADormPaperCard::Fold()
+{
+	if (!bHiddenCard)
+	{
+		FoldT = 0.f;
+		PopT = -1.f;
+	}
+}
+
+void ADormPaperCard::Bump()
+{
+	BumpT = 0.f;
+}
+
+void ADormPaperCard::SwapPicture(UTexture2D* NewPicture)
+{
+	PendingPicture = NewPicture;
+	SwapT = 0.f;
+}
+
+void ADormPaperCard::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	Clock += DeltaSeconds;
+
+	// 다가가면 팝업 · 가까이 가면 인사
+	const float D = DistanceToViewer();
+	if (bHiddenCard && PopT < 0.f && D < PopUpDistance && IsSeenByViewer())
+	{
+		PopUp();
+	}
+	if (!bHiddenCard && !bGreeted && D < GreetDistance)
+	{
+		bGreeted = true;
+		Bump();
+	}
+	else if (bGreeted && D > GreetDistance * 2.f)
+	{
+		bGreeted = false;
+	}
+
+	// 걷기: 집 → 점1 → … → 집
+	bool bMoving = false;
+	FVector Pos = GetActorLocation();
+	Pos.Z = Home.Z;
+	if (PatrolPoints.Num() > 0 && !bHiddenCard)
+	{
+		if (PauseLeft > 0.f)
+		{
+			PauseLeft -= DeltaSeconds;
+		}
+		else
+		{
+			const FVector Goal = PointWorld(Target);
+			const FVector To = Goal - Pos;
+			const float Step = WalkSpeed * DeltaSeconds;
+			if (To.Size2D() <= Step)
+			{
+				Pos = FVector(Goal.X, Goal.Y, Home.Z);
+				Target = (Target + 1) % (PatrolPoints.Num() + 1);
+				PauseLeft = PauseSeconds;
+			}
+			else
+			{
+				Pos += To.GetSafeNormal2D() * Step;
+				Walked += Step;
+				bMoving = true;
+			}
+		}
+	}
+	// 걷다 멈추면 콩콩이 부드럽게 잦아들게
+	WalkBlend = FMath::FInterpTo(WalkBlend, bMoving ? 1.f : 0.f, DeltaSeconds, 8.f);
+	const float Phase = PI * Walked / 100.f * HopsPerMeter;
+	float Z = Home.Z + HopHeight * FMath::Abs(FMath::Sin(Phase)) * WalkBlend;
+
+	if (BumpT >= 0.f)
+	{
+		BumpT += DeltaSeconds;
+		const float B = BumpT / BumpSeconds;
+		if (B >= 1.f)
+		{
+			BumpT = -1.f;
+		}
+		else
+		{
+			Z += BumpHeight * FMath::Sin(PI * B);
+		}
+	}
+	Pos.Z = Z;
+	SetActorLocation(Pos);
+
+	// 그림 바꾸기: 접기 → 그림 교체 → 펴기
+	if (SwapT >= 0.f)
+	{
+		const float Before = SwapT;
+		SwapT += DeltaSeconds;
+		if (Before < SwapHalf && SwapT >= SwapHalf && PendingPicture && Mid)
+		{
+			Mid->SetTextureParameterValue(TEXT("Card"), PendingPicture);
+			Front = PendingPicture;
+		}
+		if (SwapT >= SwapHalf * 2.f)
+		{
+			SwapT = -1.f;
+		}
+	}
+	ApplyLook(DeltaSeconds);
+}
+
+void ADormPaperCard::ApplyLook(float DeltaSeconds)
+{
+	if (!Mid)
+	{
+		return;
+	}
+	float SX = 1.f;
+	float SY = 1.f + BreathAmount * FMath::Sin(2.f * PI * Clock / FMath::Max(0.1f, BreathPeriod));
+	const float Phase = PI * Walked / 100.f * HopsPerMeter;
+	const float Tilt = FMath::DegreesToRadians(TiltDeg) * FMath::Sin(Phase) * WalkBlend;
+
+	if (bHiddenCard)
+	{
+		SY = 0.f;
+	}
+	else if (PopT >= 0.f)
+	{
+		PopT += DeltaSeconds;
+		const float T = FMath::Clamp(PopT / FMath::Max(0.05f, PopUpSeconds), 0.f, 1.f);
+		SY *= EaseOutBack(T);
+		if (T >= 1.f)
+		{
+			PopT = -1.f;
+		}
+	}
+	if (FoldT >= 0.f)
+	{
+		FoldT += DeltaSeconds;
+		const float T = FMath::Clamp(FoldT / FoldSeconds, 0.f, 1.f);
+		SY *= 1.f - T * T; // 처음엔 천천히, 끝에 툭
+		if (T >= 1.f)
+		{
+			FoldT = -1.f;
+			bHiddenCard = true;
+			bGreeted = false;
+		}
+	}
+	if (BumpT >= 0.f)
+	{
+		SY *= 1.f + 0.03f * FMath::Sin(PI * BumpT / BumpSeconds);
+	}
+	if (SwapT >= 0.f)
+	{
+		SX = SwapT < SwapHalf ? 1.f - SwapT / SwapHalf : EaseOutBack((SwapT - SwapHalf) / SwapHalf);
+		SX = FMath::Max(SX, 0.02f);
+	}
+	Mid->SetScalarParameterValue(TEXT("SX"), SX);
+	Mid->SetScalarParameterValue(TEXT("SY"), FMath::Max(SY, 0.001f));
+	Mid->SetScalarParameterValue(TEXT("Tilt"), Tilt);
+	Mid->SetScalarParameterValue(TEXT("HalfH"), HeightCm * 0.5f);
+}

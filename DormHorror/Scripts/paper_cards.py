@@ -5,7 +5,8 @@ build_hq_slice.py가 DORM_HQ_CARDS=1(기본)일 때 부른다. 카드 PNG = 저�
 카드 = 엔진 Plane 한 장을 세운 것 + 재질 M_PaperCard:
   - 늘 나를 봄: 세로축으로만 카메라를 향해 돎(World Position Offset, 액터 회전과 무관) — 편집기 화면·찍기에서도 동작
   - 바탕 = 그림 알파로 오려냄(Masked) · 빛·그림자는 3D 맵 조명을 받음 + 그림이 너무 죽지 않게 은은한 자체 밝기(Glow)
-  - 앞모습 한 장만(뒷모습·카드 뒤집기·콩콩 걷기는 나중, §5-5-5 표)
+  - 움직임은 C++ ADormPaperCard(콩콩 걷기·숨쉬기·다가가면 팝업·가까이 가면 들썩·그림 바꾸기)가 재질 손잡이 SX·SY·Tilt·HalfH로
+  - 앞모습 한 장만(뒷모습·카드 뒤집기는 그림이 생기면, §5-5-5 표)
 값은 전부 [작업값].
 """
 import os
@@ -27,14 +28,23 @@ CAST = (
 	("Card_Angler", "angler", 830, 35, 162.0),      # 초롱아귀 — 복도
 )
 
+# 걸어 다니는 카드: 카드 이름 → 액터 기준 점들(cm). 집 → 점 → … → 집 [작업값]
+WALK = {
+	"angler": ((280.0, 0.0, 0.0),),   # 초롱아귀 — 복도를 따라 2.8 m 오감
+}
+
 FACE_CODE = """
 float3 d = WP - OP;
 float3 r0 = normalize(float3(RX.x, RX.y, 0.0) + float3(1e-5, 0.0, 0.0));
-float h = dot(d, r0);
+float h = dot(d, r0) * SX;
+float v = (d.z + HalfH) * SY;            // 발 기준 높이
+float s = sin(Tilt); float c = cos(Tilt);
+float h2 = h * c - v * s;                // 발을 축으로 기울기
+float v2 = h * s + v * c;
 float3 tc = CP - OP; tc.z = 0.0;
 tc = normalize(tc + float3(1e-4, 0.0, 0.0));
 float3 r = normalize(cross(float3(0.0, 0.0, 1.0), tc)) * Flip;
-return OP + r * h + float3(0.0, 0.0, d.z) - WP;
+return OP + r * h2 + float3(0.0, 0.0, v2 - HalfH) - WP;
 """
 
 NORMAL_CODE = """
@@ -107,11 +117,17 @@ def make_material(sample_tex):
 	flip.set_editor_property("parameter_name", "Flip")
 	flip.set_editor_property("default_value", -1.0)  # +1이면 그림 좌우가 뒤집혀 보였음(팔척 가방 위치로 확인)
 
-	face = _custom(m, FACE_CODE, ("WP", "OP", "CP", "RX", "Flip"), -500, 300)
+	knobs = []
+	for i, (nm, dv) in enumerate((("SX", 1.0), ("SY", 1.0), ("Tilt", 0.0), ("HalfH", 80.0))):  # 움직임 손잡이(ADormPaperCard가 매 틱 넣음)
+		k = _node(m, unreal.MaterialExpressionScalarParameter, -1100, 650 + 90 * i)
+		k.set_editor_property("parameter_name", nm)
+		k.set_editor_property("default_value", dv)
+		knobs.append((k, nm))
+	face = _custom(m, FACE_CODE, ("WP", "OP", "CP", "RX", "Flip", "SX", "SY", "Tilt", "HalfH"), -500, 300)
 	nrm = _custom(m, NORMAL_CODE, ("CP", "OP"), -500, 550)
 
 	def wire():
-		for src, pin in ((wp, "WP"), (op, "OP"), (cp, "CP"), (tr, "RX"), (flip, "Flip")):
+		for src, pin in ((wp, "WP"), (op, "OP"), (cp, "CP"), (tr, "RX"), (flip, "Flip")) + tuple(knobs):
 			mel.connect_material_expressions(src, "", face, pin)
 		for src, pin in ((cp, "CP"), (op, "OP")):
 			mel.connect_material_expressions(src, "", nrm, pin)
@@ -170,12 +186,24 @@ def place_cards(card_dir=None):
 		mel.set_material_instance_parent(mi, mat)
 		mel.set_material_instance_texture_parameter_value(mi, "Card", tex)
 		eal.save_loaded_asset(mi)
-		w = h * tex.blueprint_get_size_x() / max(1, tex.blueprint_get_size_y())
-		a = eas.spawn_actor_from_object(plane, unreal.Vector(x, y, h / 2.0), unreal.Rotator(roll=90.0, pitch=0.0, yaw=0.0))
+		aspect = tex.blueprint_get_size_x() / max(1, tex.blueprint_get_size_y())
+		w = h * aspect
+		if hasattr(unreal, "DormPaperCard"):  # C++ 카드 액터(움직임: 콩콩 걷기·숨·팝업·인사)
+			a = eas.spawn_actor_from_class(unreal.DormPaperCard, unreal.Vector(x, y, 0.0))
+			a.set_editor_property("front", tex)
+			a.set_editor_property("card_material", mat)
+			a.set_editor_property("height_cm", h)
+			a.set_editor_property("aspect", aspect)
+			a.set_editor_property("patrol_points", [unreal.Vector(*p) for p in WALK.get(key, ())])
+			a.set_actor_location(unreal.Vector(x, y, 0.0), False, False)  # set_editor_property가 구성(OnConstruction)을 다시 부름 · 위치도 한 번 더
+		else:  # 빌드 전: 움직이지 않는 판
+			a = eas.spawn_actor_from_object(plane, unreal.Vector(x, y, h / 2.0), unreal.Rotator(roll=90.0, pitch=0.0, yaw=0.0))
+			a.set_actor_scale3d(unreal.Vector(w / 100.0, h / 100.0, 1.0))
+			c = a.static_mesh_component
+			c.set_material(0, mi)
+			c.set_editor_property("bounds_scale", 3.0)  # 카메라 쪽으로 돌아도 잘리지 않게
+			mel.set_material_instance_scalar_parameter_value(mi, "HalfH", h / 2.0)
+			eal.save_loaded_asset(mi)
 		a.set_actor_label(label)
 		a.set_folder_path("HQ/Cards")
-		a.set_actor_scale3d(unreal.Vector(w / 100.0, h / 100.0, 1.0))
-		c = a.static_mesh_component
-		c.set_material(0, mi)
-		c.set_editor_property("bounds_scale", 3.0)  # 카메라 쪽으로 돌아도 잘리지 않게
 		log(f"{label} {key} 키 {h:.0f} 폭 {w:.0f} @ ({x}, {y})")
