@@ -411,7 +411,7 @@ _답은 번호마다 "추천대로 / 다르게 / 나중에"면 된다._
 ![고퀄 한 칸에 카드 4장](img/paper_puppet_ue_20261130/hq_slice_cards_v1.jpg)
 - 카드 만들기 `tools/dev/make_cast_cards.py`: 아트 채팅 그림(MyGodotGame-newgame `assets/art_src/dorm/`) → rembg isnet-anime로 바탕 지움 → 발 = 맨 아래로 자름 → 흰 칼선 16px → `assets/characters/cards/card_*.png`.
   - 쏙독새 `potoo_front`(사용자 고름) · 팔척 `polish_d30_1`(H2·P1-1 손 모음 다듬은 판) · 뒤통수 입 `D3_dorm_hoodie` [임시] · 초롱아귀 `B4_dorm_tshirt_hr2` [임시]. 뒤의 둘은 아트 채팅에서 하나로 고르기 전이라 Claude가 기숙사 장면 옷으로 골라 둠.
-- 세우기 `DormHorror/Scripts/paper_cards.py`(고퀄 한 칸 짓기 때 `DORM_HQ_CARDS=1` 기본): 엔진 Plane을 세워 그림 키(쏙독새 160 · 뒤통수 입 158 · 초롱아귀 162 · 팔척 240 cm)로 늘림 + 재질 `M_PaperCard`
+- 세우기 `DormHorror/Scripts/paper_cards.py`(고퀄 한 칸 짓기 때 `DORM_HQ_CARDS=1` 기본): 엔진 Plane을 세워 그림 키(쏙독새 160 · 뒤통수 입 158 · 초롱아귀 162 · 팔척 195 cm = 사람 약 185, 사용자 11-30 "180~190 정도로" · 처음 240)로 늘림 + 재질 `M_PaperCard`
   - 늘 나를 봄 = 세로축으로만 카메라 쪽으로 돎(World Position Offset — 편집기 화면·찍기에서도 동작, C++ 없이). 처음엔 좌우가 뒤집혀 `Flip = -1`로 고침.
   - Masked(알파 오려냄) · 맵 빛·그림자를 받음 + 그림이 죽지 않게 자체 밝기 0.18 · 그림자도 떨어짐(그림자 계산 때는 카드가 해 쪽으로 돌아서 모양이 늘 넓게 나옴).
 - 관찰(캡처): 반실사 v2 방·복도에 종이 입간판처럼 섬. 칼선이 3D 배경과 그림을 갈라 줘서 따로 노는 느낌이 적음. 팔척 키가 복도에서 확 읽힘.

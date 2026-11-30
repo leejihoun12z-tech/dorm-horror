@@ -31,7 +31,7 @@ def clean(bgr8, st=1.0):
 	img = bgr8.astype(np.float32) / 255.0
 	lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB)  # L 0~100, a/b ±127
 	L, A, B = cv2.split(lab)
-	pad = L < 4.0  # UV 여백
+	pad = uv_padding(bgr8)  # UV 여백(큰 검은 덩어리만)
 	chroma = np.sqrt(A * A + B * B)
 	plaster = ((L > 62.0) & (chroma < 14.0)).astype(np.float32)
 	plaster = cv2.GaussianBlur(plaster, (0, 0), 3.0)
@@ -58,8 +58,36 @@ def clean(bgr8, st=1.0):
 
 	out = cv2.merge([np.clip(Ln, 0, 100), An, Bn])
 	out = cv2.cvtColor(out, cv2.COLOR_LAB2BGR)
-	out = np.where(pad[..., None], img, out)
+	out = fill_padding(np.clip(out, 0, 1), pad)
 	return (np.clip(out, 0, 1) * 255.0 + 0.5).astype(np.uint8)
+
+
+def uv_padding(bgr8):
+	"""UV 여백 = 아주 검은 픽셀 중 큰 덩어리만. 처음엔 「밝기 < 4」 전부를 여백으로 보고 손대지 않았더니
+	나무 속 아주 어두운 결·썩은 자국까지 그대로 남아, 밝아진 나무 위에 검은 얼룩으로 튐(사용자 11-30 걸어 보기)"""
+	black = (bgr8.max(axis=2) <= 6).astype(np.uint8)
+	black = cv2.morphologyEx(black, cv2.MORPH_OPEN, np.ones((9, 9), np.uint8))
+	n, lab, stats, _ = cv2.connectedComponentsWithStats(black, 8)
+	keep = np.zeros(n, bool)
+	keep[1:] = stats[1:, cv2.CC_STAT_AREA] >= 20000
+	return keep[lab]
+
+
+def fill_padding(img, pad):
+	"""여백을 둘레 색으로 채움(밉맵·필터가 여백의 검정을 끌어와 모서리가 검게 번지던 것 막기).
+	가중 흐림을 여러 크기로 겹쳐 가까운 섬 색부터 채움(push-pull 비슷)"""
+	if not pad.any():
+		return img
+	w = (~pad).astype(np.float32)
+	res = img.copy()
+	todo = pad.copy()
+	for sig in (4, 12, 36, 108, 324):
+		num = cv2.GaussianBlur(img * w[..., None], (0, 0), sig)
+		den = cv2.GaussianBlur(w, (0, 0), sig)[..., None]
+		ok = (den[..., 0] > 1e-3) & todo
+		res[ok] = (num / np.maximum(den, 1e-6))[ok]
+		todo &= ~ok
+	return res
 
 
 def main():

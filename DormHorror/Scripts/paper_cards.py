@@ -23,7 +23,7 @@ PLANE = "/Engine/BasicShapes/Plane"
 CAST = (
 	("Card_Potoo", "potoo", 500, 520, 160.0),       # 쏙독새 — 방, 창가 쪽
 	("Card_Backmouth", "backmouth", 690, 520, 158.0),  # 뒤통수 입 — 방, 동쪽 책상 앞
-	("Card_Hachi", "hachi", 470, -30, 240.0),       # 팔척 — 복도, 201호 문 앞(팔척 = 큰 키)
+	("Card_Hachi", "hachi", 470, -30, 195.0),       # 팔척 — 복도, 201호 문 앞 · 사람 키 약 185(모자·칼선 포함 195), 사용자 11-30 "180~190 정도로"
 	("Card_Angler", "angler", 830, 35, 162.0),      # 초롱아귀 — 복도
 )
 

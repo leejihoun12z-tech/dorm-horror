@@ -212,6 +212,11 @@ def clean_surfaces():
 				comp.set_material(i, made[key])
 				swapped += 1
 	log(f"모듈 재질 바꿈 {swapped}칸 (새 재질 {sum(1 for v in made.values() if v)}개)")
+	# 2-1) 때 데칼(물 샌 자국·금·발자국·손자국 D_*)은 낮 판에서 뺌 — 밝은 원목 위에선 갈색 페인트 자국처럼 튐
+	#      (사용자 11-30 걸어 보기 "이런 부분은 왜 이렇게 된 거야"). 공포 날에만 다시 켤 것(ref-stylized-realism §5-3 뺄 것)
+	grime = [a for a in eas.get_all_level_actors() if a.get_actor_label().startswith("D_")]
+	eas.destroy_actors(grime)
+	log(f"때 데칼 뺌 {len(grime)}개")
 	# 2-2) Nimikko 가구는 텍스처 대신 "어두운 나무" 재질 → 같은 팩의 밝은 나무(MI_Wood)로
 	nim = "/Game/JapaneseFurniture_Modern/Materials/Wood"
 	light = unreal.load_asset(f"{nim}/MI_Wood") if eal.does_asset_exist(f"{nim}/MI_Wood") else None
