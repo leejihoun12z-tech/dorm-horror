@@ -23,7 +23,9 @@ def log(msg):
 # 소리 자산 자체 볼륨 [작업값] — 놓인 AmbientSound 볼륨(_place)과 곱해짐. 맵을 다시 짓지 않고 크기만 고칠 때 이 표 + apply_asset_volumes()
 # 12-01 게임 중 녹음(복도 서 있기·걷기): 낮 = 음악 -33·방 -35 dB에 발소리 봉우리 -26.5 → 발소리가 4 dB밖에 안 뜸(밤은 5~10 dB, 사용자 "좋아")
 #   → 낮 음악 -5 dB·방 -7 dB · 리미널 = 음악 -36 dB로 웅웅(-30)에 묻힘 → 음악 +4 dB·리미널 바탕 -3.5 dB
-ASSET_VOL = {"music_day": 0.56, "day_room": 0.45, "music_liminal": 1.6, "liminal_room": 0.67}
+# 2차(발소리만 따로 녹음해 비교 — 걸음 봉우리 50 ms 대 분위기 소리 RMS): 밤 +3.9 dB(사용자 "좋아" 기준) · 낮 -0.6(묻힘) · 리미널 -3.7(음악 전과 비슷, 웅웅이 원래 큼)
+#   → 낮을 밤처럼 +4 dB 쪽으로: 낮 음악·방 소리 각 -4.4 dB. 리미널은 그대로(사용자 귀로 확인)
+ASSET_VOL = {"music_day": 0.34, "day_room": 0.27, "music_liminal": 1.6, "liminal_room": 0.67}
 
 
 def apply_asset_volumes():
