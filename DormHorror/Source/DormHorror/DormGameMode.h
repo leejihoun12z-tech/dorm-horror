@@ -42,7 +42,7 @@ private:
 	/** 태그 Dorm_Ceiling 불 = 낮에만, Dorm_Night 불 = 밤에만, Dorm_DayOnly 액터(창빛 줄기 판 등) = 낮에만 보임 */
 	void ApplyPhaseLighting();
 
-	/** 태그 Mood_* 액터: 빛 = 켜고 끔 · 후처리 볼륨 = 사용 여부 · 안개 = 보임 · 그 밖 = 게임에서 숨김. 태그가 여러 개면 그 분위기 모두에서 켜짐 */
+	/** 태그 Mood_* 액터: 빛 = 켜고 끔 · 소리(AmbientSound) = 재생·멈춤 · 후처리 볼륨 = 사용 여부 · 안개 = 보임 · 그 밖 = 게임에서 숨김. 태그가 여러 개면 그 분위기 모두에서 켜짐 */
 	void ApplyMood();
 
 	EDormMood Mood = EDormMood::Day;

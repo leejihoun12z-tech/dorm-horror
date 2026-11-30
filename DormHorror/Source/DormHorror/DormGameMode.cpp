@@ -8,6 +8,8 @@
 #include "Engine/ExponentialHeightFog.h"
 #include "Engine/PostProcessVolume.h"
 #include "Components/LightComponentBase.h"
+#include "Components/AudioComponent.h"
+#include "Sound/AmbientSound.h"
 #include "Components/LightComponent.h"
 #include "Engine/GameInstance.h"
 #include "Engine/Light.h"
@@ -99,6 +101,20 @@ void ADormGameMode::ApplyMood()
 		if (APostProcessVolume* Ppv = Cast<APostProcessVolume>(A))
 		{
 			Ppv->bEnabled = bOn;
+			continue;
+		}
+		if (AAmbientSound* Snd = Cast<AAmbientSound>(A))
+		{
+			// 분위기 소리(형광등 웅웅·밤 정적 등): 숨김으로는 소리가 안 꺼져서 직접 켜고 끔
+			UAudioComponent* Ac = Snd->GetAudioComponent();
+			if (bOn && !Ac->IsPlaying())
+			{
+				Ac->FadeIn(1.0f);
+			}
+			else if (!bOn && Ac->IsPlaying())
+			{
+				Ac->FadeOut(0.6f, 0.f);
+			}
 			continue;
 		}
 		if (AExponentialHeightFog* Fog = Cast<AExponentialHeightFog>(A))

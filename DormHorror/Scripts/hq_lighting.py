@@ -297,4 +297,9 @@ def build(g):
 	for a in eas.get_all_level_actors():
 		if (_has(a, NIGHT) or _has(a, LIM)) and not _has(a, DAY):
 			_hide_in_editor(a)
+	try:  # 분위기 소리(hq_sound.py) — 소리가 실패해도 빛은 저장되게
+		import hq_sound
+		hq_sound.build()
+	except Exception as e:  # noqa: BLE001
+		log(f"소리 놓기 실패: {e}")
 	log(f"분위기 세 벌 완료(밤·리미널 {len(made)}개 추가, 편집기에선 낮만 보임)")
