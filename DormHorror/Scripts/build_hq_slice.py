@@ -217,7 +217,9 @@ def girl_props(desk_top, side_top):
 	put(ext("sf_pile_of_clothes"), 575, 470, 0, 20, "G_Clothes", s=0.08)
 	# 창가 책상(니미코, 윗면 70): 탁상 거울·화장품·빗·드라이어
 	put(ext("sf_table_mirror"), 585, 665, 70, 180, "G_Mirror", s=1.6)
-	put(ext("sf_makeup"), 560, 628, 70, 200, "G_Makeup", s=0.015, skip=("lambert1", "wood"))  # 두 조각은 본체에서 떨어져 허공에 뜬 막대로 보임(사용자 12-01)
+	# 화장품(sf_makeup)은 뺌: 떠 있는 막대 두 개가 콤팩트 본체 조각(Black) 안에 같이 들어 있어 조각을 빼도 안 없어짐(사용자 12-01, 조각별로 따로 찍어 확인)
+	#   → 세숫대야에 쓰는 파스텔 화장품 병 묶음(깨끗한 모델)을 책상 위에
+	put(ext("sf_toiletry_pastel"), 560, 628, 70, 200, "G_Makeup", s=0.6)
 	put(ext("sf_comb_brush"), 617, 618, 70, 35, "G_Comb", s=0.001)
 	dry = put(ext("sf_hair_dryer"), 552, 662, 70, 150, "G_Dryer", s=0.11)
 	for a in dry:  # 손잡이로 세워 두면 책상 모서리에 위태롭게 서 있음(사용자 12-01) → 옆으로 눕힘
