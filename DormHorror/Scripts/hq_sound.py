@@ -28,6 +28,13 @@ def log(msg):
 ASSET_VOL = {"music_day": 0.34, "day_room": 0.27, "music_liminal": 1.6, "liminal_room": 0.67}
 
 
+def import_new(names):
+	"""맵을 짓지 않고 소리 자산만 새로 가져옴(소리 채팅이 맵 짓기 없이 쓸 때)"""
+	for n in names:
+		_import(n, loop=False)
+		log(f"가져옴 SW_{n}")
+
+
 def apply_asset_volumes():
 	"""이미 가져온 소리 자산의 볼륨만 ASSET_VOL로 바꿔 저장(맵은 안 건드림)"""
 	for name, v in ASSET_VOL.items():
@@ -121,6 +128,7 @@ def steps():
 			except Exception as e:  # noqa: BLE001
 				log(f"울림 {name}.{k} 못 바꿈: {e}")
 		eal.save_loaded_asset(rv)
+	_import("flash_click", loop=False)  # 손전등 철컥(C++ ToggleFlashlight, tools/audio/slice_flash.py)
 	# 형광등 깜빡임 소리(Freesound CC0, tools/audio/slice_flicker.py) + 감쇠(9 m에서 사라짐)
 	for kind in ("burst", "click"):
 		for k in range(6):

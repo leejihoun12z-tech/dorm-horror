@@ -244,7 +244,14 @@ void ADormPlayerCharacter::Interact()
 
 void ADormPlayerCharacter::ToggleFlashlight()
 {
-	SetFlashlight(!IsFlashlightOn());
+	const bool bOn = !IsFlashlightOn();
+	SetFlashlight(bOn);
+	// 플레이어가 직접 누를 때만 소리(분위기·연출이 SetFlashlight로 바꿀 땐 조용히)
+	if (USoundBase* Snd = FlashClick.LoadSynchronous())
+	{
+		UGameplayStatics::PlaySound2D(this, Snd, FlashClickVolume * FMath::FRandRange(0.92f, 1.f),
+			(bOn ? 1.f : FlashOffPitch) * FMath::FRandRange(0.98f, 1.02f));
+	}
 }
 
 void ADormPlayerCharacter::SetFlashlight(bool bOn)

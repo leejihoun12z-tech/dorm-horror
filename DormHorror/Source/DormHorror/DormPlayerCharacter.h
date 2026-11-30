@@ -136,6 +136,18 @@ protected:
 	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Sound")
 	float CrouchStepVolume = 0.4f;
 
+	/** 손전등 켜고 끌 때 "철컥"(Freesound CC0, tools/audio/slice_flash.py) — 경로는 DefaultGame.ini [사용자 12-01 "6"] */
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Sound")
+	TSoftObjectPtr<USoundBase> FlashClick;
+
+	/** [작업값] 게임 중 녹음으로 맞춤 */
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Sound")
+	float FlashClickVolume = 0.5f;
+
+	/** 끌 때는 음을 조금 낮춰 켤 때와 구별 */
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Sound")
+	float FlashOffPitch = 0.9f;
+
 private:
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);
