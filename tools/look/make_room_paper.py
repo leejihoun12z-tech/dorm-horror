@@ -2,6 +2,7 @@
 python -I tools/look/make_room_paper.py <출력 폴더>   (기본 assets/textures/room_paper)
 만드는 것: 포스터 3(봄 축제·사진 동아리 전시·식물) · 생활관 생활 수칙(평범한 기숙사 규칙 — 공포 수칙 아님) · 주간 시간표 ·
           문 이름표 2(이름 없이 그림만 — 기숙생 이름은 아직 안 정함) · 폴라로이드 3(색 풍경 낙서)
+          + 복도 공지문 3(세탁실·소등·택배 — 평범한 생활 공지, 사용자 12-01 "내용 없는 색종이") · 현관 신발장 이름표(201~216호)
 """
 import math
 import os
@@ -173,6 +174,31 @@ def polaroid(path, sky, ground):
 	im.save(path)
 
 
+def notice(path, col, title, lines, foot):
+	"""복도 공지문(A4) — 색 종이 + 제목 + 줄글 + 사감실 도장. 평범한 생활 공지(공포 수칙 아님)"""
+	w, h = 600, 850
+	im = paper(w, h, col)
+	d = ImageDraw.Draw(im)
+	d.rectangle([30, 30, w - 30, 150], outline=(60, 60, 60), width=3)
+	d.text((60, 55), title, font=font(50, True), fill=(30, 30, 30))
+	for i, t in enumerate(lines):
+		d.text((55, 200 + i * 66), t, font=font(27), fill=(45, 45, 45))
+	d.text((55, h - 120), foot, font=font(24), fill=(70, 70, 70))
+	d.ellipse([430, h - 170, 550, h - 50], outline=(200, 50, 50), width=6)
+	d.text((452, h - 128), "사감실", font=font(28, True), fill=(200, 50, 50))
+	im.save(path)
+
+
+def shoe_tag(path, room):
+	"""현관 신발장 칸 이름표(14 × 5 cm) — 방 번호 손글씨 느낌"""
+	w, h = 280, 100
+	im = paper(w, h, (252, 250, 244))
+	d = ImageDraw.Draw(im)
+	d.rectangle([4, 4, w - 5, h - 5], outline=(120, 120, 120), width=3)
+	d.text((70, 14), f"{room}호", font=font(56, True), fill=(40, 40, 60))
+	im.save(path)
+
+
 def main():
 	out = sys.argv[1] if len(sys.argv) > 1 else "assets/textures/room_paper"
 	os.makedirs(out, exist_ok=True)
@@ -187,6 +213,14 @@ def main():
 	plate(os.path.join(out, "plate_wash.png"), "세면실", "샤워 · 화장실 · 23시까지")
 	for i, (s, g) in enumerate((((170, 205, 235), (120, 170, 120)), ((240, 190, 170), (90, 120, 160)), ((200, 220, 240), (230, 210, 160)))):
 		polaroid(os.path.join(out, f"polaroid_{i}.png"), s, g)
+	notice(os.path.join(out, "notice_laundry.png"), (250, 248, 242), "세탁실 이용 안내",
+		["· 이용 시간: 07:00 ~ 23:00", "· 세탁이 끝나면 바로 꺼내 주세요.", "· 건조대는 방으로 가져가지 않습니다.", "· 고장 난 세탁기는 사감실에 알려 주세요."], "생활관 운영실")
+	notice(os.path.join(out, "notice_lights.png"), (250, 240, 170), "점호·소등 안내",
+		["· 점호: 매일 22:30 (각 방 앞)", "· 소등: 24:00", "· 소등 뒤에는 복도 불을 켜지 않습니다.", "· 외박은 하루 전까지 신청합니다."], "사감실")
+	notice(os.path.join(out, "notice_parcel.png"), (248, 214, 218), "택배 보관 안내",
+		["· 택배는 1층 사감실 앞 선반에 둡니다.", "· 3일 안에 찾아가 주세요.", "· 냉장 식품은 따로 말해 주세요.", "· 이름·방 번호를 꼭 적어 주세요."], "생활관 운영실")
+	for n in range(201, 217):
+		shoe_tag(os.path.join(out, f"shoetag_{n}.png"), n)
 	print("ok", sorted(os.listdir(out)))
 
 

@@ -25,6 +25,7 @@ TINTS = {
 	"MI_HQ_PanelPaint": ((0.648, 0.610, 0.539), 40.0),     # 분전함 베이지 회색 sRGB(203,198,187)
 	"MI_HQ_MailPaint": ((0.578, 0.624, 0.599), 40.0),      # 우편함 연회녹 sRGB(193,200,196)
 	"MI_HQ_StallHPL": ((0.607, 0.528, 0.450), 30.0),       # 칸막이 따뜻한 베이지 sRGB(197,186,173)
+	"MI_HQ_LockerPaint": ((0.42, 0.44, 0.45), 40.0),       # 신발장 옆판·칸막이(모델의 무늬 없는 남색 판) 회색 칠
 }
 
 
@@ -161,6 +162,8 @@ def finish(g):
 			bump("회벽")
 	# 분전함·우편함: 재질을 바꿔도 "그냥 네모 상자"(사용자 12-01) → 실제 모델(Sketchfab CC-BY, docs/CREDITS.md)
 	models(g, bump)
+	# 2차(사용자 12-01 걸어 보기: "겹치는 거 하나랑 나머지는 폴리곤 덩어리 같은 느낌, 재질도 없고")
+	second(g, bump, mi)
 	# 현관–복도 모서리 덧댐(스캔 창 모듈 기둥의 들쭉날쭉한 옆선 가림)
 	box = g["box"]
 	wood = unreal.load_asset("/Game/JapaneseFurniture_Modern/Materials/Wood/MI_Wood")
@@ -199,4 +202,77 @@ def models(g, bump):
 		for i, x in enumerate((-387.75, -282.25)):
 			place(locker, x, -250.0 + 1.0 * k, 95.0 + 2.0 * k, 0.0, f"Entry_ShoeLocker_{i}", scale=(k, k, k), folder="HQ/Entrance")
 		bump("신발장 모델 2")
+
+
+def second(g, bump, mi):
+	"""걸어 보기 2차: 겹침 1 + 덩어리 5
+	- 세면실 문 안쪽: 스캔 벽 모듈의 회벽 가장자리가 들쭉날쭉 문기둥 옆으로 삐져나옴(현관 모서리와 같은 원인) → 문 양옆 안쪽에 곧은 나무 덧댐
+	- 신발장 옆판·칸막이 = 모델의 무늬 없는 남색 → 결 있는 회색 칠
+	- 복도 공지문 3장 = 내용 없는 색종이 → 평범한 생활 공지(세탁실·점호 소등·택배, tools/look/make_room_paper.py)
+	- 현관 신발장 칸 이름표 = 흰 상자 → 방 번호(201~216호, 한 방 두 칸)
+	- 미닫이문 손잡이 = 회색 막대 상자 → 둥근 오목 손잡이(금속 테 + 어두운 안쪽)
+	- 바닥 멀티탭(파란 줄무늬 + 줄, 무엇인지 알 수 없음) → 뺌"""
+	box = g["box"]
+	wood = unreal.load_asset("/Game/JapaneseFurniture_Modern/Materials/Wood/MI_Wood")
+	CW, CH = g["CW"], g["CH"]
+	if wood:
+		for lb, x0, x1 in (("L", 787.0, 801.0), ("R", 999.0, 1013.0)):
+			box(f"Wash_DoorTrim_{lb}", x0, x1, CW / 2 + 12.0, CW / 2 + 30.0, 0.0, 214.0, wood, folder="HQ/Wash")
+		bump("세면실 문 덧댐")
+	# 세면실 안쪽 북쪽 벽 = 복도 벽 모듈 뒷면 그대로라, 모듈 속 젖빛 창살 유리판(C_Transom_1000) 가장자리가 들쭉날쭉한 틈으로 흰 판처럼 보였음
+	# (덧댐만으로는 안 가려짐 — 게임 창 가까이 찍기·액터 위치로 확인) → 세면실 쪽에 회벽 판(징두리 위 100 cm부터)
+	if mi:
+		box("Wash_NorthIn", 1000.0, 1200.0, CW / 2 + 18.5, CW / 2 + 20.0, 100.0, CH, mi["MI_HQ_PlasterIvory"], folder="HQ/Wash")
+		bump("세면실 북벽 판")
+	import hq_decor
+	master = hq_decor._paper_master()
+	paper_dir = os.path.normpath(os.path.join(unreal.Paths.project_dir(), "..", "assets", "textures", "room_paper"))
+	cache = {}
+
+	def paper(name):
+		if name not in cache:
+			png = os.path.join(paper_dir, f"{name}.png")
+			cache[name] = hq_decor._paper_mi(name, png, master)[0] if os.path.exists(png) else None
+		return cache[name]
+
+	notices = {"C_Notice_0": "notice_laundry", "C_Notice_1": "notice_lights", "C_Notice_2": "notice_parcel"}
+	handle = _mat("M_HQ_HandleMetal", (0.72, 0.70, 0.66), 0.35, metallic=1.0)
+	hole = _mat("M_HQ_HandleHole", (0.08, 0.08, 0.09), 0.6)
+	cyl = unreal.load_asset("/Engine/BasicShapes/Cylinder")
+	for a in eas.get_all_level_actors():
+		lb = a.get_actor_label()
+		if lb.startswith("G_Powerstrip"):
+			a.destroy_actor()
+			bump("멀티탭 뺌")
+			continue
+		if not isinstance(a, unreal.StaticMeshActor):
+			continue
+		if lb in notices and paper(notices[lb]):
+			_set_all(a, paper(notices[lb]))
+			bump("공지문")
+		elif lb.startswith("Shoe_Tag_"):
+			_, _, r_, c_ = lb.split("_")
+			room = 201 + (int(r_) * 8 + int(c_)) // 2
+			m = paper(f"shoetag_{room}")
+			if m:
+				_set_all(a, m)
+				bump("신발장 이름표")
+		elif lb.startswith("Entry_ShoeLocker") and mi:
+			for c in a.get_components_by_class(unreal.StaticMeshComponent):
+				for i in range(c.get_num_materials()):
+					m = c.get_material(i)
+					if m and "Material_021" in m.get_name():
+						c.set_material(i, mi["MI_HQ_LockerPaint"])
+						bump("신발장 옆판")
+		elif lb.startswith("Door_") and "_Handle" in lb and cyl:
+			o, e = a.get_actor_bounds(False)
+			a.destroy_actor()
+			yf = o.y - e.y  # 복도 쪽 면
+			for nm, d, depth, mat, dy in (("Ring", 5.0, 0.5, handle, 0.25), ("Hole", 3.6, 0.6, hole, 0.2)):
+				h = eas.spawn_actor_from_object(cyl, unreal.Vector(o.x, yf - dy, o.z), unreal.Rotator(roll=90.0, pitch=0.0, yaw=0.0))
+				h.set_actor_scale3d(unreal.Vector(d / 100.0, d / 100.0, depth / 100.0))
+				h.static_mesh_component.set_material(0, mat)
+				h.set_actor_label(f"{lb}_{nm}")
+				h.set_folder_path("HQ")
+			bump("손잡이")
 
