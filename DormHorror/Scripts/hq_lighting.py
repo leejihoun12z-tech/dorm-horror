@@ -24,6 +24,8 @@ WASH_NIGHT = 6.0          # 세면실에 하나만 남은 형광등(밤에 가 �
 ENTRY_CD = 120.0
 WINDOW_GLOW = 1.5         # 201호 창 안쪽 창빛(그림자 없음)          # 현관 밖 보안등
 
+FLICKER = ("Night_WashLamp", "Lim_FluoLight_2", "Lim_Wash_Light_1")  # 깜빡이는 등 [작업값]
+
 # ---- 리미널 [작업값] ----
 # 사람·생활 흔적은 리미널에서 사라짐(낮·밤 태그만 붙임 → 리미널에선 숨김): "아는 방인데 텅 빔"이 가장 이상함(사용자 12-01 "리미널 더 이상하게")
 EMPTY = ("Card_", "G_", "Memo_", "Photo_", "BedPhoto_", "Decor_", "C_Boots", "C_Slippers", "C_Trashbag", "C_Notice",
@@ -297,6 +299,13 @@ def build(g):
 	for a in eas.get_all_level_actors():
 		if (_has(a, NIGHT) or _has(a, LIM)) and not _has(a, DAY):
 			_hide_in_editor(a)
+	# 깜빡이는 형광등(C++ UDormFlickerSubsystem이 태그 Flicker를 봄): 밤 = 세면실에 하나 남은 등 · 리미널 = 복도 끝 등·세면실 등 하나
+	n = 0
+	for a in eas.get_all_level_actors():
+		if a.get_actor_label() in FLICKER:
+			_tags(a, add=("Flicker",))
+			n += 1
+	log(f"깜빡이는 등 {n}개 {FLICKER}")
 	try:  # 분위기 소리(hq_sound.py) — 소리가 실패해도 빛은 저장되게
 		import hq_sound
 		hq_sound.build()

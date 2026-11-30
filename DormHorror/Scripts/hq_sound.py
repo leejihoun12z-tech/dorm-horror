@@ -100,6 +100,20 @@ def steps():
 			except Exception as e:  # noqa: BLE001
 				log(f"울림 {name}.{k} 못 바꿈: {e}")
 		eal.save_loaded_asset(rv)
+	# 형광등 깜빡임 소리(Freesound CC0, tools/audio/slice_flicker.py) + 감쇠(9 m에서 사라짐)
+	for kind in ("burst", "click"):
+		for k in range(6):
+			_import(f"flicker_{kind}_{k}", loop=False)
+	sf = _asset("SA_Fluo", unreal.SoundAttenuation, unreal.SoundAttenuationFactory())
+	if sf:
+		st = sf.get_editor_property("attenuation")
+		for k, v in (("falloff_distance", 900.0), ("attenuation_shape_extents", unreal.Vector(100, 0, 0)), ("enable_reverb_send", True)):
+			try:
+				st.set_editor_property(k, v)
+			except Exception as e:  # noqa: BLE001
+				log(f"감쇠 {k} 못 바꿈: {e}")
+		sf.set_editor_property("attenuation", st)
+		eal.save_loaded_asset(sf)
 	n = 0
 	for a in eas.get_all_level_actors():
 		if a.get_actor_label() in WOOD_FLOORS:
