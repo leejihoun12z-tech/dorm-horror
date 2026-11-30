@@ -70,6 +70,15 @@ void ADormPaperCard::OnConstruction(const FTransform& Transform)
 	ApplyLook(0.f);
 }
 
+void ADormPaperCard::SetGlow(float Value)
+{
+	GlowWanted = Value;
+	if (Mid)
+	{
+		Mid->SetScalarParameterValue(TEXT("Glow"), Value);
+	}
+}
+
 void ADormPaperCard::BeginPlay()
 {
 	Super::BeginPlay();
@@ -91,6 +100,10 @@ void ADormPaperCard::BeginPlay()
 			Mid->SetScalarParameterValue(TEXT("SX"), 1.f);
 			Mid->SetScalarParameterValue(TEXT("SY"), 1.f);
 			Mid->SetScalarParameterValue(TEXT("Tilt"), 0.f);
+			if (GlowWanted >= 0.f)
+			{
+				Mid->SetScalarParameterValue(TEXT("Glow"), GlowWanted);
+			}
 		}
 	}
 	bPlaying = true;

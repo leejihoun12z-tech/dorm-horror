@@ -16,6 +16,7 @@ for p in (here, os.path.join(here, "dev")):
 		sys.path.insert(0, p)
 
 import audit_level  # noqa: E402
+import hq_lighting  # noqa: E402
 import hq_soft  # noqa: E402
 import wall_snap  # noqa: E402
 
@@ -51,6 +52,7 @@ def tick(dt):
 			wall_snap.snap_all()
 			wall_snap.snap_up()
 			hq_soft.relayout_string_lights()
+			hq_lighting.follow_footlamps()
 			les.save_current_level()
 			unreal.log("[DormHQ] 2단계 저장(벽 붙이기)")
 		except Exception as e:  # noqa: BLE001  오류가 나도 편집기가 멈춰 있지 않게(검사 오류로 편집기가 안 닫힌 적 있음)

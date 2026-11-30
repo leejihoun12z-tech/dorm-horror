@@ -791,6 +791,12 @@ def main():
 	here = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.path.join(unreal.Paths.project_dir(), "Scripts")
 	if here not in sys.path:
 		sys.path.insert(0, here)
+	if os.environ.get("DORM_HQ_MOODS", "1") == "1":  # 분위기 세 벌(낮·밤·리미널) — 플레이 중 C++가 태그로 고름(hq_lighting.py, look §15-18)
+		import hq_lighting
+		import hq_spaces
+		g = globals()
+		g["_special_mat_for_mood"] = hq_spaces._special_mat
+		hq_lighting.build(g)
 	# 벽 붙이기·검사는 여기서 하지 않음: 막 놓은 스캔 모델은 모양 충돌이 몇 초 뒤에야 만들어져서, 바로 쏜 선이 벽을 통과함
 	# (look §15-16 원인 7) → 2단계 Scripts/finish_hq_slice.py(-ExecCmds, 몇 초 기다린 뒤 붙이기·저장·검사)
 	les.save_current_level()

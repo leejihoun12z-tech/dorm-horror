@@ -1,7 +1,16 @@
-#include "DormPlayerController.h"
+﻿#include "DormPlayerController.h"
+#include "DormGameMode.h"
 #include "EnhancedInputSubsystems.h"
 #include "Engine/LocalPlayer.h"
 #include "InputMappingContext.h"
+
+void ADormPlayerController::DormMood(const FString& Name)
+{
+	if (ADormGameMode* Gm = GetWorld()->GetAuthGameMode<ADormGameMode>())
+	{
+		Gm->SetMoodByName(FName(*Name));
+	}
+}
 
 void ADormPlayerController::BeginPlay()
 {

@@ -1,7 +1,7 @@
 """룩 기준 잡기(look §15-17): 게임 창(-game)에서 정해진 자리들을 조건별로 찍는다 — 사용자가 실제로 보는 화면.
 캡처(SceneCapture)는 Lumen 간접광·안개가 덜 나와 밝기를 재는 데 못 씀(look §15-12).
 실행: UnrealEditor.exe <uproject> /Game/Maps/HQ_Slice -game -windowed -ResX=1600 -ResY=900 -ExecCmds="py <이 파일>"
-환경 변수 DORM_LOOK_VARIANTS = "이름:설정,설정;이름:…"  설정 = bias=<EV> · night · flash · sky=<배> · fluo=<배> · lamp=<배> · sun=<배> · room=<201호 안 빛 배> · toe=<톤 곡선 어두운 끝>
+환경 변수 DORM_LOOK_VARIANTS = "이름:설정,설정;이름:…"  설정 = mood=<day|night|liminal> · bias=<EV> · night · flash · sky=<배> · fluo=<배> · lamp=<배> · sun=<배> · room=<201호 안 빛 배> · toe=<톤 곡선 어두운 끝>
 결과: Saved/Screenshots/WindowsEditor/ScreenShot*.png(찍은 순서) + 로그 [DormLook] <번호> <변형> <자리>
 밝기 재기: python -I tools/look/look_metrics.py <스샷 폴더> <로그>
 """
@@ -53,6 +53,10 @@ def actors(world_obj, cls):
 def apply(c, opts):
 	"""변형 적용: 처음 값을 기억해 두고 배율로 곱함"""
 	o = st["orig"]
+	if "mood" in opts:  # 분위기(빛 세트): day · night · liminal · auto (C++ ADormGameMode, look §15-18)
+		gm = unreal.GameplayStatics.get_game_mode(c)
+		if gm is not None and hasattr(gm, "set_mood_by_name"):
+			gm.set_mood_by_name(opts["mood"])
 	for a in actors(c, unreal.PostProcessVolume):
 		if a.get_name() not in o:
 			o[a.get_name()] = a.settings.auto_exposure_bias

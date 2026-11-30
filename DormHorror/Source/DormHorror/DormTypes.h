@@ -4,6 +4,15 @@
 #include "Engine/DataTable.h"
 #include "DormTypes.generated.h"
 
+/** 화면 분위기(빛 세트): 낮 · 밤 · 리미널(이상 공간, 컨셉 §7-4). 맵의 액터 태그 Mood_Day / Mood_Night / Mood_Liminal 로 고름 */
+UENUM(BlueprintType)
+enum class EDormMood : uint8
+{
+	Day,
+	Night,
+	Liminal,
+};
+
 /** 하루 시간대 한 줄. 원본 data/day_phases.csv → DT_DayPhases. 행 이름 = 시간대 Id */
 USTRUCT(BlueprintType)
 struct FDormPhaseRow : public FTableRowBase

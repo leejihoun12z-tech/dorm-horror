@@ -3,6 +3,11 @@
 #include "DormHUD.h"
 #include "DormPlayerCharacter.h"
 #include "DormPlayerController.h"
+#include "DormPaperCard.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Engine/ExponentialHeightFog.h"
+#include "Engine/PostProcessVolume.h"
+#include "Components/LightComponentBase.h"
 #include "Components/LightComponent.h"
 #include "Engine/GameInstance.h"
 #include "Engine/Light.h"
@@ -37,10 +42,89 @@ void ADormGameMode::EndPlay(const EEndPlayReason::Type Reason)
 	Super::EndPlay(Reason);
 }
 
+void ADormGameMode::SetMood(EDormMood NewMood)
+{
+	Mood = NewMood;
+	bMoodOverride = true;
+	ApplyMood();
+}
+
+void ADormGameMode::SetMoodByName(FName Name)
+{
+	const FString S = Name.ToString().ToLower();
+	if (S == TEXT("auto"))
+	{
+		bMoodOverride = false;
+		ApplyPhaseLighting();
+	}
+	else if (S == TEXT("night"))
+	{
+		SetMood(EDormMood::Night);
+	}
+	else if (S == TEXT("liminal"))
+	{
+		SetMood(EDormMood::Liminal);
+	}
+	else
+	{
+		SetMood(EDormMood::Day);
+	}
+}
+
 void ADormGameMode::ApplyPhaseLighting()
 {
-	const UDormDaySubsystem* Day = GetGameInstance()->GetSubsystem<UDormDaySubsystem>();
-	const bool bNight = Day && Day->IsNight();
+	if (!bMoodOverride)
+	{
+		const UDormDaySubsystem* Day = GetGameInstance()->GetSubsystem<UDormDaySubsystem>();
+		Mood = (Day && Day->IsNight()) ? EDormMood::Night : EDormMood::Day;
+	}
+	ApplyMood();
+}
+
+void ADormGameMode::ApplyMood()
+{
+	static const FName TagDay(TEXT("Mood_Day"));
+	static const FName TagNight(TEXT("Mood_Night"));
+	static const FName TagLiminal(TEXT("Mood_Liminal"));
+	const FName Cur = Mood == EDormMood::Night ? TagNight : (Mood == EDormMood::Liminal ? TagLiminal : TagDay);
+	const bool bNight = Mood == EDormMood::Night;
+	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+	{
+		AActor* A = *It;
+		if (!(A->ActorHasTag(TagDay) || A->ActorHasTag(TagNight) || A->ActorHasTag(TagLiminal)))
+		{
+			continue;
+		}
+		const bool bOn = A->ActorHasTag(Cur);
+		if (APostProcessVolume* Ppv = Cast<APostProcessVolume>(A))
+		{
+			Ppv->bEnabled = bOn;
+			continue;
+		}
+		if (AExponentialHeightFog* Fog = Cast<AExponentialHeightFog>(A))
+		{
+			Fog->GetComponent()->SetVisibility(bOn);
+			continue;
+		}
+		TInlineComponentArray<ULightComponentBase*> Lights(A);
+		if (Lights.Num() > 0)
+		{
+			for (ULightComponentBase* L : Lights)
+			{
+				L->SetVisibility(bOn);
+			}
+		}
+		else
+		{
+			A->SetActorHiddenInGame(!bOn);
+		}
+	}
+	const float Glow = Mood == EDormMood::Night ? CardGlowNight : (Mood == EDormMood::Liminal ? CardGlowLiminal : CardGlowDay);
+	for (TActorIterator<ADormPaperCard> It(GetWorld()); It; ++It)
+	{
+		It->SetGlow(Glow);
+	}
+	// 예전 태그(회색 상자 맵): 낮·리미널엔 천장 불 켬, 밤엔 끔
 	for (TActorIterator<ALight> It(GetWorld()); It; ++It)
 	{
 		if (It->ActorHasTag(TEXT("Dorm_Ceiling")))
@@ -57,7 +141,7 @@ void ADormGameMode::ApplyPhaseLighting()
 	{
 		if (It->ActorHasTag(TEXT("Dorm_DayOnly")))
 		{
-			It->SetActorHiddenInGame(bNight);
+			It->SetActorHiddenInGame(Mood != EDormMood::Day);
 		}
 	}
 }

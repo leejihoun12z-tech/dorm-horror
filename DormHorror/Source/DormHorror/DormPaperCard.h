@@ -99,6 +99,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Card")
 	void Bump();
 
+	/** 자체 밝기(재질 Glow) 바꾸기 — 분위기(낮·밤·리미널)마다 게임 모드가 부름 */
+	UFUNCTION(BlueprintCallable, Category = "Card")
+	void SetGlow(float Value);
+
 	/** 그림 바꾸기: 카드를 가로로 접었다가 새 그림으로 펴기(약 0.2초) */
 	UFUNCTION(BlueprintCallable, Category = "Card")
 	void SwapPicture(UTexture2D* NewPicture);
@@ -117,6 +121,9 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UTexture2D> PendingPicture;
+
+	/** 0 이상이면 플레이 시작 때 재질 Glow를 이 값으로(게임 모드가 카드보다 먼저 분위기를 정할 수 있어서) */
+	float GlowWanted = -1.f;
 
 	FVector Home = FVector::ZeroVector;
 	int32 Target = 0;
