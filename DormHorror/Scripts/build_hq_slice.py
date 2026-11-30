@@ -131,6 +131,37 @@ def put(meshes, x, y, z=0.0, yaw=0.0, label="", s=1.0, skip=(), folder="HQ/Girl"
 	return acts
 
 
+def _group_bounds(grp):
+	lo = [1e9, 1e9, 1e9]
+	hi = [-1e9, -1e9, -1e9]
+	for a in grp:
+		o, e = a.get_actor_bounds(False)
+		for k, (c, h) in enumerate(((o.x, e.x), (o.y, e.y), (o.z, e.z))):
+			lo[k] = min(lo[k], c - h)
+			hi[k] = max(hi[k], c + h)
+	return lo, hi
+
+
+def arrange_on_desk(layout, desk_label):
+	"""책상 윗면 범위 안의 비율 자리(fx, fy)로 소품 묶음 가운데를 옮김(높이는 그대로)"""
+	acts = eas.get_all_level_actors()
+	desk = [a for a in acts if a.get_actor_label() == desk_label]
+	if not desk:
+		return
+	dlo, dhi = _group_bounds(desk)
+	for lb, (fx, fy) in layout.items():
+		grp = [a for a in acts if a.get_actor_label() == lb]
+		if not grp:
+			continue
+		glo, ghi = _group_bounds(grp)
+		tx = dlo[0] + (dhi[0] - dlo[0]) * fx
+		ty = dlo[1] + (dhi[1] - dlo[1]) * fy
+		d = unreal.Vector(tx - (glo[0] + ghi[0]) / 2, ty - (glo[1] + ghi[1]) / 2, 0)
+		for a in grp:
+			a.set_actor_location(a.get_actor_location() + d, False, False)
+	log(f"책상 위 정리 {desk_label}: x {dlo[0]:.0f}..{dhi[0]:.0f} y {dlo[1]:.0f}..{dhi[1]:.0f}")
+
+
 def keep_on_desk(labels, desk_label, margin=4.0):
 	"""책상 위 소품이 책상 밖 허공에 뜨지 않게, 묶음 바닥 범위를 책상 윗면 범위 안으로 밀어 넣음(사용자 11-30 컵·스탠드가 떠 있음)"""
 	acts = eas.get_all_level_actors()
@@ -208,6 +239,9 @@ def girl_props(desk_top, side_top):
 	put(ext("potted_plant_02"), 706, 693, 0, 0, "G_Plant")
 	put(ext("book_encyclopedia_set_01"), 772, 660, 107, -90, "G_Books", s=0.9)
 	# 복도: 공중전화(벽, 앞면 확인 필요)·장화·쓰레기봉투
+	# 책상 위 자리 나누기(fx 0 = 방 쪽 → 1 = 벽 쪽, fy 0 = 남 → 1 = 북). 허공 소품을 밀어 넣기만 했더니 서로 겹침(사용자 11-30)
+	arrange_on_desk({"Desk_E_Lamp": (0.80, 0.88), "G_Notebook": (0.30, 0.86), "G_Pens": (0.82, 0.66), "G_Cup": (0.82, 0.48),
+		"G_Laptop": (0.40, 0.46), "G_Calendar": (0.74, 0.16)}, "Desk_E")
 	keep_on_desk(("G_Laptop", "G_Calendar", "G_Pens", "G_Notebook", "G_Cup", "Desk_E_Papers", "Desk_E_Lamp"), "Desk_E")
 	put(ext("korean_public_payphone_01"), 55, CW / 2 - 16, 105, 180, "C_Payphone", folder="HQ")  # 처음 x 120은 옷걸이 막대가 관통
 	put(ext("rubber_boots"), 345, CW / 2 - 18, 0, 90, "C_Boots", skip=("dirt",), folder="HQ")
@@ -479,12 +513,13 @@ def furnish():
 			place(upper, 461 - 107, 330 + 6, 100, 90, "Bunk_W_Upper")
 			# 생활 소품: 책상 위(서류 더미·스탠드), 협탁 위 티슈, 벽 게시판·선반·거울, 바닥 바구니·베개
 			top = top_z(desk_e)
-			rest_on(place(ext("office_file_paper_stacked_01"), 755, 340, top, 80, "Desk_E_Papers"), top)
+			# 서류 더미(Desk_E_Papers)는 뺌: 책상(59×92)이 작아 노트북·달력과 겹침(사용자 11-30)
 			rest_on(place(ext("office_lamp_metal_old"), 770, 430, top, 200, "Desk_E_Lamp"), top)
 			place(ext("office_pinboard_felt_stained"), 797, 380, 130, 90, "Wall_Pinboard")
 			side_a = [a for a in eas.get_all_level_actors() if a.get_actor_label() == "Bunk_Side"]
-			shelf_w = place(f("Shelves/SM_Wallshelf_90"), 406, 520, 150, 90, "Wall_Shelf_W")
-			rest_on(place(f("SmallStorage/SM_Basket_02"), 412, 520, 162, 90, "Wall_Shelf_Basket"), top_z(shelf_w))
+			# 벽 선반·상자: 처음 y 520은 벽 기둥을 관통(사용자 11-30) → 기둥 사이
+			shelf_w = place(f("Shelves/SM_Wallshelf_90"), 406, 574, 150, 90, "Wall_Shelf_W")
+			rest_on(place(f("SmallStorage/SM_Basket_02"), 412, 574, 162, 90, "Wall_Shelf_Basket"), top_z(shelf_w))
 			place(f("Props/SM_Mirror_Wall"), 720, 152, 150, 180, "Wall_Mirror")  # 방 앞벽 안쪽 면(R_Front_in y≈138+8) 바로 앞
 			place(f("Props/SM_UmbrellaStand"), 625, 170, 0, 0, "Umbrella")
 			girl_props(top_z(desk_e), top_z(side_a) if side_a else 71)

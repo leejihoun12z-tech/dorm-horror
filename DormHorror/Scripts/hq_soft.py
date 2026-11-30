@@ -228,8 +228,17 @@ def extra(g, paper):
 	# 1) 옷: Clothes 세트(@naira001)는 옷걸이 여러 벌이 한 줄 — 가운데 묶음은 옷걸이 스탠드에, 오른쪽 묶음은 문 옆 벽 고리에
 	clothes = ext("sf_clothes_hanging")
 	pick = lambda names: [m for m in clothes if m.get_name() in names]  # noqa: E731
-	stand = put(pick(("Object_3", "Object_4", "Object_5", "Object_10")), 768, 178, 92, 90, "G_Clothes_Stand", s=0.01, folder="HQ/Soft")
-	hook = put(pick(("Object_11", "Object_12", "Object_13")), 655, 146, 88, 0, "G_Clothes_Hook", s=0.01, folder="HQ/Soft")
+	stand = []  # 스탠드 코트는 뺌: 사람이 입은 모양(팔 벌림) 그대로라 투명인간처럼 보임(사용자 11-30)
+	hook = put(pick(("Object_11", "Object_12", "Object_13")), 655, 150, 88, 0, "G_Clothes_Hook", s=0.01, folder="HQ/Soft")
+	# 옷걸이 고리가 없어 티셔츠가 벽 앞 허공에 떠 보였음(사용자 11-30) → 벽 고리 + 어깨 위 옷걸이 막대
+	if hook:
+		lo, hi = bounds(hook)
+		cx, cy, top = (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, hi[2]
+		wood = g["make_color_mat"]("M_HQ_HangerWood", (0.55, 0.40, 0.26), 0.5)
+		metal = g["make_color_mat"]("M_HQ_HookMetal", (0.25, 0.25, 0.27), 0.35)
+		slab("G_Clothes_HookPeg", (cx, (146 + cy) / 2, top + 6), (2.0, max(2.0, cy - 146 + 2), 2.0), 0, metal)
+		slab("G_Clothes_HookBar", (cx, cy, top + 0.5), (36.0, 1.6, 1.6), 0, wood)
+		slab("G_Clothes_HookNeck", (cx, cy, top + 3.5), (1.0, 1.0, 6.0), 0, metal)
 	# 받은 옷이 검은색이라 무거움 → 무늬는 남기고 베이지 코트·분홍 티로
 	if clothes:
 		for acts, col, nm in ((stand, (0.70, 0.60, 0.46), "beige"), (hook, ROSE, "rose")):

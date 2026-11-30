@@ -218,6 +218,21 @@ void ADormPaperCard::Tick(float DeltaSeconds)
 	Pos.Z = Z;
 	SetActorLocation(Pos);
 
+	// 카드 판 자체를 카메라 쪽으로 돌림(세로축만). 재질(WPO)만으로 돌리면 화면 보정(TSR)이 움직임 속도를 몰라
+	// 걷거나 둘러볼 때 카드가 뿌옇게 번지고 반투명 잔상이 남았음(사용자 11-30). 판을 돌려 두면 재질 보정량이 0에 가까워짐.
+	if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0))
+	{
+		FVector To = Cam->GetCameraLocation() - CardMesh->GetComponentLocation();
+		To.Z = 0.f;
+		if (To.SizeSquared() > 1.f)
+		{
+			To.Normalize();
+			// 재질과 같은 가로축: r = (To.y, -To.x) (M_PaperCard Flip = -1) → 판의 로컬 X가 r을 보게
+			const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(-To.X, To.Y));
+			CardMesh->SetWorldRotation(FRotator(0.f, Yaw, 90.f));
+		}
+	}
+
 	// 그림 바꾸기: 접기 → 그림 교체 → 펴기
 	if (SwapT >= 0.f)
 	{
