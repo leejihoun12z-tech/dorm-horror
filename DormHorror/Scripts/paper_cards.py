@@ -86,9 +86,9 @@ def make_material(sample_tex):
 	m.set_editor_property("two_sided", True)
 	m.set_editor_property("tangent_space_normal", False)
 	m.set_editor_property("opacity_mask_clip_value", 0.5)
-	# 반응형 AA: TSR이 이전 프레임을 덜 섞음 — 카드가 걷거나 둘러볼 때 그림이 뭉개지던 것(사용자 11-30)
+	# 반응형 AA는 끔: 켜 보니(11-30) 게임 창 선명도가 오히려 조금 낮음(팔척 971 vs 끔 1049, 12-01 비교)
 	try:
-		m.set_editor_property("enable_responsive_aa", True)
+		m.set_editor_property("enable_responsive_aa", False)
 	except Exception as e:  # noqa: BLE001
 		log(f"반응형 AA 못 켬: {e}")
 

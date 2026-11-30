@@ -131,7 +131,7 @@ def run():
 					if r2 and not r2["init"]:
 						contact.append(((r2["p"].x if dx else r2["p"].y) - back) * sgn)
 			if len(ds) >= 5 and (best_side is None or min(ds) < best_side[0]):
-				best_side = (min(ds), max(ds), r["actor"] if r else "")
+				best_side = (min(ds), max(ds), r["actor"] if r else "", (dx, dy))
 		up = trace(world, unreal.Vector(cx, cy, hi[2] - 1), unreal.Vector(cx, cy, hi[2] + 300), g)
 		ugap = (up["p"].z - hi[2]) if up and not up["init"] else 999
 		smin = best_side[0] if best_side else 999
@@ -144,8 +144,18 @@ def run():
 			issues.append(f"BRIDGE 벽 일부(기둥·징두리)에만 닿고 최대 {best_side[1]:.0f} cm 뜸")
 		if gap < -2.0 and lo[2] < -2.0:
 			issues.append(f"SUNK {-gap:.0f} cm")
-		if smin < -3.0:
-			issues.append(f"WALL 벽 안으로 {-smin:.0f} cm")
+		thin_item = min(size) < 2.0
+		if smin < (-0.3 if thin_item else -3.0):  # 종이·얇은 판은 조금만 들어가도 잘려 보임(사용자 12-01 회색 조각)
+			issues.append(f"WALL 벽 안으로 {-smin:.1f} cm")
+		# 기둥에 걸침: 벽에 붙은 물건(옆 2.5 cm 안)의 폭 안에 기둥(회벽보다 튀어나온 곳)이 있는지 — 방 안쪽 40 cm에서 벽을 따라 쏴서
+		if best_side and best_side[0] <= 2.5 and gap > 2.5 and not k.startswith(("Wire_", "BedPhoto_", "Bulb_", "Curtain")):
+			import wall_snap
+			ddx, ddy = best_side[3]
+			ka = 1 if ddx else 0
+			front = (lo[0] - 40 if ddx > 0 else hi[0] + 40) if ddx else (lo[1] - 40 if ddy > 0 else hi[1] + 40)
+			spans, _ = wall_snap.plaster_spans(world, (ddx, ddy), front, lo[ka] - 30, hi[ka] + 30, ((lo[2] + hi[2]) / 2,), wall_snap._scan_ignore(), near=(lo[ka] - 30, hi[ka] + 30))
+			if spans and not any(s0 - 1 <= lo[ka] and hi[ka] <= s1 + 1 for s0, s1 in spans):
+				issues.append("POST 기둥(또는 튀어나온 벽)에 걸쳐 붙음")
 		for k2 in sorted(inside):
 			if k2 <= k or fam(k2) == fam(k):
 				continue
@@ -184,6 +194,11 @@ def run():
 if __name__ == "__main__":
 	# -ExecCmds="py <이 파일>"로 직접: 맵을 열고 4초 기다린 뒤(스캔 모델 충돌이 그때 생김) 검사하고 닫음
 	import builtins
+	import sys
+	_here = os.path.dirname(os.path.abspath(__file__))
+	for _p in (_here, os.path.dirname(_here)):  # wall_snap(상위 Scripts)을 찾게 — 처음엔 없어서 오류로 편집기가 멈춤
+		if _p not in sys.path:
+			sys.path.insert(0, _p)
 	les.load_level(LEVEL)
 	_st = {"t": 0.0, "done": False}
 
@@ -191,6 +206,9 @@ if __name__ == "__main__":
 		_st["t"] += dt
 		if not _st["done"] and _st["t"] > 4.0:
 			_st["done"] = True
-			run()
+			try:
+				run()
+			except Exception as e:  # noqa: BLE001  오류가 나도 편집기를 닫음
+				unreal.log_error(f"[DormAudit] 검사 실패: {e}")
 			unreal.SystemLibrary.quit_editor()
 	builtins._dorm_audit_handle = unreal.register_slate_post_tick_callback(_tick)

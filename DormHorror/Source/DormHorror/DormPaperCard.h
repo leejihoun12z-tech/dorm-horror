@@ -65,9 +65,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card|Walk")
 	float TiltDeg = 4.f;
 
-	/** 숨쉬기: 세로로 늘었다 줄었다(비율) · 주기(초) */
+	/** 숨쉬기: 세로로 늘었다 줄었다(비율) · 주기(초).
+	 *  기본 0(끔): 판이 매 프레임 조금씩 움직이면 TSR이 지난 프레임을 버려 카드가 늘 뿌옇게 됨 — 게임 창 선명도 501 → 끄면 1374(사용자 12-01) */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card|Idle")
-	float BreathAmount = 0.008f;
+	float BreathAmount = 0.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card|Idle")
 	float BreathPeriod = 3.2f;
@@ -103,6 +104,10 @@ public:
 	void SwapPicture(UTexture2D* NewPicture);
 
 protected:
+	/** 발 위치에서 카메라 쪽 방향(yaw)과 기울기(발 기준)를 받는 축 */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Card")
+	TObjectPtr<USceneComponent> Pivot;
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Card")
 	TObjectPtr<UStaticMeshComponent> CardMesh;
 
@@ -124,6 +129,8 @@ private:
 	float SwapT = -1.f;
 	float FoldT = -1.f;
 	bool bHiddenCard = false;
+	bool bPlaying = false;
+	float FaceYaw = 0.f;
 	bool bGreeted = false;
 
 	void ApplyLook(float DeltaSeconds);

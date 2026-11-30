@@ -34,8 +34,11 @@ ADormPaperCard::ADormPaperCard()
 	USceneComponent* Feet = CreateDefaultSubobject<USceneComponent>(TEXT("Feet"));
 	SetRootComponent(Feet);
 
+	Pivot = CreateDefaultSubobject<USceneComponent>(TEXT("Pivot"));
+	Pivot->SetupAttachment(Feet);
+
 	CardMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Card"));
-	CardMesh->SetupAttachment(Feet);
+	CardMesh->SetupAttachment(Pivot);
 	CardMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	CardMesh->SetCastShadow(true);
 	CardMesh->BoundsScale = 3.f; // 재질이 카메라 쪽으로 돌려도 잘리지 않게
@@ -81,11 +84,16 @@ void ADormPaperCard::BeginPlay()
 		}
 		if (Mid)
 		{
-			// 플레이 중엔 판을 C++가 카메라 쪽으로 돌림 → 재질의 카메라 따라 돌리기(WPO)는 끔.
-			// 카메라 위치로 바뀌는 WPO는 이전 프레임 위치(속도)를 틀리게 내서 TSR이 카드만 모션블러처럼 끌었음(사용자 11-30)
+			// 플레이 중엔 재질 WPO를 전혀 쓰지 않음: 카메라 쪽 돌리기·콩콩·기울기·늘이기 모두 C++가 부품 변환으로.
+			// 재질 파라미터로 매 틱 움직이면 엔진이 "이전 프레임 값"을 몰라 속도를 틀리게 내고 TSR이 카드를 모션블러처럼 끌었음
+			// (사용자 11-30 · 12-01: 서 있는 카드는 고쳤지만 걷는 카드는 여전히 끌림 — 콩콩·기울기가 재질 파라미터였음)
 			Mid->SetScalarParameterValue(TEXT("BB"), 0.f);
+			Mid->SetScalarParameterValue(TEXT("SX"), 1.f);
+			Mid->SetScalarParameterValue(TEXT("SY"), 1.f);
+			Mid->SetScalarParameterValue(TEXT("Tilt"), 0.f);
 		}
 	}
+	bPlaying = true;
 	Home = GetActorLocation();
 	Target = PatrolPoints.Num() > 0 ? 1 : 0;
 	PauseLeft = PauseSeconds;
@@ -224,18 +232,16 @@ void ADormPaperCard::Tick(float DeltaSeconds)
 	Pos.Z = Z;
 	SetActorLocation(Pos);
 
-	// 카드 판 자체를 카메라 쪽으로 돌림(세로축만). 재질(WPO)만으로 돌리면 화면 보정(TSR)이 움직임 속도를 몰라
-	// 걷거나 둘러볼 때 카드가 뿌옇게 번지고 반투명 잔상이 남았음(사용자 11-30). 판을 돌려 두면 재질 보정량이 0에 가까워짐.
+	// 카메라 쪽 방향(세로축만) — Pivot에 적용(ApplyLook). 재질 WPO로 돌리면 TSR이 끌림(위 BeginPlay 설명)
 	if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0))
 	{
-		FVector To = Cam->GetCameraLocation() - CardMesh->GetComponentLocation();
+		FVector To = Cam->GetCameraLocation() - GetActorLocation();
 		To.Z = 0.f;
 		if (To.SizeSquared() > 1.f)
 		{
 			To.Normalize();
 			// 재질과 같은 가로축: r = (To.y, -To.x) (M_PaperCard Flip = -1) → 판의 로컬 X가 r을 보게
-			const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(-To.X, To.Y));
-			CardMesh->SetWorldRotation(FRotator(0.f, Yaw, 90.f));
+			FaceYaw = FMath::RadiansToDegrees(FMath::Atan2(-To.X, To.Y));
 		}
 	}
 
@@ -302,6 +308,17 @@ void ADormPaperCard::ApplyLook(float DeltaSeconds)
 	{
 		SX = SwapT < SwapHalf ? 1.f - SwapT / SwapHalf : EaseOutBack((SwapT - SwapHalf) / SwapHalf);
 		SX = FMath::Max(SX, 0.02f);
+	}
+	const float W = HeightCm * Aspect;
+	if (bPlaying)
+	{
+		// 발을 축으로: Pivot = 카메라 쪽 yaw + 판 면 안에서 기울기(pitch) · 판 = 늘이기(scale)와 발 높이 유지(위치)
+		Pivot->SetWorldRotation(FRotator(FMath::RadiansToDegrees(Tilt), FaceYaw, 0.f));
+		const float SYc = FMath::Max(SY, 0.001f);
+		CardMesh->SetRelativeLocation(FVector(0.f, 0.f, HeightCm * 0.5f * SYc));
+		CardMesh->SetRelativeScale3D(FVector(W / 100.f * SX, HeightCm / 100.f * SYc, 1.f));
+		Mid->SetScalarParameterValue(TEXT("HalfH"), HeightCm * 0.5f * SYc);
+		return;
 	}
 	Mid->SetScalarParameterValue(TEXT("SX"), SX);
 	Mid->SetScalarParameterValue(TEXT("SY"), FMath::Max(SY, 0.001f));

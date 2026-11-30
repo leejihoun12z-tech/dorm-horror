@@ -28,6 +28,8 @@ SPECS = [
 	("세면실 비누", ("Wash_Soap",), "+x", False, False),
 	("현관 벽시계", ("Entry_Clock",), "-x", False, False),
 ]
+# 벽 면(스캔할 때 맞아도 되는 것)
+WALL_SURF = ("R_", "W_", "End_", "Wash_Tile", "Wash_Paint", "Wash_EastOut", "Wash_BackOut", "Entry_Wall", "Entry_Wain", "Entry_WestWall", "Entry_Corner")
 # 벽에 거는 물건(서로 겹치지 않게 자리 계산에 넣음)
 WALL_ITEMS = ("Wall_", "Memo_", "Photo_", "G_Clothes_Hook", "Decor_", "C_Clock", "C_Notice", "C_Payphone", "C_Rack", "C_ElecPanel", "Wash_Dryer", "Wash_Mirror", "Entry_Clock")
 # 벽·바닥·구조물(옆 물건 자리 계산에서 뺌)
@@ -143,12 +145,18 @@ def plaster_spans(world, d, front, a0, a1, zs, ignore, tol=1.5, near=None):
 	return [tuple(sp) for sp in spans], sorted(deeps)[len(deeps) // 2] * sgn
 
 
+def _scan_ignore():
+	"""벽 스캔은 벽·구조물만 맞게(앞에 놓인 가구·소품에 막히지 않게)"""
+	return [a for a in eas.get_all_level_actors() if not a.get_actor_label().startswith(WALL_SURF)]
+
+
 def _avoid_posts(world, grp, d, ignore, margin=2.0, ignore_occ=()):
 	"""grp를 벽을 따라 옮겨 기둥에 안 걸치게. 옮긴 거리(cm) 또는 None(맞는 칸 없음)"""
 	lo, hi = _bounds(grp)
 	dx, dy = d
 	k = 1 if dx else 0  # 벽을 따라가는 축
-	front = (lo[0] - 5 if dx > 0 else hi[0] + 5) if dx else (lo[1] - 5 if dy > 0 else hi[1] + 5)
+	front = (lo[0] - 40 if dx > 0 else hi[0] + 40) if dx else (lo[1] - 40 if dy > 0 else hi[1] + 40)  # 기둥보다 앞에서(처음 5 cm는 기둥 안에서 쏴 기둥을 못 봄)
+	ignore = _scan_ignore()
 	c = (lo[k] + hi[k]) / 2
 	w = hi[k] - lo[k]
 	zs = [lo[2] + 2, (lo[2] + hi[2]) / 2, hi[2] - 2]
@@ -213,7 +221,8 @@ def _avoid_rails(world, grp, d, ignore, tol=1.5):
 	dx, dy = d
 	sgn = dx or dy
 	k = 1 if dx else 0
-	front = (lo[0] - 5 if dx > 0 else hi[0] + 5) if dx else (lo[1] - 5 if dy > 0 else hi[1] + 5)
+	front = (lo[0] - 40 if dx > 0 else hi[0] + 40) if dx else (lo[1] - 40 if dy > 0 else hi[1] + 40)  # 기둥보다 앞에서(처음 5 cm는 기둥 안에서 쏴 기둥을 못 봄)
+	ignore = _scan_ignore()
 	worst = None
 	for fl in (0.25, 0.5, 0.75):
 		a = lo[k] + (hi[k] - lo[k]) * fl
@@ -275,7 +284,9 @@ def snap_all():
 			log(f"{name}: 벽 못 찾음")
 			continue
 		(dx, dy), dist = min(cand, key=lambda c: c[1])
-		mv = dist - 0.3
+		lo_g, hi_g = _bounds(grp)
+		thin = min(hi_g[i] - lo_g[i] for i in range(3)) < 2.0
+		mv = dist - (1.0 if thin else 0.3)  # 얇은 판(공지문 등)은 1 cm 띄움(스캔 벽 요철)
 		if abs(mv) < 0.3:
 			continue
 		for a in grp:
@@ -308,7 +319,7 @@ def snap_all():
 		dist = _wall_dist(world, grp, ignore, (dx, dy))
 		if dist is None:
 			continue
-		mv = dist - 0.25
+		mv = dist - 1.0  # 스캔 회벽 요철 ±1 cm(0.25 cm면 종이가 군데군데 벽 속으로 잘려 들어감)
 		if abs(mv) >= 0.3:
 			for a in grp:
 				a.set_actor_location(a.get_actor_location() + unreal.Vector(dx * mv, dy * mv, 0), False, False)

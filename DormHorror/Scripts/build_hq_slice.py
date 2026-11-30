@@ -209,7 +209,7 @@ def girl_props(desk_top, side_top):
 	방: x 400..800, y 120..720 · 2층 침대 서쪽(x 405..517, y 226..434, 아래층 매트리스 윗면 ≈ 48, 위층 ≈ 148)"""
 	# 침대: 곰 인형·오리 인형·접은 수건·모자, 침대 옆 털 슬리퍼·옷 더미
 	# 곰 인형(sf_teddy_bears)은 관절 모델(스켈레탈)이라 몸통이 안 놓이고 리본만 남음 → 보류, 대신 쿠션
-	put(ext("throw_pillows_01"), 472, 300, 48, 95, "G_Pillow", skip=("pillow02",), h=28)  # 원래 45 cm — 너무 큼(사용자 11-30)
+	# 지그재그 쿠션(G_Pillow)은 뺌: 줄인 모양이 덩어리처럼 어색함(사용자 12-01) · 침대에 원래 베개가 있음
 	put(ext("sf_duck_plush"), 470, 300, 148, 80, "G_Duck", s=0.2)
 	put(ext("folded_towel"), 465, 405, 48, 90, "G_Towel_Bed")
 	put(ext("urban_camping_gear_hat_fabric_worn_01"), 465, 400, 148, 30, "G_Hat")
@@ -217,9 +217,13 @@ def girl_props(desk_top, side_top):
 	put(ext("sf_pile_of_clothes"), 575, 470, 0, 20, "G_Clothes", s=0.08)
 	# 창가 책상(니미코, 윗면 70): 탁상 거울·화장품·빗·드라이어
 	put(ext("sf_table_mirror"), 585, 665, 70, 180, "G_Mirror", s=1.6)
-	put(ext("sf_makeup"), 560, 628, 70, 200, "G_Makeup", s=0.015)
+	put(ext("sf_makeup"), 560, 628, 70, 200, "G_Makeup", s=0.015, skip=("lambert1", "wood"))  # 두 조각은 본체에서 떨어져 허공에 뜬 막대로 보임(사용자 12-01)
 	put(ext("sf_comb_brush"), 617, 618, 70, 35, "G_Comb", s=0.001)
-	put(ext("sf_hair_dryer"), 552, 662, 70, 150, "G_Dryer", s=0.11)
+	dry = put(ext("sf_hair_dryer"), 552, 662, 70, 150, "G_Dryer", s=0.11)
+	for a in dry:  # 손잡이로 세워 두면 책상 모서리에 위태롭게 서 있음(사용자 12-01) → 옆으로 눕힘
+		a.set_actor_rotation(unreal.Rotator(roll=90.0, pitch=0.0, yaw=150.0), False)
+	if dry:
+		rest_on(dry, 70)
 	# 동쪽 책상: 노트북·탁상 달력·연필꽂이·노트·커피 컵, 바닥에 멀티탭·배낭·가방
 	put(ext("sf_laptop"), 742, 368, desk_top, 90, "G_Laptop", s=0.011)  # 화면이 벽 쪽 · 자판이 의자 쪽(처음 -90은 반대, 사용자 11-30)
 	put(ext("sf_desk_calendar"), 775, 336, desk_top, 70, "G_Calendar", s=2.5)  # 앞면이 의자 쪽
@@ -237,7 +241,8 @@ def girl_props(desk_top, side_top):
 			a.set_actor_label("G_Pens")
 			a.set_folder_path("HQ/Girl")
 			o, e = a.get_actor_bounds(False)
-			a.set_actor_location(a.get_actor_location() + unreal.Vector(0, 0, lo_c[2] + 1.0 - (o.z - e.z)), False, False)
+			# 피벗이 펜 가운데가 아니라 돌리면 꽂이 밖으로 휘어 나감(사용자 12-01) → 상자 가운데를 꽂이 가운데로
+			a.set_actor_location(a.get_actor_location() + unreal.Vector(cx + off[0] - o.x, cy + off[1] - o.y, lo_c[2] + 1.0 - (o.z - e.z)), False, False)
 	er = [m for k, m in st_parts.items() if k.endswith("eraser")]
 	if er:
 		put(er, 752, 395, desk_top, 20, "G_Eraser")
