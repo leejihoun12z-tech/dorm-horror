@@ -18,6 +18,7 @@
 | 학생·방 배정 | `docs/plan/cast-rooms.md` |
 | 컨셉·공포 연출 | `docs/plan/dorm-horror-concept.md` |
 | 아트·캐릭터 | `docs/plan/art-bible.md` |
+| UI(대화창·HUD·책상 화면·메뉴) | `docs/plan/ui-plan.md` |
 
 3. 문서와 요청이 부딪치면 작업 전에 사용자에게 확인한다. "문서 읽었어요" 같은 보고는 하지 않는다.
 

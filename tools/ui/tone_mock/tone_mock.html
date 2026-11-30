@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>UI 톤 시안</title>
+<!-- 글꼴은 모두 SIL OFL(상업 사용·게임에 넣기 가능) -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Nanum+Gothic+Coding:wght@400;700&family=Nanum+Pen+Script&display=block">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  /* 사용: tone_mock.html?tone=a|b|c&t=day|night  — 1600x900 한 화면 */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1600px; height: 900px; overflow: hidden; background: #000; }
+  #stage { position: relative; width: 1600px; height: 900px; overflow: hidden; }
+  .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .day .bg { filter: blur(5px) brightness(.92); transform: scale(1.04); }
+  .scene { position: absolute; inset: 0; display: none; }
+  .day .scene-dialog { display: block; }
+  .night .scene-explore { display: block; }
+  .deco { display: none; }
+  .tone-a .deco-a, .tone-b .deco-b, .tone-c .deco-c { display: block; }
+  body:not(.tone-a) .deco-a, body:not(.tone-b) .deco-b, body:not(.tone-c) .deco-c { display: none !important; }
+
+  /* 공통 배치 */
+  .bust { position: absolute; left: 300px; top: 70px; height: 1040px; filter: drop-shadow(0 10px 24px rgba(0,0,0,.25)); }
+  .dlg { position: absolute; left: 150px; right: 150px; bottom: 34px; height: 210px; padding: 52px 64px 0 64px; }
+  .dlg .name { position: absolute; }
+  .dlg .next { position: absolute; right: 40px; bottom: 22px; }
+  .choices { position: absolute; right: 120px; top: 250px; width: 470px; display: flex; flex-direction: column; gap: 16px; }
+  .status { position: absolute; left: 40px; top: 34px; }
+  .dot { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); }
+  .prompt { position: absolute; left: 50%; top: 560px; transform: translateX(-50%); white-space: nowrap; display: flex; align-items: center; gap: 12px; }
+  .msg { position: absolute; left: 0; right: 0; bottom: 110px; text-align: center; }
+  .check { position: absolute; right: 54px; top: 120px; width: 360px; }
+  .check ul { list-style: none; }
+  .check li { display: flex; gap: 12px; align-items: baseline; }
+  .battery { position: absolute; right: 54px; bottom: 44px; }
+
+  /* 종이 결 */
+  .grain::after { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; opacity: .35;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .55  0 0 0 0 .5  0 0 0 0 .45  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+
+  /* ============ A. 기숙사 게시판 (메모지·마스킹테이프·스티커) ============ */
+  .tone-a .dlg { background: #fffaf0; border-radius: 4px; box-shadow: 0 8px 22px rgba(60,40,20,.28);
+    background-image: radial-gradient(rgba(150,130,110,.28) 1.3px, transparent 1.5px); background-size: 22px 22px; }
+  .tone-a .dlg .name { left: 46px; top: -30px; background: #dccbf3; padding: 6px 26px 8px; transform: rotate(-3deg);
+    font: 700 31px 'Gaegu'; color: #4a3a62; box-shadow: 0 4px 8px rgba(0,0,0,.18); }
+  .tone-a .dlg .line { font: 27px/1.62 'Gowun Dodum'; color: #3b3330; }
+  .tone-a .dlg .next { font: 700 26px 'Gaegu'; color: #c58aa0; }
+  .tone-a .tape { position: absolute; width: 120px; height: 34px; background: rgba(250,215,150,.72); top: -14px; }
+  .tone-a .tape.l { left: -30px; transform: rotate(-32deg); }
+  .tone-a .tape.r { right: -30px; transform: rotate(30deg); background: rgba(190,225,235,.75); }
+  .tone-a .ch { position: relative; padding: 14px 24px 14px 30px; font: 700 27px 'Gaegu'; color: #3d342c; box-shadow: 0 5px 10px rgba(0,0,0,.2); }
+  .tone-a .ch:nth-child(1) { background: #fff0a6; transform: rotate(-1.2deg); }
+  .tone-a .ch:nth-child(2) { background: #cdeedb; transform: rotate(1deg); margin-left: 18px; }
+  .tone-a .ch:nth-child(3) { background: #ffd6de; transform: rotate(-.6deg); }
+  .tone-a .ch:nth-child(1)::before { content: "♥"; position: absolute; left: -22px; top: 10px; font-size: 30px; color: #e7799b; }
+  .tone-a .ch::after { content: ""; position: absolute; left: 50%; top: -7px; width: 14px; height: 14px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ff8f8f, #c43c3c); box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .tone-a .ch:nth-child(2)::after { background: radial-gradient(circle at 35% 35%, #8fb9ff, #3c62c4); }
+  .tone-a .status { background: #fffdf6; padding: 14px 22px 12px; transform: rotate(-1.5deg); box-shadow: 0 5px 12px rgba(0,0,0,.25); }
+  .tone-a .status::before { content: ""; position: absolute; left: 50%; top: -8px; width: 16px; height: 16px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ffe08f, #d49a1c); box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .tone-a .status .d { font: 700 25px 'Gaegu'; color: #7a5a3a; }
+  .tone-a .status .d b { font-size: 34px; color: #3b3330; margin-left: 6px; }
+  .tone-a .status .o { font: 21px 'Gowun Dodum'; color: #4b4038; margin-top: 4px; border-top: 2px dashed #e2c9a8; padding-top: 6px; }
+  .tone-a .sticker { position: absolute; right: 70px; top: -26px; width: 58px; transform: rotate(14deg); filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
+  /* A 밤: 찢긴 종이·번진 잉크 */
+  .tone-a.night .status { background: #cfc9bd; transform: rotate(-2.5deg); }
+  .tone-a.night .status::before { background: radial-gradient(circle at 35% 35%, #777, #333); }
+  .tone-a.night .status .d { font: 32px 'Nanum Pen Script'; color: #2b2622; }
+  .tone-a.night .status .d b { font-size: 40px; color: #1b1715; }
+  .tone-a.night .status .o { font: 28px 'Nanum Pen Script'; color: #1f1b18; border-top-color: #9c9284; }
+  .tone-a.night .dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(240,232,220,.85); box-shadow: 0 0 4px #000; }
+  .tone-a.night .prompt { font: 34px 'Nanum Pen Script'; color: #ece4d6; text-shadow: 0 0 3px rgba(0,0,0,.9), 0 0 10px rgba(0,0,0,.8); }
+  .tone-a.night .prompt .key { width: 40px; height: 40px; border: 2.5px solid #ece4d6; border-radius: 48% 52% 45% 55%; display: grid; place-items: center; font: 700 24px 'Gaegu'; }
+  .tone-a.night .msg { font: 40px 'Nanum Pen Script'; color: #e6ddcf; text-shadow: 0 0 2px #000, 0 0 14px rgba(0,0,0,.9), 1px 1px 0 rgba(90,20,20,.5); letter-spacing: 1px; }
+  .tone-a.night .check { background: #c9c3b6; padding: 26px 26px 30px 54px; transform: rotate(2deg);
+    background-image: repeating-linear-gradient(transparent 0 37px, rgba(70,90,130,.35) 37px 38px); filter: brightness(.82) saturate(.7); }
+  .tone-a.night .check::before { content: ""; position: absolute; left: 34px; top: 0; bottom: 0; width: 2px; background: rgba(160,50,50,.5); }
+  .tone-a.night .check h3 { font: 34px 'Nanum Pen Script'; color: #1b1715; margin-bottom: 4px; }
+  .tone-a.night .check li { font: 28px/38px 'Nanum Pen Script'; color: #221d1a; }
+  .tone-a.night .check .box { font: 700 24px 'Gaegu'; width: 22px; }
+  .tone-a.night .check li.done .t { text-decoration: line-through 2px rgba(30,25,20,.7); }
+  .tone-a.night .check li.odd .t { color: #5a1414; filter: blur(.5px); }
+  .tone-a.night .blot { position: absolute; border-radius: 50%; background: radial-gradient(circle, rgba(20,16,14,.75) 0 35%, rgba(20,16,14,.35) 55%, transparent 70%); }
+  .tone-a.night .battery { font: 30px 'Nanum Pen Script'; color: #e6ddcf; text-shadow: 0 0 6px #000; }
+
+  /* ============ B. 관리 서류 (1991년 타자기 문서·도장·근무일지) ============ */
+  .tone-b .dlg { background: #f3eee2; border: 1.5px solid #6f6555; box-shadow: 0 10px 26px rgba(0,0,0,.35);
+    background-image: repeating-linear-gradient(transparent 0 41px, rgba(80,110,160,.22) 41px 42px); background-position: 0 30px; }
+  .tone-b .dlg::before { content: ""; position: absolute; left: 44px; top: 0; bottom: 0; width: 1.5px; background: rgba(175,50,50,.55); }
+  .tone-b .dlg .hdr { position: absolute; left: 236px; right: 40px; top: 12px; display: flex; justify-content: space-between; font: 14px 'Nanum Gothic Coding'; color: #6f6555; letter-spacing: 1px; }
+  .tone-b .dlg .name { left: 64px; top: -24px; background: #f3eee2; border: 1.5px solid #3a332a; font: 700 24px 'Gowun Batang'; color: #2a2520; padding: 6px 18px; }
+  .tone-b .dlg .name small { font: 15px 'Nanum Gothic Coding'; color: #6f6555; margin-right: 10px; }
+  .tone-b .dlg .line { font: 27px/42px 'Gowun Batang'; color: #26211c; }
+  .tone-b .dlg .next { font: 15px 'Nanum Gothic Coding'; color: #6f6555; }
+  .tone-b .choices { background: #f3eee2; border: 1.5px solid #6f6555; padding: 12px 0 8px; gap: 0; box-shadow: 0 10px 26px rgba(0,0,0,.35); }
+  .tone-b .choices::before { content: "응답 ─ 하나에 표시"; font: 14px 'Nanum Gothic Coding'; color: #6f6555; padding: 0 24px 8px; border-bottom: 1.5px solid #6f6555; letter-spacing: 1px; }
+  .tone-b .ch { display: flex; gap: 14px; align-items: center; padding: 13px 24px; font: 25px 'Gowun Batang'; color: #26211c; border-bottom: 1px dashed #b3a891; }
+  .tone-b .ch:last-child { border-bottom: none; }
+  .tone-b .ch .no { font: 700 16px 'Nanum Gothic Coding'; color: #6f6555; }
+  .tone-b .ch .bx { width: 22px; height: 22px; border: 1.5px solid #3a332a; position: relative; flex: none; }
+  .tone-b .ch.sel .bx::after { content: "✓"; position: absolute; left: 1px; top: -12px; font: 700 30px 'Gaegu'; color: #1d3f8a; }
+  .tone-b .ch.sel { background: rgba(240,220,140,.35); }
+  .tone-b .status { background: #f3eee2; width: 330px; padding: 40px 22px 14px; border: 1px solid #8a7f6a; box-shadow: 0 8px 18px rgba(0,0,0,.35); }
+  .tone-b .status::before { content: ""; position: absolute; left: 68%; top: -10px; width: 120px; height: 30px; transform: translateX(-50%);
+    background: linear-gradient(#cfd3d6, #8d9297); border-radius: 6px 6px 3px 3px; box-shadow: 0 2px 3px rgba(0,0,0,.4); }
+  .tone-b .status .h { position: absolute; left: 22px; top: 14px; font: 13px 'Nanum Gothic Coding'; color: #6f6555; letter-spacing: 2px; }
+  .tone-b .status .d { font: 700 22px 'Nanum Gothic Coding'; color: #26211c; }
+  .tone-b .status .d b { font-size: 30px; margin-left: 8px; }
+  .tone-b .status .o { font: 21px 'Gowun Batang'; color: #26211c; margin-top: 6px; border-top: 1px solid #8a7f6a; padding-top: 6px; }
+  .tone-b .stamp { position: absolute; width: 92px; height: 92px; border: 3.5px solid rgba(190,40,40,.78); border-radius: 50%; display: grid; place-items: center;
+    font: 700 22px 'Gowun Batang'; color: rgba(190,40,40,.78); transform: rotate(-14deg); }
+  .tone-b .stamp::before { content: ""; position: absolute; inset: 5px; border: 1.5px solid rgba(190,40,40,.7); border-radius: 50%; }
+  .tone-b .dlg .stamp { right: 110px; top: 36px; }
+  .tone-b .status .stamp { width: 70px; height: 70px; font-size: 16px; right: -18px; bottom: -20px; }
+  /* B 밤: 먹지 사본·번짐·어긋난 타자 */
+  .tone-b.night .status, .tone-b.night .check { background: #c4cbd8; filter: brightness(.8); }
+  .tone-b.night .status .d, .tone-b.night .status .o, .tone-b.night .check { color: #262c66; text-shadow: 0 0 1.2px rgba(38,44,102,.8); }
+  .tone-b.night .status .stamp { filter: blur(1.2px); opacity: .7; transform: rotate(-24deg) scale(1.1); }
+  .tone-b.night .dot { width: 8px; height: 8px; border: 1.5px solid rgba(230,230,235,.85); }
+  .tone-b.night .prompt { background: #c4cbd8; filter: brightness(.85); padding: 8px 18px; border: 1.5px solid #262c66; font: 22px 'Nanum Gothic Coding'; color: #262c66; }
+  .tone-b.night .prompt .key { font-weight: 700; border: 1.5px solid #262c66; padding: 0 8px; }
+  .tone-b.night .msg { font: 26px 'Nanum Gothic Coding'; color: #dfe3ec; text-shadow: 0 0 6px #000, 0 0 2px #000; letter-spacing: 2px; }
+  .tone-b.night .msg span { display: inline-block; }
+  .tone-b.night .check { padding: 18px 20px 16px; border: 1.5px solid #262c66; width: 420px; }
+  .tone-b.night .check h3 { font: 700 19px 'Nanum Gothic Coding'; letter-spacing: 2px; border-bottom: 2px solid #262c66; padding-bottom: 6px; display: flex; justify-content: space-between; }
+  .tone-b.night .check table { width: 100%; border-collapse: collapse; margin-top: 6px; font: 18px 'Gowun Batang'; }
+  .tone-b.night .check td, .tone-b.night .check th { border-bottom: 1px solid rgba(38,44,102,.5); padding: 7px 4px; }
+  .tone-b.night .check th { font: 14px 'Nanum Gothic Coding'; text-align: left; }
+  .tone-b.night .check td.c { text-align: center; width: 46px; font: 700 22px 'Gaegu'; }
+  .tone-b.night .check .sign { margin-top: 12px; font: 15px 'Nanum Gothic Coding'; display: flex; justify-content: space-between; align-items: end; }
+  .tone-b.night .check .sign i { font: 32px 'Nanum Pen Script'; font-style: normal; color: #4a1010; transform: rotate(-6deg); display: inline-block; }
+  .tone-b.night .battery { font: 18px 'Nanum Gothic Coding'; color: #dfe3ec; text-shadow: 0 0 6px #000; letter-spacing: 2px; }
+
+  /* ============ C. 반투명 유리 (깔끔한 요즘 미연시) ============ */
+  .tone-c .dlg { background: rgba(255,255,255,.74); backdrop-filter: blur(16px); border-radius: 22px; border: 1px solid rgba(255,255,255,.9);
+    box-shadow: 0 12px 30px rgba(30,20,50,.22); }
+  .tone-c .dlg .name { left: 48px; top: -20px; background: #8c76c7; color: #fff; font: 600 23px 'Pretendard'; padding: 7px 22px; border-radius: 999px; box-shadow: 0 4px 10px rgba(80,50,140,.35); }
+  .tone-c .dlg .name small { font: 500 15px 'Pretendard'; opacity: .85; margin-left: 8px; }
+  .tone-c .dlg .line { font: 500 27px/1.6 'Pretendard'; color: #2b2730; letter-spacing: -.2px; }
+  .tone-c .dlg .next { width: 0; height: 0; border-left: 9px solid transparent; border-right: 9px solid transparent; border-top: 12px solid #8c76c7; }
+  .tone-c .ch { background: rgba(255,255,255,.8); backdrop-filter: blur(12px); border-radius: 16px; padding: 16px 26px; font: 500 24px 'Pretendard'; color: #2b2730; box-shadow: 0 6px 16px rgba(30,20,50,.18); }
+  .tone-c .ch.sel { background: #8c76c7; color: #fff; }
+  .tone-c .ch.sel::before { content: "▶"; font-size: 15px; margin-right: 12px; vertical-align: 3px; }
+  .tone-c .status { color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.45); border-left: 3px solid rgba(255,255,255,.85); padding-left: 16px; }
+  .tone-c .status .d { font: 500 18px 'Pretendard'; letter-spacing: .5px; opacity: .92; }
+  .tone-c .status .d b { display: block; font: 300 46px/1.05 'Pretendard'; letter-spacing: 1px; }
+  .tone-c .status .o { font: 500 19px 'Pretendard'; margin-top: 6px; }
+  /* C 밤: 어두운 유리·색 어긋남·주사선 */
+  .tone-c.night .status { border-left-color: rgba(200,70,70,.8); }
+  .tone-c.night .status, .tone-c.night .prompt, .tone-c.night .msg, .tone-c.night .check, .tone-c.night .battery {
+    text-shadow: -1.2px 0 rgba(255,40,70,.55), 1.2px 0 rgba(0,210,255,.45), 0 0 8px rgba(0,0,0,.7); }
+  .tone-c.night .dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.9); box-shadow: -1px 0 rgba(255,40,70,.7), 1px 0 rgba(0,210,255,.6); }
+  .tone-c.night .prompt { font: 500 22px 'Pretendard'; color: #eee; }
+  .tone-c.night .prompt .key { width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.85); display: grid; place-items: center; font: 600 18px 'Pretendard'; }
+  .tone-c.night .msg { font: 400 25px 'Pretendard'; color: #e8e4e0; letter-spacing: .5px; }
+  .tone-c.night .check { background: rgba(8,10,16,.55); backdrop-filter: blur(10px); border-radius: 16px; border: 1px solid rgba(255,255,255,.14); padding: 20px 24px; color: #e8e6e3; }
+  .tone-c.night .check h3 { font: 600 19px 'Pretendard'; letter-spacing: .5px; display: flex; justify-content: space-between; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,.18); margin-bottom: 6px; }
+  .tone-c.night .check h3 span { color: #d06060; }
+  .tone-c.night .check li { font: 400 19px/38px 'Pretendard'; }
+  .tone-c.night .check .box { width: 18px; height: 18px; border: 1.5px solid rgba(255,255,255,.7); border-radius: 5px; flex: none; transform: translateY(3px); position: relative; }
+  .tone-c.night .check li.done .box { background: rgba(255,255,255,.75); }
+  .tone-c.night .check li.done .t { opacity: .5; }
+  .tone-c.night .check li.odd .t { color: #e07070; display: inline-block; clip-path: inset(0 0 0 0); position: relative; }
+  .tone-c.night .check li.odd .t::after { content: attr(data-t); position: absolute; left: 6px; top: 0; color: #7fe0ff; clip-path: inset(45% 0 30% 0); opacity: .8; }
+  .tone-c.night .scan { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(rgba(0,0,0,.18) 0 1px, transparent 1px 3px); }
+  .tone-c.night .battery { color: #eee; font: 500 15px 'Pretendard'; display: flex; gap: 10px; align-items: center; }
+  .tone-c.night .battery .bar { width: 120px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.2); overflow: hidden; }
+  .tone-c.night .battery .bar i { display: block; width: 38%; height: 100%; background: #e6c45a; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <img class="bg" id="bg" alt="">
+
+  <!-- 낮: 대화 장면 -->
+  <div class="scene scene-dialog">
+    <img class="bust" src="bg/helper_bust.png" alt="">
+    <div class="choices">
+      <div class="ch sel"><span class="deco deco-b no">1.</span><span class="deco deco-b bx"></span>고마워. 잘 부탁할게.</div>
+      <div class="ch"><span class="deco deco-b no">2.</span><span class="deco deco-b bx"></span>매뉴얼 보관본은 어디 있어?</div>
+      <div class="ch"><span class="deco deco-b no">3.</span><span class="deco deco-b bx"></span>(말없이 열쇠를 받는다)</div>
+    </div>
+    <div class="dlg grain">
+      <div class="deco deco-a tape l"></div><div class="deco deco-a tape r"></div>
+      <svg class="deco deco-a sticker" viewBox="0 0 100 100"><path d="M50 4l13 30 32 3-24 21 7 32-28-17-28 17 7-32L5 37l32-3z" fill="#ffd45e" stroke="#fff" stroke-width="7" stroke-linejoin="round"/></svg>
+      <div class="deco deco-b hdr"><span>○○관 생활지도 기록 · 면담</span><span>1991. 3. 개정 양식</span></div>
+      <div class="deco deco-b stamp">사감실</div>
+      <div class="name"><span class="deco deco-b" style="display:none"></span><small class="deco deco-b">성명</small>도우미<small class="deco deco-c">201호</small></div>
+      <div class="line">사감님, 이게 사감실 열쇠예요. 마스터키는 서랍 맨 아래 칸에 있고요…<br>모르는 거 있으면 언제든 201호로 오세요.</div>
+      <div class="next"><span class="deco deco-a">▼</span><span class="deco deco-b">─ 다음 ─</span></div>
+    </div>
+  </div>
+
+  <!-- 밤: 걷기 화면 -->
+  <div class="scene scene-explore">
+    <div class="deco deco-c scan"></div>
+    <div class="dot"></div>
+    <div class="prompt"><span class="key">E</span><span>소화기 확인하기</span></div>
+    <div class="msg" id="msg">…복도 끝에서 누가 웃은 것 같다.</div>
+    <div class="check grain">
+      <div class="deco deco-a blot" style="width:120px;height:110px;right:-20px;top:150px"></div>
+      <div class="deco deco-a blot" style="width:40px;height:36px;right:70px;top:250px"></div>
+      <h3 class="deco deco-a">심야 순찰 점검표</h3>
+      <ul class="deco deco-a">
+        <li class="done"><span class="box">✓</span><span class="t">2층 소화기 제자리</span></li>
+        <li class="done"><span class="box">✓</span><span class="t">세면실 수도꼭지 잠김</span></li>
+        <li><span class="box">□</span><span class="t">201~208호 문 잠김</span></li>
+        <li class="odd"><span class="box">□</span><span class="t">복도 끝 창문 닫힘</span></li>
+        <li><span class="box">□</span><span class="t">계단참 거울 덮개</span></li>
+      </ul>
+      <div class="deco deco-b">
+        <h3><span>심야 순찰 점검표</span><span>2층</span></h3>
+        <table>
+          <tr><th>항목</th><th>정상</th><th>이상</th></tr>
+          <tr><td>소화기 제자리</td><td class="c">✓</td><td class="c"></td></tr>
+          <tr><td>세면실 수도꼭지 잠김</td><td class="c">✓</td><td class="c"></td></tr>
+          <tr><td>201~208호 문 잠김</td><td class="c"></td><td class="c"></td></tr>
+          <tr><td>복도 끝 창문 닫힘</td><td class="c"></td><td class="c"></td></tr>
+          <tr><td>계단참 거울 덮개</td><td class="c"></td><td class="c"></td></tr>
+        </table>
+        <div class="sign"><span>확인자 서명</span><i>윤미숙</i></div>
+      </div>
+      <div class="deco deco-c">
+        <h3><span>심야 순찰 점검표</span><span>2 / 5</span></h3>
+        <ul>
+          <li class="done"><span class="box"></span><span class="t">2층 소화기 제자리</span></li>
+          <li class="done"><span class="box"></span><span class="t">세면실 수도꼭지 잠김</span></li>
+          <li><span class="box"></span><span class="t">201~208호 문 잠김</span></li>
+          <li class="odd"><span class="box"></span><span class="t" data-t="복도 끝 창문 닫힘">복도 끝 창문 닫힘</span></li>
+          <li><span class="box"></span><span class="t">계단참 거울 덮개</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="battery"><span class="deco deco-a">손전등 ▮▮▯▯</span><span class="deco deco-b">손전등 전지 [■■□□□]</span><span class="deco deco-c" style="display:none"></span><span class="deco deco-c">손전등</span><span class="deco deco-c bar"><i></i></span></div>
+  </div>
+
+  <div class="status grain">
+    <div class="deco deco-b h">근 무 일 지</div>
+    <div class="d" id="sd"></div>
+    <div class="o" id="so"></div>
+    <div class="deco deco-b stamp">사감실</div>
+  </div>
+</div>
+<script>
+  const q = new URLSearchParams(location.search);
+  const tone = q.get('tone') || 'a', t = q.get('t') || 'day';
+  document.body.className = 'tone-' + tone + ' ' + t;
+  document.getElementById('bg').src = t === 'day' ? 'bg/day_201_talk.jpg' : 'bg/night_hall.jpg';
+  const day = t === 'day';
+  document.getElementById('sd').innerHTML = day ? '1일차 · 아침<b>08:10</b>' : '1일차 · 심야<b>01:20</b>';
+  document.getElementById('so').textContent = day ? '할 일: 사감실 둘러보기' : '할 일: 순찰 — 점검표 2/5';
+  // 화면 효과 없이 끄는 deco-c 빈칸 정리
+  document.querySelectorAll('.deco[style*="display:none"]').forEach(e => e.remove());
+
+  // 결정된 난수(같은 그림이 매번 같게)
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  function tear(el, amp, step) {
+    const w = el.offsetWidth, h = el.offsetHeight, p = [];
+    for (let x = 0; x <= w; x += step) p.push([x, rnd() * amp]);
+    for (let y = 0; y <= h; y += step) p.push([w - rnd() * amp * .5, y]);
+    for (let x = w; x >= 0; x -= step) p.push([x, h - rnd() * amp]);
+    for (let y = h; y >= 0; y -= step) p.push([rnd() * amp * .5, y]);
+    el.style.clipPath = 'polygon(' + p.map(([a, b]) => a.toFixed(1) + 'px ' + b.toFixed(1) + 'px').join(',') + ')';
+  }
+  // B 밤: 타자가 조금씩 어긋남
+  function jitter(el) {
+    el.innerHTML = [...el.textContent].map(c => `<span style="transform:translateY(${(rnd()*4-2).toFixed(1)}px);opacity:${(.75+rnd()*.25).toFixed(2)}">${c === ' ' ? '&nbsp;' : c}</span>`).join('');
+  }
+  document.fonts.ready.then(() => {
+    if (tone === 'a' && !day) { tear(document.querySelector('.check'), 12, 9); tear(document.querySelector('.status'), 8, 8); }
+    if (tone === 'b' && !day) jitter(document.getElementById('msg'));
+    document.body.dataset.ready = '1';
+  });
+</script>
+</body>
+</html>
