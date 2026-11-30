@@ -436,6 +436,13 @@ _답은 번호마다 "추천대로 / 다르게 / 나중에"면 된다._
 - 11-30 걸어 보기: 움직일 때 카드가 뿌옇게 번짐(재질만으로 돌려 TSR이 속도를 모름) → 플레이 중엔 C++가 판을 카메라 쪽으로 돌리고 `r.Velocity.EnableVertexDeformation=1` [사용자 확인 필요]
 - 아직 없음: 뒷모습·돌아설 때 카드 뒤집기(그림 필요) · 걷는 방향으로 몸 돌리기 · 충돌(지금은 카드를 통과함) · 조작감은 사용자 걸어 보기.
 
+**4면 카드 v1 (2026-12-01, 사용자 「엔진에 4면 넣기」) [작업값·관찰]**
+![장산범 카드를 앞·오른쪽·왼쪽·뒤에서 찍음](img/paper_puppet_ue_20261201/card_4view.jpg)
+- 그림: 아트 채팅이 만든 메인 6명 4면(Qwen-Image-Edit 2511 + 각도 LoRA, 아트 `keep-style-change-pose-20261201.md` §6) → `tools/dev/make_cast_cards.py`가 `card_<이름>_front·vleft·vright·back.png` + `cards_4view.json`. 옛 한 장 카드(`card_<이름>.png`)는 남김.
+- C++ `ADormPaperCard`: `Views`(0 앞 · 1 플레이어가 캐릭터 오른쪽 = 그림 속 캐릭터가 화면 오른쪽을 봄 · 2 왼쪽 · 3 뒤) · 투명 몸 방향 `BodyYaw`(시작 = 액터 회전, 걸으면 걷는 쪽) · 몸 방향과 플레이어 쪽 방향의 각도로 고름(앞 ±45° · 뒤 ±45° · 경계에서 10° 더 가야 바뀜) · 바뀔 때 카드 뒤집기(`SwapPicture`, 그림마다 폭도 바뀜) · `GreetDistance`(2.6 m) 안에 오면 몸을 플레이어 쪽으로 돌림(200°/초 → 대화 = 앞 그림).
+- 맵(HQ_Slice): 6명 — 장산범(복도 입구)·강시(복도 끝) 추가, `CAST`에 몸 방향. 카드만 다시 놓기 `-ExecutePythonScript=DormHorror/Scripts/dev/replace_cards.py` · 확인 찍기 `-ExecCmds="py DormHorror/Scripts/dev/shoot_cards_4view.py"` → `Saved/Screenshots/WindowsEditor/card4view/`.
+- 관찰(편집기 플레이 캡처): 장산범 둘레 네 자리에서 앞·오른쪽(화면 오른쪽을 봄)·왼쪽(화면 왼쪽을 봄)·뒤 그림이 맞게 나옴 · 옆 1.5 m에 서 있으면 몸이 돌아 앞 그림으로 바뀜. 조작감·뒤집기 빠르기는 사용자 걸어 보기 전.
+
 **정할 것**
 1. 공통 상황 그림 목록 확정(위 8개 중 무엇을).
 2. 그림 만드는 길: 아트 채팅 ComfyUI(L5 그림체) + 같은 캐릭터 일관성 — 1명 10장 시험.

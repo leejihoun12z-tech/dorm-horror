@@ -20,13 +20,17 @@ eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 DEST = "/Game/Characters/Cards"
 PLANE = "/Engine/BasicShapes/Plane"
 
-# 라벨, 카드 이름, x, y, 키(cm, 칼선 포함) — HQ_Slice 좌표(방 201: x 400..800 · y 120..720, 복도: y -120..120)
+# 라벨, 카드 이름, x, y, 키(cm, 칼선 포함), 몸 방향(yaw, 도) — HQ_Slice 좌표(방 201: x 400..800 · y 120..720, 복도: y -120..120)
+# 몸 방향: 4면 카드(12-01)는 몸이 향한 쪽과 플레이어 쪽의 각도로 앞·옆·뒤 그림을 고름. 복도는 입구(x 작은 쪽, 180) · 방은 문(복도 쪽, -90)을 보게.
 CAST = (
-	("Card_Potoo", "potoo", 500, 520, 160.0),       # 쏙독새 — 방, 창가 쪽
-	("Card_Backmouth", "backmouth", 690, 520, 158.0),  # 뒤통수 입 — 방, 동쪽 책상 앞
-	("Card_Hachi", "hachi", 470, -30, 195.0),       # 팔척 — 복도, 201호 문 앞 · 사람 키 약 185(모자·칼선 포함 195), 사용자 11-30 "180~190 정도로"
-	("Card_Angler", "angler", 830, 35, 162.0),      # 초롱아귀 — 복도
+	("Card_Potoo", "potoo", 500, 520, 160.0, -90.0),       # 쏙독새 — 방, 창가 쪽
+	("Card_Backmouth", "backmouth", 690, 520, 158.0, -90.0),  # 뒤통수 입 — 방, 동쪽 책상 앞
+	("Card_Hachi", "hachi", 470, -30, 195.0, 180.0),       # 팔척 — 복도, 201호 문 앞 · 사람 키 약 185(칼선 포함 195), 사용자 11-30 "180~190 정도로"
+	("Card_Angler", "angler", 830, 35, 162.0, 0.0),        # 초롱아귀 — 복도(걸어 다님 → 걷는 쪽을 봄)
+	("Card_Jangsan", "jangsan", 250, 50, 166.0, 180.0),    # 장산범 — 복도 입구 쪽 (12-01 4면과 같이 추가)
+	("Card_Jiangshi", "jiangshi", 1150, -60, 165.0, 180.0),  # 강시 — 복도 끝 (12-01 추가)
 )
+VIEWS = ("front", "vleft", "vright", "back")   # C++ ADormPaperCard.Views 순서 (0 앞 · 1 오른쪽에서 봄 · 2 왼쪽에서 봄 · 3 뒤)
 
 # 걸어 다니는 카드: 카드 이름 → 액터 기준 점들(cm). 집 → 점 → … → 집 [작업값]
 WALK = {
@@ -174,7 +178,13 @@ def place_cards(card_dir=None):
 		log(f"카드 폴더 없음: {card_dir}")
 		return
 	texs = {}
+	views = {}
 	for label, key, *_ in CAST:
+		four = [os.path.join(card_dir, f"card_{key}_{v}.png") for v in VIEWS]
+		if all(os.path.exists(p) for p in four):   # 4면 카드(make_cast_cards.py 12-01)
+			views[key] = [import_card(p) for p in four]
+			texs[key] = views[key][0]
+			continue
 		png = os.path.join(card_dir, f"card_{key}.png")
 		if os.path.exists(png):
 			texs[key] = import_card(png)
@@ -183,7 +193,7 @@ def place_cards(card_dir=None):
 		return
 	mat = make_material(next(iter(texs.values())))
 	plane = unreal.load_asset(PLANE)
-	for label, key, x, y, h in CAST:
+	for label, key, x, y, h, yaw in CAST:
 		tex = texs.get(key)
 		if tex is None:
 			continue
@@ -201,7 +211,10 @@ def place_cards(card_dir=None):
 			a.set_editor_property("height_cm", h)
 			a.set_editor_property("aspect", aspect)
 			a.set_editor_property("patrol_points", [unreal.Vector(*p) for p in WALK.get(key, ())])
+			if key in views:
+				a.set_editor_property("views", views[key])
 			a.set_actor_location(unreal.Vector(x, y, 0.0), False, False)  # set_editor_property가 구성(OnConstruction)을 다시 부름 · 위치도 한 번 더
+			a.set_actor_rotation(unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw), False)   # 몸 방향(4면 고르기 기준)
 		else:  # 빌드 전: 움직이지 않는 판
 			a = eas.spawn_actor_from_object(plane, unreal.Vector(x, y, h / 2.0), unreal.Rotator(roll=90.0, pitch=0.0, yaw=0.0))
 			a.set_actor_scale3d(unreal.Vector(w / 100.0, h / 100.0, 1.0))

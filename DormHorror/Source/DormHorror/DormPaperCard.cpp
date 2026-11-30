@@ -112,7 +112,64 @@ void ADormPaperCard::BeginPlay()
 	PauseLeft = PauseSeconds;
 	Clock = FMath::FRand() * 10.f; // 카드마다 숨 박자가 어긋나게
 	bHiddenCard = bPopUpOnApproach;
+	BodyYaw = GetActorRotation().Yaw;
+	if (Views.Num() > 0)
+	{
+		ViewIndex = 0;
+		ShowView(0, false);
+	}
 	ApplyLook(0.f);
+}
+
+int32 ADormPaperCard::PickView(float RelDeg) const
+{
+	// RelDeg = 플레이어 쪽 방향 - 몸 방향(도, -180~180). 0 = 앞에서 봄 · +90 = 캐릭터 오른쪽에서 봄(UE: 오른쪽 = +Y)
+	const float A = FMath::Abs(RelDeg);
+	auto Raw = [this](float Deg)
+	{
+		const float Abs = FMath::Abs(Deg);
+		if (Abs <= ViewHalfAngle) return 0;
+		if (Abs >= 180.f - ViewHalfAngle) return 3;
+		return Deg > 0.f ? 1 : 2;
+	};
+	const int32 Now = Raw(RelDeg);
+	if (Now == ViewIndex)
+	{
+		return Now;
+	}
+	// 지금 그림의 구간 경계에서 ViewHysteresis만큼 더 넘어가야 바꿈
+	const float H = ViewHysteresis;
+	switch (ViewIndex)
+	{
+	case 0: return A > ViewHalfAngle + H ? Now : ViewIndex;
+	case 3: return A < 180.f - ViewHalfAngle - H ? Now : ViewIndex;
+	case 1: return (RelDeg < ViewHalfAngle - H || RelDeg > 180.f - ViewHalfAngle + H) ? Now : ViewIndex;
+	case 2: return (RelDeg > -ViewHalfAngle + H || RelDeg < -180.f + ViewHalfAngle - H) ? Now : ViewIndex;
+	default: return Now;
+	}
+}
+
+void ADormPaperCard::ShowView(int32 Index, bool bAnimate)
+{
+	if (!Views.IsValidIndex(Index) || !Views[Index])
+	{
+		return;
+	}
+	ViewIndex = Index;
+	UTexture2D* Tex = Views[Index];
+	const float NewAspect = Tex->GetSizeY() > 0 ? float(Tex->GetSizeX()) / float(Tex->GetSizeY()) : Aspect;
+	if (bAnimate)
+	{
+		PendingAspect = NewAspect;
+		SwapPicture(Tex);   // 접기 → 그림·폭 교체 → 펴기 (카드 뒤집기)
+		return;
+	}
+	Front = Tex;
+	Aspect = NewAspect;
+	if (Mid)
+	{
+		Mid->SetTextureParameterValue(TEXT("Card"), Tex);
+	}
 }
 
 FVector ADormPaperCard::PointWorld(int32 Index) const
@@ -221,6 +278,7 @@ void ADormPaperCard::Tick(float DeltaSeconds)
 				Pos += To.GetSafeNormal2D() * Step;
 				Walked += Step;
 				bMoving = true;
+				BodyYaw = FMath::FixedTurn(BodyYaw, To.Rotation().Yaw, TurnSpeed * DeltaSeconds);
 			}
 		}
 	}
@@ -258,6 +316,29 @@ void ADormPaperCard::Tick(float DeltaSeconds)
 		}
 	}
 
+	// 4면: 가까이 오면 몸을 플레이어 쪽으로 · 몸 방향과 플레이어 쪽 방향의 각도로 그림 고르기
+	if (Views.Num() > 0)
+	{
+		if (const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0))
+		{
+			FVector ToViewer = Cam->GetCameraLocation() - GetActorLocation();
+			ToViewer.Z = 0.f;
+			if (ToViewer.SizeSquared() > 1.f)
+			{
+				const float ViewerYaw = ToViewer.Rotation().Yaw;
+				if (bTurnToViewer && !bMoving && !bHiddenCard && D < GreetDistance)
+				{
+					BodyYaw = FMath::FixedTurn(BodyYaw, ViewerYaw, TurnSpeed * DeltaSeconds);
+				}
+				const int32 Want = PickView(FMath::FindDeltaAngleDegrees(BodyYaw, ViewerYaw));
+				if (Want != ViewIndex && SwapT < 0.f)
+				{
+					ShowView(Want, !bHiddenCard);
+				}
+			}
+		}
+	}
+
 	// 그림 바꾸기: 접기 → 그림 교체 → 펴기
 	if (SwapT >= 0.f)
 	{
@@ -267,6 +348,11 @@ void ADormPaperCard::Tick(float DeltaSeconds)
 		{
 			Mid->SetTextureParameterValue(TEXT("Card"), PendingPicture);
 			Front = PendingPicture;
+			if (PendingAspect > 0.f)
+			{
+				Aspect = PendingAspect;
+				PendingAspect = -1.f;
+			}
 		}
 		if (SwapT >= SwapHalf * 2.f)
 		{

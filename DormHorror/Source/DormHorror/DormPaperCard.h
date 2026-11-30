@@ -44,6 +44,31 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card", meta = (ClampMin = "0.05"))
 	float Aspect = 0.33f;
 
+	/**
+	 * 4면 그림(2026-12-01 사용자 「엔진에 4면 넣기」). 비우면 Front 한 장만.
+	 * 0 = 앞 · 1 = 플레이어가 캐릭터 오른쪽에 있을 때(그림 속 캐릭터가 화면 오른쪽을 봄, 카드 이름 _vleft)
+	 * 2 = 플레이어가 캐릭터 왼쪽에 있을 때(그림 속 캐릭터가 화면 왼쪽을 봄, _vright) · 3 = 뒤
+	 * 몸이 향한 방향(BodyYaw)과 플레이어 쪽 방향의 각도로 고르고, 바뀔 때 카드 뒤집기(SwapPicture)로 넘긴다.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card|Views")
+	TArray<TObjectPtr<UTexture2D>> Views;
+
+	/** 방향 그림이 바뀌는 경계(도). 앞 = ±ViewHalfAngle, 뒤 = 180 ± (180 - ViewHalfAngle) 밖 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card|Views")
+	float ViewHalfAngle = 45.f;
+
+	/** 경계에서 그림이 깜빡깜빡 바뀌지 않게 넘어선 뒤 더 가야 바뀜(도) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card|Views")
+	float ViewHysteresis = 10.f;
+
+	/** 플레이어가 GreetDistance 안에 오면 몸을 플레이어 쪽으로 돌림(대화·눈 맞춤 = 앞 그림) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card|Views")
+	bool bTurnToViewer = true;
+
+	/** 몸 돌리는 빠르기(도/초) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card|Views")
+	float TurnSpeed = 200.f;
+
 	/** 걸어 다닐 점(액터 기준 cm). 비우면 제자리. 집 → 점1 → 점2 … → 집 순서로 오간다 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card|Walk", meta = (MakeEditWidget))
 	TArray<FVector> PatrolPoints;
@@ -139,6 +164,14 @@ private:
 	bool bPlaying = false;
 	float FaceYaw = 0.f;
 	bool bGreeted = false;
+	/** 몸이 향한 방향(도, 월드 yaw). 시작 = 액터 회전 · 걸으면 걷는 쪽 · 가까이 오면 플레이어 쪽 */
+	float BodyYaw = 0.f;
+	int32 ViewIndex = 0;
+	float PendingAspect = -1.f;
+
+	/** 몸 방향과 플레이어 쪽 방향으로 4면 중 하나 고르기 */
+	int32 PickView(float RelDeg) const;
+	void ShowView(int32 Index, bool bAnimate);
 
 	void ApplyLook(float DeltaSeconds);
 	FVector PointWorld(int32 Index) const;
