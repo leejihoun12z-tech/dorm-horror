@@ -50,6 +50,9 @@ void ADormPlayerCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	EyeZ = EyeHeight;
+	// 걷기 빠르기는 설정값(DefaultGame.ini)으로 — 생성자 값은 설정을 읽기 전이라 여기서 넣음
+	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+	GetCharacterMovement()->MaxWalkSpeedCrouched = CrouchWalkSpeed;
 }
 
 void ADormPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)

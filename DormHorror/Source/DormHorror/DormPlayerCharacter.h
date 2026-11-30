@@ -77,6 +77,14 @@ protected:
 	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Move")
 	float CrouchEyeHeight = 40.f;
 
+	/** 걷는 빠르기(cm/s) [작업값]. DefaultGame.ini에서 바꿈 */
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Move")
+	float WalkSpeed = 260.f;
+
+	/** 숙여 걷는 빠르기 */
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Move")
+	float CrouchWalkSpeed = 120.f;
+
 	/** 눈높이가 따라가는 빠르기 */
 	UPROPERTY(EditAnywhere, Category = "Dorm|Move")
 	float EyeInterpSpeed = 10.f;
