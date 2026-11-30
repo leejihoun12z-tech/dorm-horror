@@ -18,7 +18,9 @@
 | Fire Extinguisher | Loïc (@loichuet1) | https://sketchfab.com/3d-models/5676b179b3b744c0aaae53a3dcea2300 | CC BY 4.0 | 복도 소화기 |
 | Electrical panel | back (@efimknife) | https://sketchfab.com/3d-models/54970d4284da4575a938d0bdfb6f021c | CC BY 4.0 | 복도 분전반 (문을 닫은 자세로 씀 — 수정함, 12-01) |
 | School Locker for Anime Schools | FProSensei (@FProSensei) | https://sketchfab.com/3d-models/48cdb59672784afe9f6aae6164684570 | CC BY 4.0 | 현관 신발장(옛 우편함 자리, 0.515배 두 개) |
-| Water Dispencer - PBR - Game Ready | RavenLoh (@RavenLoh) | https://sketchfab.com/3d-models/7f731275e50143b49dca4a1f224f98ec | CC BY 4.0 | 복도 정수기 |
+| Water Dispenser | dmytronikonov (@dmytronikonov) | https://sketchfab.com/3d-models/457cd4e59d634c4cafc67d32b8212032 | CC BY 4.0 | 복도 정수기(물통 달린 통째, 0.24배) |
+| Water Bottle (위 정수기 안 물통) | ASA21 (@ASA21) | https://sketchfab.com/3d-models/db2433b325824ff299351fbd057c0153 | CC BY 4.0 | 복도 정수기 물통 |
+| Water Dispencer - PBR - Game Ready | RavenLoh (@RavenLoh) | https://sketchfab.com/3d-models/7f731275e50143b49dca4a1f224f98ec | CC BY 4.0 | 복도 정수기(12-01 dmytronikonov 정수기로 바뀜 — 지금 안 씀) |
 | Exit Sign | tboiston (@tboiston) | https://sketchfab.com/3d-models/46b52e08b8b64b81ad9ff5fb752bcc06 | CC BY 4.0 | 비상구 표시 |
 | Commercial Fridge | Sean Thomas (@foon.) | https://sketchfab.com/3d-models/2174e1e4f1f24f1a95aa110ee060f473 | CC BY 4.0 | 매점(후보) |
 | Speer Hall | Gwangju Arts & Culture Humanities Story Platform (@gwangju_inmunstory) | https://sketchfab.com/3d-models/af82d8609494479cbe066139e1275eca | CC BY 4.0 | 창밖 원경(1911 수피아여학교) |

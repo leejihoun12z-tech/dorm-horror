@@ -17,6 +17,7 @@ at = unreal.AssetToolsHelpers.get_asset_tools()
 DEST = "/Game/Ext/HQ/Plaster"
 HQ = "/Game/Ext/HQ"
 SURF = "/Game/Ext/Masters/M_ExtSurface"
+COOLER_YAW = 0.0  # 정수기 앞면(꼭지)이 복도 쪽(+y)으로 — 90은 서쪽을 봤음(게임 창 가까이 찍기)
 
 # 색 = 선형 Tint(텍스처 바탕 평균 0.925로 나눔) [작업값] — sRGB는 주석
 TINTS = {
@@ -193,6 +194,15 @@ def models(g, bump):
 			else:
 				place(m, px, py, pz, 180.0, "C_ElecPanel")
 		bump("분전함 모델")
+	cooler = ext("sf_water_cooler_d")
+	if cooler:
+		for a in eas.get_all_level_actors():
+			if a.get_actor_label().startswith(("C_WaterDisp", "C_WaterBottle", "C_WaterNeck", "C_WaterCap")):
+				a.destroy_actor()
+		# 물통이 직접 만든 원기둥이라 "폴리곤 덩어리"(사용자 12-01) → 물통 달린 정수기 통째(dmytronikonov, 물통은 ASA21 모델 — 둘 다 CC-BY)
+		# 원래 10배 단위(몸통 447·물통 위 600) → 0.24배 = 몸통 약 107 cm · 물통 위 약 144 cm. 자리 = 옛 정수기(복도 남쪽 끝)
+		place(cooler, 1140.0, -65.0, 0.0, COOLER_YAW, "C_WaterCooler", scale=(0.24, 0.24, 0.24))
+		bump("정수기 모델")
 	if locker:
 		for a in eas.get_all_level_actors():
 			if a.get_actor_label().startswith("Mail_"):
