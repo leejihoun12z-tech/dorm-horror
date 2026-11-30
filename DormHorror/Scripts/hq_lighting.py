@@ -25,9 +25,12 @@ ENTRY_CD = 120.0
 WINDOW_GLOW = 1.5         # 201호 창 안쪽 창빛(그림자 없음)          # 현관 밖 보안등
 
 # ---- 리미널 [작업값] ----
+# 사람·생활 흔적은 리미널에서 사라짐(낮·밤 태그만 붙임 → 리미널에선 숨김): "아는 방인데 텅 빔"이 가장 이상함(사용자 12-01 "리미널 더 이상하게")
+EMPTY = ("Card_", "G_", "Memo_", "Photo_", "BedPhoto_", "Decor_", "C_Boots", "C_Slippers", "C_Trashbag", "C_Notice",
+	"Shoe_Slippers", "Entry_Umbrella", "Entry_WetBoots", "Wash_Soap", "Wash_Bucket", "Bulb_", "Wire_", "Mat_")
 LIM_K = 1.6               # 실내 빛 세기 배율(그림자 없는 복사본)
-LIM_TINT = (1.0, 0.93, 0.68)  # 바랜 형광 노랑
-LIM_BIAS = -0.2           # 노출 보정(살짝 과노출)
+LIM_TINT = (1.0, 0.95, 0.62)  # 바랜 형광 노랑(초록기 살짝)
+LIM_BIAS = -0.3           # 노출 보정(살짝 과노출)
 
 
 def log(msg):
@@ -210,6 +213,8 @@ def liminal(g):
 	for a in eas.get_all_level_actors():
 		if not _has(a, DAY) or not isinstance(a, (unreal.PointLight, unreal.RectLight, unreal.SpotLight)):
 			continue
+		if a.get_actor_label().startswith("BulbLight_"):  # 줄전구(생활 흔적)는 리미널에서 사라짐 → 빛도 복사 안 함
+			continue
 		l = a.get_actor_location()
 		if not (-520 < l.x < 1220 and -260 < l.y < 760):  # 건물 안 빛만
 			continue
@@ -234,23 +239,26 @@ def liminal(g):
 	_set(s, "reflection_method", unreal.ReflectionMethod.LUMEN)
 	_set(s, "indirect_lighting_intensity", 1.6)
 	_set(s, "auto_exposure_bias", LIM_BIAS)
-	_set(s, "color_saturation", unreal.Vector4(0.85, 0.85, 0.85, 1.0))
-	_set(s, "color_contrast", unreal.Vector4(0.88, 0.88, 0.88, 1.0))
-	_set(s, "color_gain", unreal.Vector4(1.05, 1.0, 0.78, 1.0))
+	# 2차(더 이상하게): 한 가지 누런 색으로 몰기 · 사람·생활 흔적 사라짐(EMPTY)
+	# 3차(사용자 12-01 "너무 뿌예져서 눈 아파"): 뿌옇게 하는 것 5개(안개 0.08·검정 들어 올림·먼 곳 흐림·블룸 2·색 번짐 2.5)를 겹쳐 대비가 거의 없었음
+	#   → 먼 곳 흐림·검정 들어 올림 뺌, 안개·블룸·색 번짐 크게 줄임. 이상함은 "텅 빈 방 + 누런 단색 + 그림자 없음"으로
+	_set(s, "color_saturation", unreal.Vector4(0.65, 0.65, 0.65, 1.0))
+	_set(s, "color_contrast", unreal.Vector4(0.95, 0.95, 0.95, 1.0))
+	_set(s, "color_gain", unreal.Vector4(1.08, 1.0, 0.62, 1.0))
 	_set(s, "film_grain_intensity", 0.25)
-	_set(s, "scene_fringe_intensity", 1.2)   # 색 번짐(싼 캠코더)
-	_set(s, "bloom_intensity", 1.0)
-	_set(s, "vignette_intensity", 0.35)
-	_set(s, "film_toe", 0.3)
+	_set(s, "scene_fringe_intensity", 0.6)   # 색 번짐(싼 캠코더) — 가장자리만 살짝
+	_set(s, "bloom_intensity", 0.7)
+	_set(s, "vignette_intensity", 0.4)
+	_set(s, "film_toe", 0.45)
 	pv.set_editor_property("settings", s)
 	_tags(pv, add=(LIM,))
 	fog = _spawn(unreal.ExponentialHeightFog, "Fog_Liminal", (0, 0, 0), folder=F_LIM)
 	fc = fog.component
-	fc.set_fog_density(0.05)
-	fc.set_start_distance(400.0)
+	fc.set_fog_density(0.02)   # 3차: 0.08은 방 안까지 우유처럼 뿌얬음 → 창밖·복도 끝만
+	fc.set_start_distance(600.0)
 	fc.set_volumetric_fog(False)
 	try:
-		fc.set_editor_property("fog_inscattering_luminance", unreal.LinearColor(6.0, 5.6, 4.6, 1.0))
+		fc.set_editor_property("fog_inscattering_luminance", unreal.LinearColor(10.0, 9.4, 6.8, 1.0))
 	except Exception as e:  # noqa: BLE001
 		log(f"리미널 안개 색 못 바꿈: {e}")
 	_tags(fog, add=(LIM,))
@@ -275,8 +283,14 @@ def build(g):
 	mk = g.get("_special_mat_for_mood")
 	g["_mood_emissive"] = mk("M_HQ_FootLamp", (1.0, 0.78, 0.50), 0.4, emissive=6.0) if mk else None
 	tag_day()
+	n = 0
+	for a in eas.get_all_level_actors():
+		if a.get_actor_label().startswith(EMPTY) and not a.get_components_by_class(unreal.LightComponentBase):
+			_tags(a, add=(DAY, NIGHT))
+			n += 1
+	log(f"리미널에서 사라지는 생활 흔적 {n}개")
 	made = night(g) + liminal(g)
 	for a in eas.get_all_level_actors():
-		if _has(a, NIGHT) or (_has(a, LIM) and not _has(a, DAY)):
+		if (_has(a, NIGHT) or _has(a, LIM)) and not _has(a, DAY):
 			_hide_in_editor(a)
 	log(f"분위기 세 벌 완료(밤·리미널 {len(made)}개 추가, 편집기에선 낮만 보임)")
