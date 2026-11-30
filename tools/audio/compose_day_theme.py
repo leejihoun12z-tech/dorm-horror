@@ -581,21 +581,23 @@ def render_liminal(fs_exe, sf2, out_dir, base="v4"):
 	y = mv.static_bursts(y, r, mv.event_times(r, secs, 11, .5, 9))
 	sf.write(os.path.join(out_dir, "리미널C_걸린테이프.wav"), mv.fade(norm(y, -21), .05, 4), sr, subtype="PCM_16")
 	# D = A·B·C 섞음(사용자 12-01 "3개 다 섞어서"): B의 어긋난 악보를 A처럼 느리고 멀게(85%·긴 울림) + C처럼 걸림·처짐·뒤집힘·지직
+	# 2판(사용자 "바탕 잡음 조금만 줄이고, 늘어짐·어긋남·걸림이 너무 자주"): 쉭 -47→-54 dB·튐 4→2/초 · 사건 간격 약 1.7배 · 흔들림 줄임
 	r = np.random.default_rng(17)
-	rate = .85 * mv.cents(10 * mv.smooth_noise(r, n, .2) + 7 * np.sin(2 * np.pi * .5 * t) + 3 * np.sin(2 * np.pi * 6 * t))
-	rate = mv.add_drags(rate, r, mv.event_times(r, secs, 12, .4, 7), .55, down=.9, hold=.4, up=.6)
-	rate = mv.add_drags(rate, r, mv.event_times(r, secs, 26, .3, 18), .5, down=.25, hold=2.5, up=.3)
+	rate = .85 * mv.cents(6 * mv.smooth_noise(r, n, .2) + 4 * np.sin(2 * np.pi * .5 * t) + 2 * np.sin(2 * np.pi * 6 * t))
+	rate = mv.add_drags(rate, r, mv.event_times(r, secs, 21, .35, 10), .55, down=.9, hold=.4, up=.6)
+	rate = mv.add_drags(rate, r, mv.event_times(r, secs, 42, .25, 30), .5, down=.25, hold=2.5, up=.3)
 	y = mv.varispeed(np.tile(odd, (3, 1)), rate)[:n]
 	m = y.mean(1, keepdims=True)
 	y = m + .3 * (y - m)
 	y = mv.bp(y, 150, 2200, order=3)
 	y = np.tanh(y * 2.0) / 2.0
 	y = .6 * y + .4 * mv.crush(y, 12, 2)
-	y = stuck_loops(y, r, mv.event_times(r, secs, 11, .5, 5), sr)
-	y = mv.reverse_bits(y, r, mv.event_times(r, secs, 20, .4, 13), length=1.4)
+	y = stuck_loops(y, r, mv.event_times(r, secs, 20, .4, 14), sr)
+	y = mv.reverse_bits(y, r, mv.event_times(r, secs, 34, .3, 24), length=1.4)
 	y = mv.reverb(r, y, 5.0, .5, hi=2800)
-	y = mv.level(y, -22) + mv.hiss_crackle(r, n, hiss_db=-47, crackle_per_s=4)
-	y = mv.static_bursts(y, r, mv.event_times(r, secs, 13, .5, 10))
+	y = mv.level(y, -22) + mv.hiss_crackle(r, n, hiss_db=-54, crackle_per_s=2, crackle_db=-34)
+	y = mv.static_bursts(y, r, mv.event_times(r, secs, 23, .4, 16))
+	print("D 늘어짐·걸림·지직 간격 약 20초 · 반 속도 약 40초")
 	sf.write(os.path.join(out_dir, "리미널D_셋섞음.wav"), mv.fade(norm(y, -21), .05, 4), sr, subtype="PCM_16")
 	print("리미널 A·B·C·D 만듦", out_dir)
 
