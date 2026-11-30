@@ -583,9 +583,16 @@ def render_liminal(fs_exe, sf2, out_dir, base="v4"):
 	# D = A·B·C 섞음(사용자 12-01 "3개 다 섞어서"): B의 어긋난 악보를 A처럼 느리고 멀게(85%·긴 울림) + C처럼 걸림·처짐·뒤집힘·지직
 	# 2판(사용자 "바탕 잡음 조금만 줄이고, 늘어짐·어긋남·걸림이 너무 자주"): 쉭 -47→-54 dB·튐 4→2/초 · 사건 간격 약 1.7배 · 흔들림 줄임
 	# 3판(사용자 "늘어짐·걸림·지직이 너무 한번에 나와"): 사건을 한 줄 시간표로 — 약 7초마다 하나씩, 종류를 돌아가며(겹치지 않음)
-	kinds = ["drag", "stuck", "static", "drag", "reverse", "static", "half", "stuck"]
-	ev = mv.event_times(r, secs, 7, .2, 6)
-	sched = {k: [tt for j, tt in enumerate(ev) if kinds[j % len(kinds)] == k] for k in set(kinds)}
+	# 4판(사용자 "억지로 6~7초에 맞춘 듯함, 적당히"): 간격을 4~20초로 들쑥날쑥(평균 약 11초), 종류도 무작위(같은 게 연달아 안 나옴)
+	ev, kinds, tt, prev = [], [], r.uniform(4, 10), None
+	pool = ["drag", "drag", "stuck", "stuck", "static", "static", "reverse", "half"]
+	while tt < secs - 6:
+		k = r.choice([q for q in pool if q != prev])
+		ev.append(tt)
+		kinds.append(k)
+		prev = k
+		tt += r.uniform(4, 20) if k != "half" else r.uniform(7, 20)  # 반 속도는 3초쯤 걸려서 뒤를 띄움
+	sched = {k: [e for e, q in zip(ev, kinds) if q == k] for k in set(pool)}
 	r = np.random.default_rng(17)
 	rate = .85 * mv.cents(6 * mv.smooth_noise(r, n, .2) + 4 * np.sin(2 * np.pi * .5 * t) + 2 * np.sin(2 * np.pi * 6 * t))
 	rate = mv.add_drags(rate, r, sched["drag"], .55, down=.9, hold=.4, up=.6)
@@ -601,7 +608,7 @@ def render_liminal(fs_exe, sf2, out_dir, base="v4"):
 	y = mv.reverb(r, y, 5.0, .5, hi=2800)
 	y = mv.level(y, -22) + mv.hiss_crackle(r, n, hiss_db=-54, crackle_per_s=2, crackle_db=-34)
 	y = mv.static_bursts(y, r, sched["static"])
-	print("D 사건 시간표:", sorted((round(tt, 1), kinds[j % len(kinds)]) for j, tt in enumerate(ev)))
+	print("D 사건 시간표:", [(round(e, 1), q) for e, q in zip(ev, kinds)])
 	sf.write(os.path.join(out_dir, "리미널D_셋섞음.wav"), mv.fade(norm(y, -21), .05, 4), sr, subtype="PCM_16")
 	print("리미널 A·B·C·D 만듦", out_dir)
 
