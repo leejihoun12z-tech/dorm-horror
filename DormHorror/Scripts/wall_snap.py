@@ -207,6 +207,41 @@ def _avoid_posts(world, grp, d, ignore, margin=2.0, ignore_occ=()):
 	return best
 
 
+def _avoid_rails(world, grp, d, ignore, tol=1.5):
+	"""물건 아랫부분이 징두리 턱(회벽보다 튀어나온 가로 띠)에 걸리면 턱 위로 올림. 올린 거리 또는 0"""
+	lo, hi = _bounds(grp)
+	dx, dy = d
+	sgn = dx or dy
+	k = 1 if dx else 0
+	front = (lo[0] - 5 if dx > 0 else hi[0] + 5) if dx else (lo[1] - 5 if dy > 0 else hi[1] + 5)
+	worst = None
+	for fl in (0.25, 0.5, 0.75):
+		a = lo[k] + (hi[k] - lo[k]) * fl
+		col = []
+		z = lo[2] - 2
+		while z <= hi[2] + 2:
+			s0 = unreal.Vector(front, a, z) if dx else unreal.Vector(a, front, z)
+			e0 = unreal.Vector(front + dx * 150, a, z) if dx else unreal.Vector(a, front + dy * 150, z)
+			h = unreal.SystemLibrary.line_trace_single(world, s0, e0, unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, True, ignore, unreal.DrawDebugTrace.NONE, True)
+			if h is not None and not h.to_tuple()[1]:
+				p = h.to_tuple()[4]
+				col.append((z, (p.x if dx else p.y) * sgn))
+			z += 2.0
+		if len(col) < 4:
+			continue
+		hist = {}
+		for _, v in col:
+			hist[round(v)] = hist.get(round(v), 0) + 1
+		mode = max(hist.items(), key=lambda kv: (kv[1], kv[0]))[0]
+		mid = (lo[2] + hi[2]) / 2
+		bad = [z for z, v in col if v < mode - tol and z < mid]  # 아래 반쪽에서 회벽보다 튀어나온 것 = 턱
+		if bad:
+			worst = max(worst or -1e9, max(bad))
+	if worst is None:
+		return 0.0
+	return max(0.0, worst + 2.0 - lo[2])
+
+
 def snap_all():
 	world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
 	acts = eas.get_all_level_actors()
@@ -229,6 +264,11 @@ def snap_all():
 				for a in grp:
 					a.set_actor_location(a.get_actor_location() + v, False, False)
 				log(f"{name}: 기둥 피해 옆으로 {sh:.0f} cm")
+			up = _avoid_rails(world, grp, DIRS[dname], ignore)
+			if 0.5 <= up <= 40:
+				for a in grp:
+					a.set_actor_location(a.get_actor_location() + unreal.Vector(0, 0, up), False, False)
+				log(f"{name}: 징두리 턱 피해 위로 {up:.0f} cm")
 		cand = [(dd, _wall_dist(world, grp, ignore, dd)) for dd in dirs]
 		cand = [(dd, dist) for dd, dist in cand if dist is not None and dist <= 60]
 		if not cand:

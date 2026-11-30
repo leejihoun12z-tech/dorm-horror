@@ -47,15 +47,22 @@ def tick(dt):
 			unreal.SystemLibrary.quit_editor()
 	elif st["phase"] == 1:
 		st["phase"] = 2
-		wall_snap.snap_all()
-		wall_snap.snap_up()
-		hq_soft.relayout_string_lights()
-		les.save_current_level()
-		unreal.log("[DormHQ] 2단계 저장(벽 붙이기)")
+		try:
+			wall_snap.snap_all()
+			wall_snap.snap_up()
+			hq_soft.relayout_string_lights()
+			les.save_current_level()
+			unreal.log("[DormHQ] 2단계 저장(벽 붙이기)")
+		except Exception as e:  # noqa: BLE001  오류가 나도 편집기가 멈춰 있지 않게(검사 오류로 편집기가 안 닫힌 적 있음)
+			unreal.log_error(f"[DormHQ] 2단계 실패: {e}")
+			unreal.SystemLibrary.quit_editor()
 		st["t"] = 0.0
 	elif st["phase"] == 2 and st["t"] > 1.0:
 		st["phase"] = 3
-		audit_level.run()
+		try:
+			audit_level.run()
+		except Exception as e:  # noqa: BLE001
+			unreal.log_error(f"[DormAudit] 검사 실패: {e}")
 		unreal.SystemLibrary.quit_editor()
 
 

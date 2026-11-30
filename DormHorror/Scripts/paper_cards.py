@@ -44,6 +44,7 @@ float v2 = h * s + v * c;
 float3 tc = CP - OP; tc.z = 0.0;
 tc = normalize(tc + float3(1e-4, 0.0, 0.0));
 float3 r = normalize(cross(float3(0.0, 0.0, 1.0), tc)) * Flip;
+r = lerp(r0, r, BB);  // BB = 1: 재질이 카메라 쪽으로 돌림(편집기) · 0: 판 자체가 이미 돌아 있음(플레이, C++) — 카메라 따라 바뀌는 WPO는 이전 프레임 위치를 틀리게 내서 TSR이 카드만 모션블러처럼 끌었음(사용자 11-30)
 return OP + r * h2 + float3(0.0, 0.0, v2 - HalfH) - WP;
 """
 
@@ -123,12 +124,12 @@ def make_material(sample_tex):
 	flip.set_editor_property("default_value", -1.0)  # +1이면 그림 좌우가 뒤집혀 보였음(팔척 가방 위치로 확인)
 
 	knobs = []
-	for i, (nm, dv) in enumerate((("SX", 1.0), ("SY", 1.0), ("Tilt", 0.0), ("HalfH", 80.0))):  # 움직임 손잡이(ADormPaperCard가 매 틱 넣음)
+	for i, (nm, dv) in enumerate((("SX", 1.0), ("SY", 1.0), ("Tilt", 0.0), ("HalfH", 80.0), ("BB", 1.0))):  # 움직임 손잡이(ADormPaperCard가 매 틱 넣음)
 		k = _node(m, unreal.MaterialExpressionScalarParameter, -1100, 650 + 90 * i)
 		k.set_editor_property("parameter_name", nm)
 		k.set_editor_property("default_value", dv)
 		knobs.append((k, nm))
-	face = _custom(m, FACE_CODE, ("WP", "OP", "CP", "RX", "Flip", "SX", "SY", "Tilt", "HalfH"), -500, 300)
+	face = _custom(m, FACE_CODE, ("WP", "OP", "CP", "RX", "Flip", "SX", "SY", "Tilt", "HalfH", "BB"), -500, 300)
 	nrm = _custom(m, NORMAL_CODE, ("CP", "OP"), -500, 550)
 
 	def wire():

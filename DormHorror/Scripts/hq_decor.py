@@ -151,7 +151,7 @@ def decorate(g):
 			put(basket, cl.x - 6, cl.y + 16, tz, 10, "Decor_Basket", h=14, folder=F)
 	box = ext("cardboard_box")
 	if box:
-		for i, (x, y) in enumerate(((468, 250), (468, 395))):  # 아래층 침대 밑 수납 상자
+		for i, (x, y) in enumerate(((462, 300),)):  # 하나만 — 두 번째(468,395)는 협탁과 16 cm 겹침(audit)  # 아래층 침대 밑 수납 상자
 			put(box, x, y, 0, 90 + 6 * i, f"Decor_UnderBed_{i}", h=20, folder=F)
 	bin2 = ext("wicker_basket_02")
 	if bin2:

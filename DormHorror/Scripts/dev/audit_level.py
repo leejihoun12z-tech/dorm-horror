@@ -158,8 +158,13 @@ def run():
 			v2 = max(1.0, (hi2[0] - lo2[0]) * (hi2[1] - lo2[1]) * (hi2[2] - lo2[2]))
 			r = vol / min(v1, v2)
 			thin = min(size) < 2.0 or min(hi2[i] - lo2[i] for i in range(3)) < 2.0  # 판·종이가 받침 위에 붙은 것
-			if 0.2 < r < 0.9 and not thin:  # 90% 넘게 안에 든 것 = 위에 올려놓거나 안에 넣은 것
-				issues.append(f"OVERLAP {k2} ({r * 100:.0f}%)")
+			depth = min(ov[0], ov[1])  # 옆으로 파고든 깊이
+			small, big = ((lo, hi), (lo2, hi2)) if v1 <= v2 else ((lo2, hi2), (lo, hi))
+			contained = all(big[0][i] - 1 <= small[0][i] and small[1][i] <= big[1][i] + 1 for i in range(3))
+			resting = contained and small[0][2] > big[0][2] + 15  # 큰 것 안 높은 곳에 얹힘(침대 위 베개·바구니 속 물건)
+			# 처음엔 "20~90%만, 90% 넘게 안에 든 건 면제" → 침대 틀 안의 협탁·책상 위 드라이어·찬장에 파고든 바구니를 놓쳤음(사용자 11-30)
+			if not thin and not resting and depth > 3.0 and r > 0.05:
+				issues.append(f"OVERLAP {k2} ({r * 100:.0f}% · {depth:.0f} cm)")
 		if not issues:
 			continue
 		vx, vy, vz, yaw, pitch = view_of(cx, cy, cz, size)

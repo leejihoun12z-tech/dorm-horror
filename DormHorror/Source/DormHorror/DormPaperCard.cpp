@@ -79,6 +79,12 @@ void ADormPaperCard::BeginPlay()
 		{
 			Mid->SetTextureParameterValue(TEXT("Card"), Front);
 		}
+		if (Mid)
+		{
+			// 플레이 중엔 판을 C++가 카메라 쪽으로 돌림 → 재질의 카메라 따라 돌리기(WPO)는 끔.
+			// 카메라 위치로 바뀌는 WPO는 이전 프레임 위치(속도)를 틀리게 내서 TSR이 카드만 모션블러처럼 끌었음(사용자 11-30)
+			Mid->SetScalarParameterValue(TEXT("BB"), 0.f);
+		}
 	}
 	Home = GetActorLocation();
 	Target = PatrolPoints.Num() > 0 ? 1 : 0;

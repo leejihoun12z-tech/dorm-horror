@@ -162,6 +162,10 @@ def arrange_on_desk(layout, desk_label):
 	log(f"책상 위 정리 {desk_label}: x {dlo[0]:.0f}..{dhi[0]:.0f} y {dlo[1]:.0f}..{dhi[1]:.0f}")
 
 
+def cup_bounds(acts):
+	return _group_bounds(acts)
+
+
 def keep_on_desk(labels, desk_label, margin=4.0):
 	"""책상 위 소품이 책상 밖 허공에 뜨지 않게, 묶음 바닥 범위를 책상 윗면 범위 안으로 밀어 넣음(사용자 11-30 컵·스탠드가 떠 있음)"""
 	acts = eas.get_all_level_actors()
@@ -219,10 +223,27 @@ def girl_props(desk_top, side_top):
 	# 동쪽 책상: 노트북·탁상 달력·연필꽂이·노트·커피 컵, 바닥에 멀티탭·배낭·가방
 	put(ext("sf_laptop"), 742, 368, desk_top, 90, "G_Laptop", s=0.011)  # 화면이 벽 쪽 · 자판이 의자 쪽(처음 -90은 반대, 사용자 11-30)
 	put(ext("sf_desk_calendar"), 775, 336, desk_top, 70, "G_Calendar", s=2.5)  # 앞면이 의자 쪽
-	put(ext("stationery"), 772, 405, desk_top, 0, "G_Pens")
+	# 연필·펜: Poly Haven stationery는 조각들이 높이별로 쌓인 진열 배치라 그대로 놓으면 펜이 허공에 층층이 뜸(사용자 11-30)
+	#   → 연필꽂이만 놓고 펜·연필은 꽂이 안에 세워 꽂음 · 지우개는 책상 위
+	st_parts = {m.get_name(): m for m in ext("stationery")}
+	cup = [m for k, m in st_parts.items() if k.endswith("pencilcup")]
+	if cup:
+		ca = put(cup, 772, 405, desk_top, 0, "G_Pens")
+		lo_c, hi_c = (lambda b: b)(cup_bounds(ca))
+		cx, cy = (lo_c[0] + hi_c[0]) / 2, (lo_c[1] + hi_c[1]) / 2
+		for i, k in enumerate(sorted(k for k in st_parts if k.endswith(("pen_blue", "pen_red", "pen_fancy", "pencil_new_a", "pencil_used")))):
+			off = ((i % 3) - 1) * 1.6, ((i // 3) - 0.5) * 1.6
+			a = eas.spawn_actor_from_object(st_parts[k], unreal.Vector(cx + off[0], cy + off[1], lo_c[2] + 1.0), unreal.Rotator(roll=0.0, pitch=84.0 - 3 * i, yaw=30.0 * i))
+			a.set_actor_label("G_Pens")
+			a.set_folder_path("HQ/Girl")
+			o, e = a.get_actor_bounds(False)
+			a.set_actor_location(a.get_actor_location() + unreal.Vector(0, 0, lo_c[2] + 1.0 - (o.z - e.z)), False, False)
+	er = [m for k, m in st_parts.items() if k.endswith("eraser")]
+	if er:
+		put(er, 752, 395, desk_top, 20, "G_Eraser")
 	put(ext("office_notebook_leather_old_01"), 735, 412, desk_top, 70, "G_Notebook")
 	put(ext("travel_coffee_cup"), 760, 392, desk_top, 0, "G_Cup")
-	put(ext("sf_powerstrip"), 780, 395, 0, 90, "G_Powerstrip", s=0.6, skip=("ground",))
+	put(ext("sf_powerstrip"), 785, 318, 0, 90, "G_Powerstrip", s=0.6, skip=("ground",))  # 처음 책상 밑(서랍 속)에 박힘 → 북쪽은 빨래 바구니와 겹침(audit) → 책상 남쪽 바닥
 	put(ext("sf_grey_backpack"), 700, 455, 0, 200, "G_Backpack", s=0.75)
 	put(ext("sf_school_bag"), 787, 290, 0, 90, "G_SchoolBag")
 	# 협탁: 자명종·사진 액자 · 바닥: 탁상 선풍기
@@ -231,7 +252,7 @@ def girl_props(desk_top, side_top):
 	# 탁상 선풍기(G_Fan)는 뺌: 머리 없이 흰 받침만 보임(사용자 11-30)
 	# 빨래: 건조대(문 옆 동쪽 벽)+수건, 빨래 바구니, 옷걸이 스탠드
 	# 빨래 건조대·수건은 뺌: 처음 자리는 옷걸이 스탠드·코트를 관통했고, 옮긴 자리는 201호 입구를 막음(사용자 11-30 · walk_test)
-	put(ext("sf_laundry_basket"), 765, 495, 0, 30, "G_Laundry", s=0.0023)
+	put(ext("sf_laundry_basket"), 762, 470, 0, 30, "G_Laundry", s=0.0023)  # 처음 y 495는 찬장(y 520~)과 겹침(사용자 11-30)
 	put(ext("wooden_standing_coat_hanger"), 775, 170, 0, 0, "G_CoatHanger")
 	# 세숫대야 + 세면용품(목욕 바구니 대신), 창가 화분, 책장 위 책
 	basin = put(ext("sf_wash_basin"), 482, 590, 0, 0, "G_Basin", s=1.2)
@@ -240,9 +261,9 @@ def girl_props(desk_top, side_top):
 	put(ext("book_encyclopedia_set_01"), 772, 660, 107, -90, "G_Books", s=0.9)
 	# 복도: 공중전화(벽, 앞면 확인 필요)·장화·쓰레기봉투
 	# 책상 위 자리 나누기(fx 0 = 방 쪽 → 1 = 벽 쪽, fy 0 = 남 → 1 = 북). 허공 소품을 밀어 넣기만 했더니 서로 겹침(사용자 11-30)
-	arrange_on_desk({"Desk_E_Lamp": (0.80, 0.88), "G_Notebook": (0.30, 0.86), "G_Pens": (0.82, 0.66), "G_Cup": (0.82, 0.48),
-		"G_Laptop": (0.40, 0.46), "G_Calendar": (0.74, 0.16)}, "Desk_E")
-	keep_on_desk(("G_Laptop", "G_Calendar", "G_Pens", "G_Notebook", "G_Cup", "Desk_E_Papers", "Desk_E_Lamp"), "Desk_E")
+	arrange_on_desk({"Desk_E_Lamp": (0.80, 0.14), "G_Notebook": (0.30, 0.86), "G_Pens": (0.82, 0.66), "G_Cup": (0.82, 0.48),
+		"G_Laptop": (0.40, 0.46), "G_Calendar": (0.84, 0.88), "G_Eraser": (0.55, 0.70)}, "Desk_E")
+	keep_on_desk(("G_Laptop", "G_Calendar", "G_Pens", "G_Notebook", "G_Cup", "Desk_E_Lamp", "G_Eraser"), "Desk_E")
 	put(ext("korean_public_payphone_01"), 55, CW / 2 - 16, 105, 180, "C_Payphone", folder="HQ")  # 처음 x 120은 옷걸이 막대가 관통
 	put(ext("rubber_boots"), 345, CW / 2 - 18, 0, 90, "C_Boots", skip=("dirt",), folder="HQ")
 	put(ext("trashbag"), 1160, 40, 0, 30, "C_Trashbag", folder="HQ")
@@ -534,6 +555,8 @@ def furnish():
 	place(f("Props/SM_Dustbin_01"), 600, 690, 0, 0, "Bin")
 	place(f("Cushion/SM_FloorCushion_01"), 600, 560, 0, 0, "Cushion")
 	place(f("Light/SM_Tablelamp_01"), 640, 650, 72, 0, "Lamp")
+	arrange_on_desk({"G_Mirror": (0.50, 0.78), "Lamp": (0.12, 0.72), "G_Makeup": (0.30, 0.30), "G_Comb": (0.62, 0.28), "G_Dryer": (0.88, 0.62)}, "Desk")
+	keep_on_desk(("G_Mirror", "Lamp", "G_Makeup", "G_Comb", "G_Dryer"), "Desk")
 	# 복도: 신발장 대신 낡은 선반 · 난로 · 의자 · 칠판(게시판 대용)
 	# 자리 [작업값] — 사용자 걸어 보기(11-30)로 옮김: 장은 세면실 문 앞을 막아 서쪽으로, 난로는 정수기에 붙어 창 밑으로
 	place(mq("shelf_wooden_old"), 110, CW / 2 - 25, 0, 180, "C_Shelf")
