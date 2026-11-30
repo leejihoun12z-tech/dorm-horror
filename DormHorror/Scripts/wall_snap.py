@@ -7,26 +7,31 @@ import unreal
 eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 DIRS = {"+x": (1, 0), "-x": (-1, 0), "+y": (0, 1), "-y": (0, -1)}
 
-# (이름, 라벨 앞글자들, 방향 또는 None = 가장 가까운 벽, 위 소품 같이 옮김, 받침으로 맞아도 되는 라벨 앞글자)
+# (이름, 라벨 앞글자들, 방향 또는 None = 가장 가까운 벽, 위 소품 같이 옮김, 기둥 피하기)
+# 기둥 피하기: 벽은 평면이 아님 — 기둥·징두리가 회벽보다 7~16 cm 튀어나옴. 기둥에 걸치면 기둥에만 닿고 회벽에서 뜸(사용자 11-30)
+#   → 같은 높이로 벽을 따라 2 cm마다 쏴서 기둥 자리를 찾고, 물건 폭이 들어가는 회벽 칸으로 옆으로 옮긴 뒤 깊이를 맞춤
 SPECS = [
-	("201 게시판", ("Wall_Pinboard",), "+x", False, ()),
-	("201 거울", ("Wall_Mirror",), "-y", False, ()),
-	("201 벽 선반", ("Wall_Shelf_W", "Wall_Shelf_Basket"), "-x", False, ()),
-	("201 침대 위 전구·사진 줄", ("Bulb_", "Wire_", "BedPhoto_"), "-x", False, ()),
-	("201 창 커튼", ("Curtain_",), "+y", False, ()),
-	("201 티셔츠 고리", ("G_Clothes_Hook",), "-y", False, ()),
-	("201 동쪽 책상", ("Desk_E",), "+x", True, ()),
-	("201 창가 책상", ("Desk",), "+y", True, ()),
-	("201 책장", ("Shelf",), "+x", True, ()),
-	("201 찬장", ("Cupboard",), "+x", True, ()),
-	("복도 벽시계", ("C_Clock",), "+y", False, ()),
-	("복도 공중전화", ("C_Payphone",), "+y", False, ()),
-	("복도 옷걸이 막대", ("C_Rack",), "+y", False, ()),
-	("복도 비상구 표시", ("C_ExitSign",), "+x", False, ()),
-	("세면실 드라이어", ("Wash_Dryer",), "+x", False, ()),
-	("세면실 비누", ("Wash_Soap",), "+x", False, ()),
-	("현관 벽시계", ("Entry_Clock",), "-x", False, ()),
+	("201 게시판(메모·사진 같이)", ("Wall_Pinboard", "Memo_", "Photo_"), "+x", False, True),
+	("201 거울", ("Wall_Mirror",), "-y", False, True),
+	("201 벽 선반", ("Wall_Shelf_W", "Wall_Shelf_Basket"), "-x", False, True),
+	("201 창 커튼", ("Curtain_",), "+y", False, False),
+	("201 티셔츠 고리", ("G_Clothes_Hook",), "-y", False, True),
+	("201 동쪽 책상", ("Desk_E",), "+x", True, False),
+	("201 창가 책상", ("Desk",), "+y", True, False),
+	("201 책장", ("Shelf",), "+x", True, False),
+	("201 찬장", ("Cupboard",), "+x", True, False),
+	("복도 벽시계", ("C_Clock",), "+y", False, True),
+	("복도 공지문", ("C_Notice_",), "+y", False, True),
+	("복도 공중전화", ("C_Payphone",), "+y", False, True),
+	("복도 옷걸이 막대", ("C_Rack",), "+y", False, True),
+	("세면실 드라이어", ("Wash_Dryer",), "+x", False, False),
+	("세면실 비누", ("Wash_Soap",), "+x", False, False),
+	("현관 벽시계", ("Entry_Clock",), "-x", False, False),
 ]
+# 벽에 거는 물건(서로 겹치지 않게 자리 계산에 넣음)
+WALL_ITEMS = ("Wall_", "Memo_", "Photo_", "G_Clothes_Hook", "Decor_", "C_Clock", "C_Notice", "C_Payphone", "C_Rack", "C_ElecPanel", "Wash_Dryer", "Wash_Mirror", "Entry_Clock")
+# 벽·바닥·구조물(옆 물건 자리 계산에서 뺌)
+STRUCT_LIKE = ("R_", "W_", "End_", "Ceil", "Floor", "Ground", "Roof", "Wash_Tile", "Wash_Paint", "Wash_Floor", "Wash_Ceil", "Entry_", "Door_", "C_Transom", "Sign_", "Card_", "Decor_Door", "Fluo", "Lamp_")
 EXACT = {"Desk", "Desk_E", "Shelf", "Cupboard"}  # 이름이 꼭 같아야 하는 받침 — 앞글자로 찾으면 Desk_E_Lamp까지 받침으로 잡혀 높이가 틀려 위 소품을 못 옮겼음
 
 
@@ -92,11 +97,121 @@ def _wall_dist(world, grp, ignore, d):
 	return best
 
 
+def _scan(world, d, front, a0, a1, z, ignore, step=2.0):
+	"""벽 방향 d로, 벽을 따라 a0..a1을 step마다 쏴서 (a, 벽 좌표) 목록. front = 쏘기 시작하는 방 쪽 좌표"""
+	dx, dy = d
+	out = []
+	a = a0
+	while a <= a1:
+		s = unreal.Vector(front, a, z) if dx else unreal.Vector(a, front, z)
+		e = unreal.Vector(front + dx * 150, a, z) if dx else unreal.Vector(a, front + dy * 150, z)
+		h = unreal.SystemLibrary.line_trace_single(world, s, e, unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, True, ignore, unreal.DrawDebugTrace.NONE, True)
+		if h is not None and not h.to_tuple()[1]:
+			p = h.to_tuple()[4]
+			out.append((a, p.x if dx else p.y))
+		a += step
+	return out
+
+
+def plaster_spans(world, d, front, a0, a1, zs, ignore, tol=1.5, near=None):
+	"""회벽 칸들 [(시작, 끝)]과 회벽 좌표. 모든 높이 zs에서 회벽이어야 칸으로 봄.
+	회벽 = near(물건 둘레, 없으면 전체) 안에서 가장 흔한 깊이. 처음엔 "가장 깊은 면"으로 잡았더니 문짝(회벽보다 24 cm 뒤)이
+	회벽으로 잡혀 옷 고리가 문 구멍으로 185 cm 옮겨졌음 · 기둥(앞으로 튀어나옴)도 문 구멍(뒤로 빠짐)도 회벽이 아님"""
+	dx, dy = d
+	sgn = dx or dy
+	free = None
+	deeps = []
+	for z in zs:
+		sm = _scan(world, d, front, a0, a1, z, ignore)
+		if not sm:
+			return [], None
+		loc = [w * sgn for a, w in sm if near is None or near[0] <= a <= near[1]] or [w * sgn for _, w in sm]
+		hist = {}
+		for v in loc:
+			hist[round(v)] = hist.get(round(v), 0) + 1
+		mode = max(hist.items(), key=lambda kv: (kv[1] + hist.get(kv[0] - 1, 0) + hist.get(kv[0] + 1, 0), kv[0]))[0]
+		deeps.append(mode)
+		ok = {round(a, 1) for a, w in sm if abs(w * sgn - mode) <= tol}
+		free = ok if free is None else free & ok
+	pts = sorted(free or [])
+	spans = []
+	for a in pts:
+		if spans and a - spans[-1][1] <= 2.5:
+			spans[-1][1] = a
+		else:
+			spans.append([a, a])
+	return [tuple(sp) for sp in spans], sorted(deeps)[len(deeps) // 2] * sgn
+
+
+def _avoid_posts(world, grp, d, ignore, margin=2.0, ignore_occ=()):
+	"""grp를 벽을 따라 옮겨 기둥에 안 걸치게. 옮긴 거리(cm) 또는 None(맞는 칸 없음)"""
+	lo, hi = _bounds(grp)
+	dx, dy = d
+	k = 1 if dx else 0  # 벽을 따라가는 축
+	front = (lo[0] - 5 if dx > 0 else hi[0] + 5) if dx else (lo[1] - 5 if dy > 0 else hi[1] + 5)
+	c = (lo[k] + hi[k]) / 2
+	w = hi[k] - lo[k]
+	zs = [lo[2] + 2, (lo[2] + hi[2]) / 2, hi[2] - 2]
+	# 찾는 범위 = 같은 공간 안(옆 벽까지) — 처음엔 ±220 cm를 그대로 봐서 거울이 옆 방 쪽(방 밖)으로 115 cm 옮겨졌음
+	zc = (lo[2] + hi[2]) / 2
+	lim = []
+	for sgn2 in (-1, 1):
+		s0 = unreal.Vector(front, c, zc) if dx else unreal.Vector(c, front, zc)
+		e0 = unreal.Vector(front, c + sgn2 * 300, zc) if dx else unreal.Vector(c + sgn2 * 300, front, zc)
+		h = unreal.SystemLibrary.line_trace_single(world, s0, e0, unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, True, ignore, unreal.DrawDebugTrace.NONE, True)
+		if h is not None and not h.to_tuple()[1]:
+			p = h.to_tuple()[4]
+			lim.append(p.y if dx else p.x)
+		else:
+			lim.append(c + sgn2 * 220)
+	spans, _ = plaster_spans(world, d, front, max(c - 220, lim[0] + 1), min(c + 220, lim[1] - 1), zs, ignore, near=(c - w / 2 - 40, c + w / 2 + 40))
+	# 같은 벽에 이미 있는 다른 물건 자리도 뺌 — 기둥만 피하면 옆 물건과 겹침(옷걸이 막대가 공중전화와 22% 겹쳤음, audit)
+	occ = []
+	for a in unreal.get_editor_subsystem(unreal.EditorActorSubsystem).get_all_level_actors():
+		if a in grp or a in ignore_occ or not isinstance(a, unreal.StaticMeshActor) or not a.get_actor_label().startswith(WALL_ITEMS):
+			continue  # 벽에 거는 물건끼리만 — 책상·스탠드 같은 바닥·책상 위 물건까지 넣으면 들어갈 칸이 없어져 엉뚱하게 옮겨졌음
+		o, e = a.get_actor_bounds(False)
+		lo2 = [o.x - e.x, o.y - e.y, o.z - e.z]
+		hi2 = [o.x + e.x, o.y + e.y, o.z + e.z]
+		kd = 0 if dx else 1
+		near_wall = (hi2[kd] >= (hi[kd] if (dx or dy) > 0 else lo[kd]) - 40) if (dx or dy) > 0 else (lo2[kd] <= lo[kd] + 40)
+		if near_wall and min(hi2[2], hi[2]) - max(lo2[2], lo[2]) > 4.0 and (hi2[k] - lo2[k]) < 150:  # 높이로 4 cm 넘게 겹칠 때만(위아래로 붙은 시간표·게시판은 괜찮음)
+			occ.append((lo2[k], hi2[k]))
+	cut = []
+	for s0, s1 in spans:
+		segs = [(s0, s1)]
+		for o0, o1 in occ:
+			nxt = []
+			for a0, a1 in segs:
+				if o1 <= a0 or o0 >= a1:
+					nxt.append((a0, a1))
+				else:
+					if o0 > a0:
+						nxt.append((a0, o0))
+					if o1 < a1:
+						nxt.append((o1, a1))
+			segs = nxt
+		cut += segs
+	spans = cut
+	best = None
+	for s0, s1 in spans:
+		if s1 - s0 < w + 2 * margin:
+			continue
+		lo_c, hi_c = s0 + margin + w / 2, s1 - margin - w / 2
+		nc = min(max(c, lo_c), hi_c)
+		if best is None or abs(nc - c) < abs(best):
+			best = nc - c
+	if best is not None and abs(best) > 60:  # 너무 멀리 가면 다른 자리(문 등)로 넘어감 — 그대로 두고 로그로 알림(공지문이 126 cm 옮겨질 뻔함)
+		log(f"  옆으로 {best:.0f} cm는 너무 멀어 그대로 둠")
+		return None
+	return best
+
+
 def snap_all():
 	world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
 	acts = eas.get_all_level_actors()
 	movers = [a for a in acts if any(_match(a, sp[1]) for sp in SPECS)]
-	for name, prefixes, dname, carry, _ in SPECS:
+	for name, prefixes, dname, carry, posts in SPECS:
 		grp = [a for a in acts if _match(a, prefixes)]
 		if not grp:
 			continue
@@ -104,6 +219,16 @@ def snap_all():
 			grp = grp + _on_top(grp, acts)
 		ignore = list(set(grp) | set(movers)) + [a for a in acts if not isinstance(a, unreal.StaticMeshActor)]
 		dirs = [DIRS[dname]] if dname else list(DIRS.values())
+		if posts and dname:
+			sh = _avoid_posts(world, grp, DIRS[dname], ignore, ignore_occ=[a for a in acts if a.get_actor_label().startswith(STRUCT_LIKE)])
+			if sh is None:
+				log(f"{name}: 기둥 사이에 들어갈 칸 없음")
+			elif abs(sh) >= 0.5:
+				dx, dy = DIRS[dname]
+				v = unreal.Vector(0, sh, 0) if dx else unreal.Vector(sh, 0, 0)
+				for a in grp:
+					a.set_actor_location(a.get_actor_location() + v, False, False)
+				log(f"{name}: 기둥 피해 옆으로 {sh:.0f} cm")
 		cand = [(dd, _wall_dist(world, grp, ignore, dd)) for dd in dirs]
 		cand = [(dd, dist) for dd, dist in cand if dist is not None and dist <= 60]
 		if not cand:
@@ -121,21 +246,53 @@ def snap_all():
 	papers = {}
 	for a in acts:
 		lb = a.get_actor_label()
-		if lb.startswith(("Memo_", "Photo_")) or (lb.startswith("Decor_") and not lb.startswith(("Decor_Door_", "Decor_Suitcase", "Decor_Basket", "Decor_UnderBed", "Decor_FloorBasket"))):
+		if (lb.startswith("Decor_") and not lb.startswith(("Decor_Door_", "Decor_Suitcase", "Decor_Basket", "Decor_UnderBed", "Decor_FloorBasket"))):
 			key = lb.split("_Tape")[0].replace("_img", "")
 			papers.setdefault(key, []).append(a)
 	allpapers = [a for g in papers.values() for a in g]
 	n = 0
+	walls = ("R_", "W_", "End_", "Wash_Tile", "Wash_Paint", "Entry_Wall", "Entry_Wain", "Entry_WestWall")
 	for key, grp in papers.items():
-		ignore = list(set(allpapers)) + [a for a in acts if not isinstance(a, unreal.StaticMeshActor)]
+		ignore = [a for a in acts if not a.get_actor_label().startswith(walls)]
 		cand = [(dd, _wall_dist(world, grp, ignore, dd)) for dd in DIRS.values()]
 		cand = [(dd, dist) for dd, dist in cand if dist is not None and dist <= 25]
 		if not cand:
 			continue
 		(dx, dy), dist = min(cand, key=lambda c: c[1])
+		sh = _avoid_posts(world, grp, (dx, dy), ignore, ignore_occ=[a for a in acts if a.get_actor_label().startswith(STRUCT_LIKE)])
+		if sh is not None and abs(sh) >= 0.5:
+			v = unreal.Vector(0, sh, 0) if dx else unreal.Vector(sh, 0, 0)
+			for a in grp:
+				a.set_actor_location(a.get_actor_location() + v, False, False)
+			log(f"종이 {key}: 기둥 피해 옆으로 {sh:.0f} cm")
+		dist = _wall_dist(world, grp, ignore, (dx, dy))
+		if dist is None:
+			continue
 		mv = dist - 0.25
 		if abs(mv) >= 0.3:
 			for a in grp:
 				a.set_actor_location(a.get_actor_location() + unreal.Vector(dx * mv, dy * mv, 0), False, False)
 			n += 1
 	log(f"종이·메모 {n}/{len(papers)}장 면에 붙임")
+
+
+
+def snap_up(prefixes=("Lamp_0",)):
+	"""천장 등(펜던트)이 천장에서 떨어져 떠 있지 않게 위로 붙임(audit: 31 cm 뜸)"""
+	world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+	acts = eas.get_all_level_actors()
+	for p in prefixes:
+		grp = [a for a in acts if a.get_actor_label().startswith(p) and isinstance(a, unreal.StaticMeshActor)]
+		if not grp:
+			continue
+		lo, hi = _bounds(grp)
+		cx, cy = (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2
+		ign = grp + [a for a in acts if not isinstance(a, unreal.StaticMeshActor)]
+		h = unreal.SystemLibrary.line_trace_single(world, unreal.Vector(cx, cy, hi[2] - 1), unreal.Vector(cx, cy, hi[2] + 200), unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, True, ign, unreal.DrawDebugTrace.NONE, True)
+		if h is None or h.to_tuple()[1]:
+			continue
+		mv = h.to_tuple()[4].z - hi[2] - 0.2
+		if mv > 0.5:
+			for a in grp:
+				a.set_actor_location(a.get_actor_location() + unreal.Vector(0, 0, mv), False, False)
+			log(f"{p}: 천장으로 {mv:.0f} cm")

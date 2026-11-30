@@ -268,7 +268,7 @@ def entrance(g):
 	for lb, y0, y1, z0, z1 in (("L", -84, -2, LOW + 6, 220), ("R", 2, 84, LOW + 6, 220), ("T", -84, 84, 226, 240)):
 		box(f"Entry_Glass_{lb}", X0 - 6, X0 - 4, y0, y1, z0, z1, glass, folder=F)
 	for lb, y in (("L", -12), ("R", 12)):
-		box(f"Entry_Handle_{lb}", X0 + 0, X0 + 3, y - 1, y + 1, 90, 130, metal, folder=F)
+		box(f"Entry_Handle_{lb}", X0 - 4, X0 - 1, y - 1, y + 1, 90, 130, metal, folder=F)  # 유리(X0-6..-4)에 붙임 — 처음엔 4 cm 떠 있었음(audit)
 	box("Entry_Mat", X0 + 10, X0 + 110, -60, 60, LOW, LOW + 1, mat, folder=F)
 
 	# 신발장(북쪽 벽, 앞 = -y): 9칸 × 4단, 칸마다 이름표 [방 번호 칸 — building-layout §19-2]

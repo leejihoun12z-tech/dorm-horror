@@ -177,8 +177,17 @@ def soften(g):
 	if west and bunk:
 		lo_w, hi_w = bounds(west)
 		lo_b, hi_b = bounds([a for a in bunk if a.get_actor_label() == "Bunk_W"])
-		x = hi_w[0]  # 서쪽 벽 안쪽 면(방 쪽 = x 큰 쪽)
-		y0, y1 = lo_b[1] + 10, hi_b[1] - 10
+		# 벽 모듈 bounds(hi_w)는 기둥 면이라 회벽에서 10 cm 뜸 + 줄이 기둥을 가로지름(사용자 11-30) → 회벽 칸·회벽 면을 쏴서 찾음
+		import wall_snap
+		world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+		ign = [a for a in eas.get_all_level_actors() if not a.get_actor_label().startswith(("R_West", "W_", "End_"))]
+		spans, deep = wall_snap.plaster_spans(world, (-1, 0), lo_b[0] + 30, lo_b[1], hi_b[1], (180.0, 205.0, 228.0), ign)
+		spans = [sp for sp in spans if sp[1] - sp[0] > 40]
+		if spans and deep is not None:
+			s0, s1 = max(spans, key=lambda sp: sp[1] - sp[0])
+			x, y0, y1 = deep, s0 + 6, s1 - 6
+		else:
+			x, y0, y1 = hi_w[0], lo_b[1] + 10, hi_b[1] - 10
 		glow = R.mi("MI_HQ_Bulb", flat, {"GX": 1000, "GY": 1000, "LW": 0, "Var": 0, "Rough": 0.3}, {"Col": (1.0, 0.8, 0.5), "Col2": (1.0, 0.8, 0.5), "Emissive": (40.0, 22.0, 8.0)})
 		wire = make_color_mat("M_HQ_Wire", (0.05, 0.05, 0.05), 0.5)
 		n = 14
@@ -192,7 +201,7 @@ def soften(g):
 				z2 = 205 - 12 * math.sin(math.pi * (i + 1) / n)
 				ang = math.degrees(math.atan2(z2 - z, y2 - y))
 				w = slab(f"Wire_{i}", (x + 1.0, (y + y2) / 2, (z + z2) / 2), (0.4, math.hypot(y2 - y, z2 - z), 0.4), 0, wire)
-				w.set_actor_rotation(unreal.Rotator(roll=ang, pitch=0.0, yaw=0.0), False)
+				w.set_actor_rotation(unreal.Rotator(roll=-ang, pitch=0.0, yaw=0.0), False)  # +ang면 기울기가 반대라 전선이 끊긴 막대처럼 보였음
 		for k, t in enumerate((0.25, 0.75)):  # 전구 빛 두 개(약하게)
 			pl = eas.spawn_actor_from_class(unreal.PointLight, unreal.Vector(x + 15, y0 + (y1 - y0) * t, 196))
 			pl.set_actor_label(f"BulbLight_{k}")
@@ -257,3 +266,35 @@ def extra(g, paper):
 	for i, (x, z, kind, yaw) in enumerate(((702, 160, "white", 0), (730, 155, "yellow", 0), (758, 162, "pink", 0))):
 		slab(f"C_Notice_{i}", (x, y, z), (21.0, 0.3, 29.7), yaw, paper[kind])
 	slab("C_Notice_Tape", (730, y - 0.2, 171), (6.0, 0.3, 2.0), 0, paper["white"])
+
+
+
+def relayout_string_lights():
+	"""침대 위 전구·사진 줄(Bulb_/Wire_/BedPhoto_/BulbLight_)을 서쪽 벽 회벽 칸 안 · 회벽 면으로 옮김.
+	2단계(finish_hq_slice.py)에서 부름 — 짓는 순간엔 벽 충돌이 아직 없어 기둥·회벽을 못 잼(look §15-16)"""
+	import wall_snap
+	world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+	acts = eas.get_all_level_actors()
+	grp = [a for a in acts if a.get_actor_label().startswith(("Bulb_", "Wire_", "BedPhoto_", "BulbLight_"))]
+	bunk = [a for a in acts if a.get_actor_label() == "Bunk_W"]
+	if not grp or not bunk:
+		return
+	lo_b, hi_b = bounds(bunk)
+	lo_g, hi_g = bounds([a for a in grp if isinstance(a, unreal.StaticMeshActor)])
+	ign = [a for a in acts if not a.get_actor_label().startswith(("R_West", "W_", "End_"))]
+	spans, deep = wall_snap.plaster_spans(world, (-1, 0), lo_b[0] + 30, lo_b[1] - 40, hi_b[1] + 40, (lo_g[2] + 2, (lo_g[2] + hi_g[2]) / 2, hi_g[2] - 2), ign)
+	spans = [sp for sp in spans if sp[1] - sp[0] > 40]
+	if not spans or deep is None:
+		log("전구 줄: 회벽 칸을 못 찾음")
+		return
+	s0, s1 = max(spans, key=lambda sp: sp[1] - sp[0])
+	y0n, y1n = s0 + 5, s1 - 5
+	k = (y1n - y0n) / max(1.0, hi_g[1] - lo_g[1])
+	dx = deep - lo_g[0] + 0.3
+	for a in grp:
+		l = a.get_actor_location()
+		a.set_actor_location(unreal.Vector(l.x + dx, y0n + (l.y - lo_g[1]) * k, l.z), False, False)
+		if a.get_actor_label().startswith("Wire_"):
+			sc = a.get_actor_scale3d()
+			a.set_actor_scale3d(unreal.Vector(sc.x, sc.y * k, sc.z))
+	log(f"전구 줄: 회벽 칸 y {y0n:.0f}..{y1n:.0f} · 벽 쪽으로 {dx:.1f} cm · 가로 {k:.2f}배")

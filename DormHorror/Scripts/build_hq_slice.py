@@ -520,7 +520,7 @@ def furnish():
 			# 벽 선반·상자: 처음 y 520은 벽 기둥을 관통(사용자 11-30) → 기둥 사이
 			shelf_w = place(f("Shelves/SM_Wallshelf_90"), 406, 574, 150, 90, "Wall_Shelf_W")
 			rest_on(place(f("SmallStorage/SM_Basket_02"), 412, 574, 162, 90, "Wall_Shelf_Basket"), top_z(shelf_w))
-			place(f("Props/SM_Mirror_Wall"), 720, 152, 150, 180, "Wall_Mirror")  # 방 앞벽 안쪽 면(R_Front_in y≈138+8) 바로 앞
+			place(f("Props/SM_Mirror_Wall"), 720, 152, 150, 0, "Wall_Mirror")  # yaw 180은 거울 면이 벽을 봐서 뒤판만 보였음(사용자 11-30 사진·audit 가까이 찍기)  # 방 앞벽 안쪽 면(R_Front_in y≈138+8) 바로 앞
 			place(f("Props/SM_UmbrellaStand"), 625, 170, 0, 0, "Umbrella")
 			girl_props(top_z(desk_e), top_z(side_a) if side_a else 71)
 		else:
@@ -540,7 +540,7 @@ def furnish():
 	# 난로(C_Stove)는 뺌: 리모델링한 기숙사에 옛 교실 난로가 어색함(사용자 11-30)
 	place(mq("chair_wooden_old_02"), 300, -CW / 2 + 35, 0, 20, "C_Chair")
 	# 칠판(C_Board)은 뺌: 교실 물건이고, 세면실 문 옆으로 옮겼더니 문틀과 겹침(사용자 11-30)
-	place(mq("rack_wooden_old_01"), 190, CW / 2 - 6, 170, 180, "C_Rack")  # 공중전화(x 55)와 안 겹치게
+	# 복도 옷걸이 막대(C_Rack)는 뺌: 공중전화 관통 → 기둥 가로지름 → 공중전화·분전함 사이 회벽 칸에 안 들어감(사용자 11-30 · audit)
 	# 2차(무료 1순위): 설비·데칼·창밖 (look-exploration §15-2)
 	cam = ext("security_camera_01")
 	if cam:
@@ -761,8 +761,8 @@ def main():
 	here = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.path.join(unreal.Paths.project_dir(), "Scripts")
 	if here not in sys.path:
 		sys.path.insert(0, here)
-	import wall_snap  # 벽에 붙는 물건·책상을 실제 벽면에(사용자 11-30) — 모든 물건을 놓은 뒤
-	wall_snap.snap_all()
+	# 벽 붙이기·검사는 여기서 하지 않음: 막 놓은 스캔 모델은 모양 충돌이 몇 초 뒤에야 만들어져서, 바로 쏜 선이 벽을 통과함
+	# (look §15-16 원인 7) → 2단계 Scripts/finish_hq_slice.py(-ExecCmds, 몇 초 기다린 뒤 붙이기·저장·검사)
 	les.save_current_level()
 	log(f"레벨 저장 {MAP}: 액터 {len(eas.get_all_level_actors())}개")
 

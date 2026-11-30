@@ -57,6 +57,7 @@
 - 고퀄 한 칸 덧칠 시안(중지, 기본 0 = 기존): `DORM_HQ_RENO=0|1|2`·`DORM_HQ_PAL=rose|mint|lavender|green` (`Scripts/hq_renovate.py`, look §15-9) · 천·소품 색 `DORM_HQ_SOFT=1|0`(기본 1, `Scripts/hq_soft.py`, §15-10)
 - 방 뼈대 비교 맵: `-ExecutePythonScript=DormHorror/Scripts/build_room_variants.py` → `/Game/Maps/Room_Variants`(A 콘크리트·B 신축·C 우리 키트·D 카툰·E Interiors A, x 0~4000) · 카툰 키트 가져오기 `DORM_TOON_DIR=<풀어 둔 폴더> import_toon_kits.py`
 - 모듈 키트(카툰/현실 모양 두 벌) 만들기: `-ExecutePythonScript=DormHorror/Scripts/build_kit.py` → 건물 짓기 때 환경 변수 `DORM_KIT_STYLE=Toon|Real|none`(기본 Toon)
+- **고퀄 한 칸 짓기는 두 단계 + 넘기기 전 확인**(look §15-16): ① `-ExecutePythonScript=DormHorror/Scripts/build_hq_slice.py` ② `-ExecCmds="py DormHorror/Scripts/finish_hq_slice.py"`(스캔 모델 충돌이 몇 초 뒤에 생겨서 기다린 뒤 벽 붙이기·검사 → `Saved/audit_HQ_Slice.json`) ③ 걸린 것·새로 놓은 것을 가까이 찍어 눈으로(`DORM_AUDIT_WATCH=<라벨,…>` → json `view` → `shoot_level.py`) ④ `dev/walk_test.py`. 짓기 스크립트 안에서 바로 선을 쏘지 말 것(다 통과함). 벽은 평면이 아님(기둥·징두리 7~16 cm) — 벽 물건은 `wall_snap.py` SPECS에 넣는다. 새 외부 모델은 따로 세워 가까이 보고 쓴다(열림·빠진 부분·앞 방향)
 - 스스로 플레이·찍기: `-ExecCmds="py DormHorror/Scripts/dev/shoot_play.py"` → `Saved/Screenshots/WindowsEditor/` (`shot showui` = UI 포함, `HighResShot`은 UI 빠짐) + 로그 `[DormShot]`.
 - 사용자 걸어 보기: `DormHorror/walk.bat` (편집기 없이 게임 창, 회색 상자) · `walk.bat HQ_Slice` = 고퀄 한 칸 + 캐릭터 카드. **게임 창이 열려 있으면 그 맵 짓기 저장이 조용히 실패함**(`Error moving file`) → 다시 짓기 전에 닫기 · 문·턱 통과 자동 시험 `-ExecCmds="py DormHorror/Scripts/dev/walk_test.py"`
 - 소스 파일에 한글이 있으면 UTF-8 BOM으로 저장(MSVC).
