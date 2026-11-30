@@ -27,7 +27,7 @@ BAR = 4
 rng = np.random.default_rng(3)
 
 # ---------- 화음 ----------
-NOTE = {"C": 0, "Db": 1, "D": 2, "Eb": 3, "E": 4, "F": 5, "Gb": 6, "G": 7, "Ab": 8, "A": 9, "Bb": 10, "B": 11}
+NOTE = {"C": 0, "Db": 1, "D": 2, "Eb": 3, "E": 4, "F": 5, "Gb": 6, "G": 7, "Ab": 8, "A": 9, "Bb": 10, "B": 11, "C#": 1, "D#": 3, "F#": 6, "G#": 8}
 QUAL = {"": (0, 4, 7), "maj7": (0, 4, 7, 11), "7": (0, 4, 7, 10), "m7": (0, 3, 7, 10), "m6": (0, 3, 7, 9),
         "7sus4": (0, 5, 7, 10), "6": (0, 4, 7, 9)}
 # 루트 없는 재즈 자리(베이스가 뿌리를 맡음) — 9·13음으로 부드럽고 어른스럽게
@@ -41,7 +41,7 @@ def chord(name):
 	if "/" in name:
 		name, b = name.split("/")
 		bass = NOTE[b]
-	root = name[:2] if len(name) > 1 and name[1] == "b" else name[:1]
+	root = name[:2] if len(name) > 1 and name[1] in "b#" else name[:1]
 	q = name[len(root):]
 	return NOTE[root], QUAL[q], JAZZ[q], bass
 
