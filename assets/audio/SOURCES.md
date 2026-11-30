@@ -14,6 +14,10 @@
 낮 방 소리: `python -I tools/audio/make_day_room.py <413852.wav> assets/audio` · 같이 들어 본 후보(안 씀): ciccarelli 568943 창밖 새소리 · jmbphilmes 129442 창 열린 방 (사용자 12-01 "방2")
 음악 시안: `python -I tools/audio/make_music_variants.py <Morning Sky 폴더> DormHorror/Saved/AudioPreview/음악` (원본은 git 제외 `DormHorror/Saved/AudioSrc/morning_sky/`)
 
+낮 음악 후보 2차(사용자 "좀 신나는데 계속 듣기 좋을만한", 12-01, 아직 고르기 전 · 모두 OpenGameArt CC0 · 원본 git 제외 `DormHorror/Saved/AudioSrc/day_cand/`):
+1 Quaint Town(neonarkade, /content/quaint-town LOOPABLE.mp3) · 2 Loop Town(Fupi, /content/loop-town) · 3 Hot Springs Town(Kistol, /content/hot-springs-town) · 4 Cozy Puzzle In-Game 1(MintoDog, /content/cozy-puzzle-in-game-1) · 5 Happy Clappy Loop(OwlishMedia, /content/happy-clappy-loop) · 6 Bluebonnet looped(Kistol, /content/bluebonnet) · 7 School Day(KiluaBoy, /content/school-day-rain-sun-loop) · 8 Feel Good Island(Brandon75689, /content/feel-good-island)
+직접 만든 곡: `python -I tools/audio/compose_day_theme.py <fluidsynth.exe> <GeneralUser-GS.sf2> <출력>` — 악보는 우리 것(손으로 씀) · 연주 FluidSynth 2.6.3(LGPL) + GeneralUser GS 2.0.3(S. Christian Collins, "개인·상업 음악 제작에 제한 없이") · 둘 다 git 제외 `DormHorror/Saved/AudioTools/`
+
 발소리 자르기: `python -I tools/audio/slice_steps.py --hall <368834.wav> assets/audio` (원본은 git 제외 — 위 링크에서 다시 받음)
 
 이전: craigsmith 480647(CC0) — 사용자 "너무 찌르는 소리"로 [폐기·대체] · 그 전: Vrymaa 하이힐(753290 타일·753292 마루, CC0) — 사용자 "좀 더 또각거리는 거"로 [폐기·대체] (12-01 비교 파일에서 3번 고름)
