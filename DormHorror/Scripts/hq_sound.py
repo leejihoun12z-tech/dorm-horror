@@ -20,6 +20,22 @@ def log(msg):
 	unreal.log(f"[DormSound] {msg}")
 
 
+# 소리 자산 자체 볼륨 [작업값] — 놓인 AmbientSound 볼륨(_place)과 곱해짐. 맵을 다시 짓지 않고 크기만 고칠 때 이 표 + apply_asset_volumes()
+# 12-01 게임 중 녹음(복도 서 있기·걷기): 낮 = 음악 -33·방 -35 dB에 발소리 봉우리 -26.5 → 발소리가 4 dB밖에 안 뜸(밤은 5~10 dB, 사용자 "좋아")
+#   → 낮 음악 -5 dB·방 -7 dB · 리미널 = 음악 -36 dB로 웅웅(-30)에 묻힘 → 음악 +4 dB·리미널 바탕 -3.5 dB
+ASSET_VOL = {"music_day": 0.56, "day_room": 0.45, "music_liminal": 1.6, "liminal_room": 0.67}
+
+
+def apply_asset_volumes():
+	"""이미 가져온 소리 자산의 볼륨만 ASSET_VOL로 바꿔 저장(맵은 안 건드림)"""
+	for name, v in ASSET_VOL.items():
+		sw = unreal.load_asset(f"{DEST}/SW_{name}")
+		if sw:
+			sw.set_editor_property("volume", v)
+			eal.save_loaded_asset(sw)
+			log(f"자산 볼륨 SW_{name} = {sw.get_editor_property('volume')}")
+
+
 def _import(name, loop=True):
 	src = os.path.normpath(os.path.join(unreal.Paths.project_dir(), "..", "assets", "audio", f"{name}.wav"))
 	if not os.path.exists(src):
@@ -36,6 +52,8 @@ def _import(name, loop=True):
 	sw = unreal.load_asset(f"{DEST}/SW_{name}")
 	if sw:
 		sw.set_editor_property("looping", loop)
+		if name in ASSET_VOL:
+			sw.set_editor_property("volume", ASSET_VOL[name])
 		eal.save_loaded_asset(sw)
 	return sw
 
