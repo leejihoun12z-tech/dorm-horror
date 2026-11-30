@@ -791,6 +791,9 @@ def main():
 	here = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.path.join(unreal.Paths.project_dir(), "Scripts")
 	if here not in sys.path:
 		sys.path.insert(0, here)
+	if os.environ.get("DORM_HQ_FINISH", "1") == "1":  # 재질 다듬기: 회벽·천장 결·색 + 어색한 재질(hq_finish.py, look §15-19)
+		import hq_finish
+		hq_finish.finish(globals())
 	if os.environ.get("DORM_HQ_MOODS", "1") == "1":  # 분위기 세 벌(낮·밤·리미널) — 플레이 중 C++가 태그로 고름(hq_lighting.py, look §15-18)
 		import hq_lighting
 		import hq_spaces

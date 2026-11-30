@@ -1,0 +1,175 @@
+"""재질 다듬기(사용자 12-01 걸어 보기: 재질이 어색한 것 + "벽이랑 천장이 너무 그냥 하얀색이라 퀄리티가 떨어져 보여") — look §15-19
+build_hq_slice.py에서 카드 놓은 뒤·분위기(hq_lighting) 전에 부름(DORM_HQ_FINISH=1, 기본).
+- 회벽·천장: 깨끗한 칠한 회벽 텍스처(tools/look/make_plaster.py, Megascans Moldy Plaster의 고운 결만) + 색(Tint)
+  · 벽 = 아이보리 Lab(87, 1, 7) — 스캔 벽 모듈은 tools/look/plaster_tone.py로 같은 색을 텍스처에 입힘 · 천장 = 따뜻한 흰색 Lab(92, 0.5, 4)
+- 고른 것: 1 벽거울(새까맘 → 부드러운 거울) · 3 검정 서류가방(뺌) · 6 분전함 · 7 미닫이문 유리(흰 판 → 반투명 젖빛) · 9 세면실 칸막이 · 10 샤워 커튼(금속판처럼 → 천) · 12 현관 우편함
+- 현관과 복도 창 모듈이 만나는 모서리: 스캔 기둥의 들쭉날쭉한 옆선 사이로 흰 벽이 보임 → 곧은 나무 덧댐
+환경 변수: DORM_HQ_PLASTER_DIR = make_plaster.py 출력 폴더(T_HQ_Plaster_*.png)
+"""
+import os
+
+import unreal
+
+eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+eal = unreal.EditorAssetLibrary
+mel = unreal.MaterialEditingLibrary
+at = unreal.AssetToolsHelpers.get_asset_tools()
+DEST = "/Game/Ext/HQ/Plaster"
+HQ = "/Game/Ext/HQ"
+SURF = "/Game/Ext/Masters/M_ExtSurface"
+
+# 색 = 선형 Tint(텍스처 바탕 평균 0.925로 나눔) [작업값] — sRGB는 주석
+TINTS = {
+	"MI_HQ_PlasterIvory": ((0.819, 0.748, 0.658), 150.0),  # 벽 아이보리 sRGB(226,217,205)
+	"MI_HQ_CeilWarm": ((0.911, 0.867, 0.809), 220.0),      # 천장 sRGB(236,231,224)
+	"MI_HQ_PanelPaint": ((0.648, 0.610, 0.539), 40.0),     # 분전함 베이지 회색 sRGB(203,198,187)
+	"MI_HQ_MailPaint": ((0.578, 0.624, 0.599), 40.0),      # 우편함 연회녹 sRGB(193,200,196)
+	"MI_HQ_StallHPL": ((0.607, 0.528, 0.450), 30.0),       # 칸막이 따뜻한 베이지 sRGB(197,186,173)
+}
+
+
+def log(msg):
+	unreal.log(f"[DormFinish] {msg}")
+
+
+def _import_tex(src, name, normal=False, linear=False):
+	task = unreal.AssetImportTask()
+	task.set_editor_property("filename", src)
+	task.set_editor_property("destination_path", DEST)
+	task.set_editor_property("destination_name", name)
+	task.set_editor_property("automated", True)
+	task.set_editor_property("replace_existing", True)
+	task.set_editor_property("save", False)
+	at.import_asset_tasks([task])
+	t = unreal.load_asset(f"{DEST}/{name}")
+	if t:
+		if normal:
+			t.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
+			t.set_editor_property("srgb", False)
+		elif linear:
+			t.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_GRAYSCALE)
+			t.set_editor_property("srgb", False)
+		eal.save_loaded_asset(t)
+	return t
+
+
+def _mi(name, tint, tiling, tex):
+	p = f"{HQ}/{name}"
+	mi = unreal.load_asset(p) if eal.does_asset_exist(p) else at.create_asset(name, HQ, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+	mel.set_material_instance_parent(mi, unreal.load_asset(SURF))
+	mel.set_material_instance_texture_parameter_value(mi, "BaseColorTex", tex["bc"])
+	mel.set_material_instance_texture_parameter_value(mi, "NormalTex", tex["nm"])
+	mel.set_material_instance_texture_parameter_value(mi, "RoughTex", tex["rg"])
+	mel.set_material_instance_vector_parameter_value(mi, "Tint", unreal.LinearColor(*tint, 1.0))
+	mel.set_material_instance_scalar_parameter_value(mi, "Tiling", tiling)
+	eal.save_loaded_asset(mi)
+	return mi
+
+
+def _mat(name, rgb, rough, metallic=0.0, opacity=None, two_sided=False):
+	p = f"{HQ}/{name}"
+	if eal.does_asset_exist(p):
+		eal.delete_asset(p)
+	m = at.create_asset(name, HQ, unreal.Material, unreal.MaterialFactoryNew())
+	c = mel.create_material_expression(m, unreal.MaterialExpressionConstant3Vector, -400, 0)
+	c.set_editor_property("constant", unreal.LinearColor(*rgb, 1.0))
+	mel.connect_material_property(c, "", unreal.MaterialProperty.MP_BASE_COLOR)
+	for val, prop, y in ((rough, unreal.MaterialProperty.MP_ROUGHNESS, 150), (metallic, unreal.MaterialProperty.MP_METALLIC, 300)):
+		k = mel.create_material_expression(m, unreal.MaterialExpressionConstant, -400, y)
+		k.set_editor_property("r", val)
+		mel.connect_material_property(k, "", prop)
+	if opacity is not None:
+		m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+		m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE)
+		o = mel.create_material_expression(m, unreal.MaterialExpressionConstant, -400, 450)
+		o.set_editor_property("r", opacity)
+		mel.connect_material_property(o, "", unreal.MaterialProperty.MP_OPACITY)
+	if two_sided:
+		m.set_editor_property("two_sided", True)
+	mel.recompile_material(m)
+	eal.save_loaded_asset(m)
+	return m
+
+
+def _set_all(a, mat):
+	for c in a.get_components_by_class(unreal.StaticMeshComponent):
+		for i in range(c.get_num_materials()):
+			c.set_material(i, mat)
+
+
+def _uses(a, mat_name):
+	for c in a.get_components_by_class(unreal.StaticMeshComponent):
+		for i in range(c.get_num_materials()):
+			m = c.get_material(i)
+			if m and m.get_name() == mat_name:
+				return True
+	return False
+
+
+def finish(g):
+	d = os.environ.get("DORM_HQ_PLASTER_DIR", "")
+	tex = {}
+	if d and os.path.isdir(d):
+		tex = {
+			"bc": _import_tex(os.path.join(d, "T_HQ_Plaster_BaseColor.png"), "T_HQ_Plaster_BaseColor"),
+			"nm": _import_tex(os.path.join(d, "T_HQ_Plaster_Normal.png"), "T_HQ_Plaster_Normal", normal=True),
+			"rg": _import_tex(os.path.join(d, "T_HQ_Plaster_Roughness.png"), "T_HQ_Plaster_Roughness", linear=True),
+		}
+	else:
+		log("DORM_HQ_PLASTER_DIR 없음 — 회벽 텍스처 없이 색만 못 바꿈(나머지는 계속)")
+	mi = {k: _mi(k, t, tl, tex) for k, (t, tl) in TINTS.items()} if tex else {}
+	frost = _mat("M_HQ_FrostGlass", (0.80, 0.86, 0.88), 0.3, opacity=0.55)
+	# 거울: 1차 금속 거울(0.12)도 새까맘 — Lumen 반사가 화면 밖(카메라 뒤 방)을 못 찾아 검정이 됨 → 금속 아닌 은은한 회청색 유리처럼(반사는 살짝만)
+	mirror = _mat("M_HQ_MirrorSoft", (0.62, 0.67, 0.70), 0.08)
+	curtain = _mat("M_HQ_ShowerCurtain3", (0.86, 0.93, 0.92), 0.95, two_sided=True)
+	n = {}
+
+	def bump(k):
+		n[k] = n.get(k, 0) + 1
+
+	for a in eas.get_all_level_actors():
+		lb = a.get_actor_label()
+		if lb.startswith("G_SchoolBag"):  # 3 검정 가죽 서류가방(회사원 가방 같아 기숙사와 안 맞음)
+			a.destroy_actor()
+			bump("서류가방 뺌")
+			continue
+		if not isinstance(a, unreal.StaticMeshActor):
+			continue
+		if lb == "Wall_Mirror":  # 1 거울면(MI_Mirror)이 새까맘 → 부드러운 금속 거울
+			for c in a.get_components_by_class(unreal.StaticMeshComponent):
+				for i in range(c.get_num_materials()):
+					m = c.get_material(i)
+					if m and m.get_name() == "MI_Mirror":
+						c.set_material(i, mirror)
+						bump("거울")
+		elif lb.startswith("Door_") and "_Glass" in lb:  # 7 미닫이문 유리
+			_set_all(a, frost)
+			bump("문 유리")
+		elif lb.startswith("Shower_Curtain"):  # 10 샤워 커튼
+			_set_all(a, curtain)
+			bump("샤워 커튼")
+		elif not mi:
+			continue
+		elif lb == "C_ElecPanel":  # 6 분전함
+			_set_all(a, mi["MI_HQ_PanelPaint"])
+			bump("분전함")
+		elif lb == "Mail_Body":  # 12 현관 우편함
+			_set_all(a, mi["MI_HQ_MailPaint"])
+			bump("우편함")
+		elif lb.startswith("Stall_") and not lb.startswith(("Stall_Leg", "Stall_Top", "Stall_Toilet")):  # 9 칸막이
+			_set_all(a, mi["MI_HQ_StallHPL"])
+			bump("칸막이")
+		elif lb.endswith("_Ceil"):  # 천장(현관·세면실)
+			_set_all(a, mi["MI_HQ_CeilWarm"])
+			bump("천장")
+		elif _uses(a, "M_HQ_Plaster") or _uses(a, "M_HQ_WetPaint"):  # 상자 회벽(현관·세면실 칠·문 위 덩어리)
+			_set_all(a, mi["MI_HQ_PlasterIvory"])
+			bump("회벽")
+	# 현관–복도 모서리 덧댐(스캔 창 모듈 기둥의 들쭉날쭉한 옆선 가림)
+	box = g["box"]
+	wood = unreal.load_asset("/Game/JapaneseFurniture_Modern/Materials/Wood/MI_Wood")
+	if wood:
+		for lb, y0, y1 in (("N", 113.0, 127.0), ("S", -127.0, -113.0)):
+			box(f"Entry_Trim_{lb}", -3.0, 11.0, y0, y1, 0.0, g["CH"], wood, folder="HQ/Entrance")
+		bump("모서리 덧댐")
+	log(" · ".join(f"{k} {v}" for k, v in n.items()))
