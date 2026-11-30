@@ -5,6 +5,7 @@
 | `fluo_hum.wav` · `liminal_room.wav` · `night_room.wav` | 직접 합성 `tools/audio/make_ambience.py` | 우리 것 |
 | `step_tile_0..5.wav` · `step_wood_0..5.wav` | georgisound, "Footsteps_Hallway.wav" — https://freesound.org/people/georgisound/sounds/368834/ (고음질 미리듣기 ogg) · 타일 = 그대로(120 Hz 아래 덜어냄) · 마루 = 같은 걸음에 2.2 kHz 위를 덜어 둔하게 | CC0 (출처 표시 의무 없음) |
 
+| `music_day.wav` · `music_liminal.wav` | 직접 작곡(악보 = `tools/audio/compose_day_theme.py`, 손으로 씀) · 연주 = FluidSynth 2.6.3 + GeneralUser GS 2.0.3 사운드폰트(S. Christian Collins — "개인·상업 음악 제작에 제한 없이") · 리미널 가공 = `make_music_variants.py` 부품 · 만들기 `python -I tools/audio/compose_day_theme.py <fluidsynth.exe> <GeneralUser-GS.sf2> <작업 폴더> game` | 우리 것 |
 | `day_room.wav` | kyles, "morning ambience quiet room" — https://freesound.org/people/kyles/sounds/413852/ (고음질 미리듣기) · 튀는 소리 없는 50초를 이음매 없이 돌게(`tools/audio/make_day_room.py`) | CC0 |
 | (음악 시안, 아직 게임에 안 넣음) | Centurion_of_war, "Morning Sky" — https://opengameart.org/node/179462 (`morning_2d.2_0.ogg` 전체 판 · `morning_2d.1_piano.flac` 피아노 판) · 낮·밤 1~5·리미널로 가공 `tools/audio/make_music_variants.py` | CC0 |
 | `flicker_burst_0..5.wav` · `flicker_click_0..5.wav` | mmaruska, "Lights Flicker On.wav" — https://freesound.org/people/mmaruska/sounds/232447/ (고음질 미리듣기) · 바탕 잡음을 덜고 켜질 때 "치직" 덩어리 6개·홑 치직 6개 | CC0 |

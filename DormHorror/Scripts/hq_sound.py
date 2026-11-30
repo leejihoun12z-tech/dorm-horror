@@ -2,6 +2,7 @@
 - 리미널: 천장 형광등 자리마다 웅웅(3D, 가까이 가면 커짐) + 공간 가득 바탕 소리(2D)
 - 밤: 정적(2D, 아주 작게) + 세면실에 하나 남은 형광등 웅웅(3D — 소리로도 "저기 불이 켜져 있다")
 - 낮: 조용한 아침 방 녹음(2D, 작게 — kyles 413852 CC0, tools/audio/make_day_room.py) [사용자 12-01 "방2"]
+- 음악(2D, 끊김 없는 반복, tools/audio/compose_day_theme.py game) [확정, 사용자 12-01]: 낮 = 직접 만든 어쿠스틱 · 리미널 = 어긋난 로파이 · 밤 = 음악 없음
 AmbientSound에 태그 Mood_* → 플레이 중 C++ ADormGameMode가 재생·멈춤. 저장 상태는 자동 재생 끔(편집기에서 안 울림).
 hq_lighting.build 끝에서 부름.
 """
@@ -131,6 +132,8 @@ def build():
 	room_l = _import("liminal_room")
 	room_n = _import("night_room")
 	room_d = _import("day_room")
+	mus_d = _import("music_day")
+	mus_l = _import("music_liminal")
 	n = 0
 	if hum:
 		for a in eas.get_all_level_actors():
@@ -149,5 +152,10 @@ def build():
 		_place("Snd_Night_Room", room_n, (500, 0, 150), NIGHT, 1.0)
 	if room_d:
 		_place("Snd_Day_Room", room_d, (500, 0, 150), DAY, 0.5)  # [작업값] 발소리(낮 0.55배)보다 낮게 — 게임 중 녹음으로 맞출 것
+	# 음악 볼륨 [작업값]: 파일은 둘 다 -21 dBFS — 발소리·환경음 밑에 깔리게 낮춤. 게임 중 녹음으로 맞출 것
+	if mus_d:
+		_place("Snd_Music_Day", mus_d, (500, 0, 150), DAY, 0.35, folder="HQ/Sound/Music")
+	if mus_l:
+		_place("Snd_Music_Liminal", mus_l, (500, 0, 150), LIM, 0.45, folder="HQ/Sound/Music")
 	steps()
-	log(f"분위기 소리: 리미널 형광등 {n}곳 + 바탕 · 밤 정적 + 세면실 웅웅 · 낮 아침 방")
+	log(f"분위기 소리: 리미널 형광등 {n}곳 + 바탕 · 밤 정적 + 세면실 웅웅 · 낮 아침 방 · 음악 낮·리미널")

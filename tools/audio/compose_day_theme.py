@@ -1,7 +1,8 @@
 """낮 음악 직접 만들기 — 악보를 코드로 쓰고 실제 악기 소리 모음(사운드폰트)으로 연주한다. 컨셉 §7-1
 python -I tools/audio/compose_day_theme.py <fluidsynth.exe> <GeneralUser-GS.sf2> <출력 폴더> [편곡 이름 …]   (낮 편곡 시안)
 python -I tools/audio/compose_day_theme.py <fluidsynth.exe> <GeneralUser-GS.sf2> <출력 폴더> set v4         (낮 · 밤 1~5 · 리미널 한 벌)
-python -I tools/audio/compose_day_theme.py <fluidsynth.exe> <GeneralUser-GS.sf2> <출력 폴더> liminal v4     (리미널 2차 시안 A·B·C)
+python -I tools/audio/compose_day_theme.py <fluidsynth.exe> <GeneralUser-GS.sf2> <출력 폴더> liminal v4     (리미널 2차 시안 A·B·C·D)
+python -I tools/audio/compose_day_theme.py <fluidsynth.exe> <GeneralUser-GS.sf2> <작업 폴더> game          (게임용 assets/audio/music_day·music_liminal.wav)
 
   - 곡: "기숙사 낮"(가제) F장조 · A(8) A'(8) B(8) A''(8) = 32마디 반복 · 화음 진행은 모든 편곡이 같음
   - 편곡(ARR): v1 = 시험 1(마림바·글로켄 — 사용자 "유치함") · v2~v5 = 시험 2(12-01 "유치한 느낌 빼서 몇 개 더")
@@ -642,10 +643,85 @@ def render_liminal(fs_exe, sf2, out_dir, base="v4"):
 		print(f"  {tt:5.1f}초 {kind:7s} {desc}")
 	sf.write(os.path.join(out_dir, "리미널D_셋섞음.wav"), mv.fade(norm(y, -21), .05, 4), sr, subtype="PCM_16")
 	print("리미널 A·B·C·D 만듦", out_dir)
+	return odd, sr, beat, EVENTS
+
+
+def liminal_game_loop(mv, odd, sr, beat, EVENTS):
+	"""게임용 끊김 없는 리미널 반복 [확정 D6 그대로] — 같은 처리를 원곡 3바퀴에 하고(사건도 바퀴마다) 가운데 바퀴만 자름.
+	걸림이 끼어든 만큼 자르는 자리도 같이 밀림. 대역이 2.2 kHz까지라 한 줄 32 kHz로 저장(용량)"""
+	Ls = 32 * 4 * beat  # 원곡 한 바퀴(초)
+	n = int(3 * Ls / .85 * 1.25 * sr)
+	t = np.arange(n) / sr
+	r = np.random.default_rng(17)
+	rate = .85 * mv.cents(6 * mv.smooth_noise(r, n, .2) + 4 * np.sin(2 * np.pi * .5 * t) + 2 * np.sin(2 * np.pi * 6 * t))
+
+	def out_t(src_s):
+		return np.searchsorted(np.cumsum(rate), src_s * sr) / sr
+
+	ev = [(bar + 32 * k, b, kind) for k in range(3) for bar, b, kind, _ in EVENTS]
+	for bar, b, kind in ev:
+		if kind == "drag":
+			rate = mv.add_drags(rate, r, [out_t((bar * 4 + b) * beat)], .5, down=.9, hold=.5, up=.6)
+		elif kind == "half":
+			rate = mv.add_drags(rate, r, [out_t((bar * 4 + b) * beat)], .5, down=.25, hold=2.5, up=.3)
+	plan = [(out_t((bar * 4 + b) * beat), kind, bar, b) for bar, b, kind in ev]
+	plan += [(out_t(32 * 4 * beat), "cut", 32, 0), (out_t(64 * 4 * beat), "cut", 64, 0)]
+	y = mv.varispeed(np.tile(odd, (4, 1)), rate)[:n]
+	m = y.mean(1, keepdims=True)
+	y = m + .3 * (y - m)
+	y = mv.bp(y, 150, 2200, order=3)
+	y = np.tanh(y * 2.0) / 2.0
+	y = .6 * y + .4 * mv.crush(y, 12, 2)
+	for tt, kind, bar, b in plan:
+		if kind == "reverse":
+			a, L = int(tt * sr), int(1.4 * sr)
+			seg = y[a - L:a][::-1] * np.linspace(0, 1, L)[:, None] ** 2
+			y[a - L:a] = y[a - L:a] * (1 - .6 * np.linspace(0, 1, L)[:, None]) + seg * .8
+	y = mv.reverb(r, y, 5.0, .5, hi=2800)
+	for idx in range(len(plan) - 1, -1, -1):
+		tt, kind, bar, b = plan[idx]
+		if kind != "stuck":
+			continue
+		a = int(tt * sr)
+		s_len = int((out_t((bar * 4 + b + .5) * beat) - tt) * sr)
+		seg = y[a:a + s_len].copy()
+		e = min(256, s_len // 4)
+		seg[:e] *= np.linspace(0, 1, e)[:, None]
+		seg[-e:] *= np.linspace(1, 0, e)[:, None]
+		y = np.concatenate([y[:a + s_len], np.tile(seg, (3, 1)), y[a + s_len:]])
+		plan = [(p0 + 3 * s_len / sr if p0 > tt else p0, *rest) for p0, *rest in plan]
+	y = y[:n]
+	y = mv.level(y, -22) + mv.hiss_crackle(r, n, hiss_db=-54, crackle_per_s=2, crackle_db=-34)
+	y = mv.static_bursts(y, r, [tt for tt, kind, *_ in plan if kind == "static"], dur=(.45, .7))
+	from scipy.signal import resample_poly
+	y = resample_poly(y.mean(1), 320, 441)  # 자르기 전에 전체를 32 kHz 한 줄로(자른 뒤 바꾸면 양 끝이 튐)
+	sr2 = 32000
+	cuts = sorted(tt for tt, kind, *_ in plan if kind == "cut")
+	a, b2 = int(cuts[0] * sr2), int(cuts[1] * sr2)
+	loop = y[a:b2].copy()
+	X = int(sr2 * .08)
+	tt_ = np.linspace(0, np.pi / 2, X)
+	loop[-X:] = loop[-X:] * np.cos(tt_) + y[a - X:a] * np.sin(tt_)
+	return norm(loop[:, None], -21)[:, 0], sr2
+
+
+def make_game(fs_exe, sf2, work_dir, audio_dir="assets/audio"):
+	"""게임에 넣을 음악 두 개 [확정, 사용자 12-01]: 낮 = 시험 4 어쿠스틱(끊김 없는 80초) · 리미널 = D6 끊김 없는 반복. 밤 = 음악 없음"""
+	sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+	import make_music_variants as mv
+	day, sr = render(fs_exe, sf2, work_dir, ARR["v4"], "day_v4")
+	sf.write(os.path.join(audio_dir, "music_day.wav"), day, sr, subtype="PCM_16")
+	odd, sr, beat, events = render_liminal(fs_exe, sf2, work_dir, "v4")
+	lim, sr2 = liminal_game_loop(mv, odd, sr, beat, events)
+	sf.write(os.path.join(audio_dir, "music_liminal.wav"), lim, sr2, subtype="PCM_16")
+	print(f"게임 음악: 낮 {len(day) / sr:.1f}초 · 리미널 {len(lim) / sr2:.1f}초 → {audio_dir}")
 
 
 def main(fs_exe, sf2, out_dir, *keys):
 	os.makedirs(out_dir, exist_ok=True)
+	if keys and keys[0] == "game":
+		make_game(fs_exe, sf2, out_dir)
+		return
 	if keys and keys[0] == "liminal":
 		render_liminal(fs_exe, sf2, out_dir, *(keys[1:] or ["v4"]))
 		return
