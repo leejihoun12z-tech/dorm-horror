@@ -599,8 +599,10 @@ def render_liminal(fs_exe, sf2, out_dir, base="v4"):
 		(25, 0.0, "stuck", "돌아온 멜로디 첫 음 D가 걸려 되풀이"),
 		(28, 1.3, "static", "마지막 악구 긴 G 위에 지직"),
 	]
+	# 6판(사용자 "효과 3/2로 줄여봐"): 사건 자리는 5판 그대로, 세기만 2/3 — 늘어짐·반 속도 깊이·길이, 걸림 횟수 3→2, 거꾸로·지직 세기, 흔들림
+	FX = 2 / 3
 	r = np.random.default_rng(17)
-	rate = .85 * mv.cents(6 * mv.smooth_noise(r, n, .2) + 4 * np.sin(2 * np.pi * .5 * t) + 2 * np.sin(2 * np.pi * 6 * t))
+	rate = .85 * mv.cents(FX * (6 * mv.smooth_noise(r, n, .2) + 4 * np.sin(2 * np.pi * .5 * t) + 2 * np.sin(2 * np.pi * 6 * t)))
 
 	def out_t(src_s):
 		"""원곡 시각(초) → 지금 속도 곡선에서 실제로 들리는 시각(초)"""
@@ -608,9 +610,9 @@ def render_liminal(fs_exe, sf2, out_dir, base="v4"):
 
 	for bar, b, kind, _ in EVENTS:  # 늘어짐·반 속도를 앞에서부터 차례로(뒤 사건 시각이 밀림)
 		if kind == "drag":
-			rate = mv.add_drags(rate, r, [out_t((bar * 4 + b) * beat)], .5, down=.9, hold=.5, up=.6)
+			rate = mv.add_drags(rate, r, [out_t((bar * 4 + b) * beat)], 1 - .5 * FX, down=.9, hold=.5 * FX, up=.6)
 		elif kind == "half":
-			rate = mv.add_drags(rate, r, [out_t((bar * 4 + b) * beat)], .5, down=.25, hold=2.5, up=.3)
+			rate = mv.add_drags(rate, r, [out_t((bar * 4 + b) * beat)], 1 - .5 * FX, down=.25, hold=2.5 * FX, up=.3)
 	plan = [(out_t((bar * 4 + b) * beat), kind, desc, bar, b) for bar, b, kind, desc in EVENTS]
 	y = mv.varispeed(np.tile(odd, (3, 1)), rate)[:n]
 	m = y.mean(1, keepdims=True)
@@ -620,9 +622,9 @@ def render_liminal(fs_exe, sf2, out_dir, base="v4"):
 	y = .6 * y + .4 * mv.crush(y, 12, 2)
 	for tt, kind, _, bar, b in plan:
 		if kind == "reverse":  # 이 시각에서 끝나도록 1.4초 거꾸로 부풀림
-			a, L = int(tt * sr), int(1.4 * sr)
+			a, L = int(tt * sr), int(1.4 * FX * sr)
 			seg = y[a - L:a][::-1] * np.linspace(0, 1, L)[:, None] ** 2
-			y[a - L:a] = y[a - L:a] * (1 - .6 * np.linspace(0, 1, L)[:, None]) + seg * .8
+			y[a - L:a] = y[a - L:a] * (1 - .6 * FX * np.linspace(0, 1, L)[:, None]) + seg * .8 * FX
 	y = mv.reverb(r, y, 5.0, .5, hi=2800)  # 울림을 먼저 — 걸림이 울림에 묻히지 않고 소리 전체가 튀게
 	for idx in range(len(plan) - 1, -1, -1):  # 걸림: 음 하나(반 박)를 3번 더 끼워 넣음 — 뒤 음은 지우지 않고 밀림
 		tt, kind, desc, bar, b = plan[idx]
@@ -634,10 +636,11 @@ def render_liminal(fs_exe, sf2, out_dir, base="v4"):
 		e = min(256, s_len // 4)
 		seg[:e] *= np.linspace(0, 1, e)[:, None]
 		seg[-e:] *= np.linspace(1, 0, e)[:, None]
-		y = np.concatenate([y[:a + s_len], np.tile(seg, (3, 1)), y[a + s_len:]])[:n]
-		plan = [(p0 + 3 * s_len / sr if p0 > tt else p0, *rest) for p0, *rest in plan]
+		reps = round(3 * FX)
+		y = np.concatenate([y[:a + s_len], np.tile(seg, (reps, 1)), y[a + s_len:]])[:n]
+		plan = [(p0 + reps * s_len / sr if p0 > tt else p0, *rest) for p0, *rest in plan]
 	y = mv.level(y, -22) + mv.hiss_crackle(r, n, hiss_db=-54, crackle_per_s=2, crackle_db=-34)
-	y = mv.static_bursts(y, r, [tt for tt, kind, *_ in plan if kind == "static"], dur=(.45, .7))
+	y = mv.static_bursts(y, r, [tt for tt, kind, *_ in plan if kind == "static"], dur=(.45 * FX, .7 * FX), amount=FX)
 	for tt, kind, desc, *_ in plan:
 		print(f"  {tt:5.1f}초 {kind:7s} {desc}")
 	sf.write(os.path.join(out_dir, "리미널D_셋섞음.wav"), mv.fade(norm(y, -21), .05, 4), sr, subtype="PCM_16")

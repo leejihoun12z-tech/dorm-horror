@@ -184,7 +184,7 @@ def hiss_crackle(rng, n, hiss_db=-44, crackle_per_s=6, crackle_db=-30):
 	return w + bp(c, 800, None)
 
 
-def static_bursts(y, rng, times, dur=(0.25, 0.7)):
+def static_bursts(y, rng, times, dur=(0.25, 0.7), amount=1.0):
 	"""지지직 — 음악이 끊기듯 줄고 거친 잡음이 끼어듦"""
 	y = y.copy()
 	for t in times:
@@ -194,10 +194,11 @@ def static_bursts(y, rng, times, dur=(0.25, 0.7)):
 		gate = (smooth_noise(rng, n, 40) > -0.1).astype(float)  # 툭툭 끊김
 		gate = np.convolve(gate, np.ones(80) / 80, "same")
 		env = np.sin(np.linspace(0, np.pi, n)) ** 0.4
-		music = y[a:a + n] * (0.15 + 0.85 * gate[:, None] * (1 - 0.7 * env[:, None]))
+		cut = (0.85 + 0.15 * (1 - amount)) * gate[:, None] * (1 - 0.7 * amount * env[:, None]) + (1 - gate[:, None]) * (1 - amount) * 0.85
+		music = y[a:a + n] * (0.15 + cut)  # amount<1: 덜 끊기고 덜 줄어듦
 		nz = rng.standard_normal((n, 2))
 		nz = bp(nz, 900, 5500) * (rng.random((n, 1)) < 0.35)  # 듬성듬성한 찌직
-		nz = bp(nz, None, 7000) * env[:, None] * 0.09
+		nz = bp(nz, None, 7000) * env[:, None] * 0.09 * amount
 		y[a:a + n] = music + nz
 	return y
 
