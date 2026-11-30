@@ -71,3 +71,4 @@
 - 남은 시험: 다른 캐릭터(머리 장식·비대칭이 많은 뒤통수 입·강시)에서도 유지되는지 · 3/4 각도(front-left quarter) · 아니마 0.25 등 되돌림 세기.
 - **사용자 12-01 「A로」** → 4면 = A 방식(Qwen-Edit 2511 + Lightning + 각도 LoRA). 도구 `gen_four_views_char.py <기준 그림 이름> ...` → `four_views_20261201/<이름>/A_left·A_right·A_back.png` · 비교 `_sheet_chars.jpg`.
 - 뒤통수 입·강시 시험(12-01): 둘 다 옷·머리색·포니테일·두 갈래 번·소품(노트·게임 패드)이 4면 모두 유지 · 뒷모습에서 라일락 이너·노트 위치 자연스러움 [Claude 눈 판단]. 강시 옆모습은 안경이 옅어짐 · 뒤통수 입 옆모습에서 노트가 사라진 칸 있음(손 뒤 가림).
+- **메인 6명 4면 완성 (12-01 사용자 「만들어」):** `assets/art_src/dorm/main_base_20261130/four_views/<이름>/front·view_left·view_right·back.png` + 한 장 `_sheet.jpg`. 이름 규칙: `view_left` = LoRA 「left side view」(카메라가 캐릭터 왼쪽 → 그림 속 캐릭터는 오른쪽을 봄). 팔척 = 긴 생머리·블라우스·치마 · 쏙독새 = 책 더미·긴 체크 치마 · 초롱아귀 = 크롭 후디·숏팬츠 모두 네 방향 유지 [Claude 눈 판단, 사람 확인 전]. 팔척 뒷모습은 머리 넘기는 손이 머리 뒤로 보임.
