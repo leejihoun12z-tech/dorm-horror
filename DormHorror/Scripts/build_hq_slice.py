@@ -131,12 +131,50 @@ def put(meshes, x, y, z=0.0, yaw=0.0, label="", s=1.0, skip=(), folder="HQ/Girl"
 	return acts
 
 
+def keep_on_desk(labels, desk_label, margin=4.0):
+	"""책상 위 소품이 책상 밖 허공에 뜨지 않게, 묶음 바닥 범위를 책상 윗면 범위 안으로 밀어 넣음(사용자 11-30 컵·스탠드가 떠 있음)"""
+	acts = eas.get_all_level_actors()
+	desk = [a for a in acts if a.get_actor_label() == desk_label]
+	if not desk:
+		return
+	lo = [1e9, 1e9]
+	hi = [-1e9, -1e9]
+	for a in desk:
+		o, e = a.get_actor_bounds(False)
+		lo = [min(lo[0], o.x - e.x), min(lo[1], o.y - e.y)]
+		hi = [max(hi[0], o.x + e.x), max(hi[1], o.y + e.y)]
+	for lb in labels:
+		grp = [a for a in acts if a.get_actor_label() == lb]
+		if not grp:
+			continue
+		glo = [1e9, 1e9]
+		ghi = [-1e9, -1e9]
+		for a in grp:
+			o, e = a.get_actor_bounds(False)
+			glo = [min(glo[0], o.x - e.x), min(glo[1], o.y - e.y)]
+			ghi = [max(ghi[0], o.x + e.x), max(ghi[1], o.y + e.y)]
+		d = []
+		for k in range(2):
+			if ghi[k] - glo[k] > hi[k] - lo[k] - 2 * margin:
+				d.append(((lo[k] + hi[k]) - (glo[k] + ghi[k])) / 2)
+			elif glo[k] < lo[k] + margin:
+				d.append(lo[k] + margin - glo[k])
+			elif ghi[k] > hi[k] - margin:
+				d.append(hi[k] - margin - ghi[k])
+			else:
+				d.append(0.0)
+		if abs(d[0]) > 0.1 or abs(d[1]) > 0.1:
+			for a in grp:
+				a.set_actor_location(a.get_actor_location() + unreal.Vector(d[0], d[1], 0), False, False)
+			log(f"책상 위로 옮김 {lb} ({d[0]:.0f}, {d[1]:.0f})")
+
+
 def girl_props(desk_top, side_top):
 	"""여학생 생활 소품(사용자 11-30 "1순위 받아", free-assets §6). Sketchfab은 단위가 제각각이라 배율 s로 실제 크기에 맞춤.
 	방: x 400..800, y 120..720 · 2층 침대 서쪽(x 405..517, y 226..434, 아래층 매트리스 윗면 ≈ 48, 위층 ≈ 148)"""
 	# 침대: 곰 인형·오리 인형·접은 수건·모자, 침대 옆 털 슬리퍼·옷 더미
 	# 곰 인형(sf_teddy_bears)은 관절 모델(스켈레탈)이라 몸통이 안 놓이고 리본만 남음 → 보류, 대신 쿠션
-	put(ext("throw_pillows_01"), 472, 300, 48, 95, "G_Pillow", skip=("pillow02",))
+	put(ext("throw_pillows_01"), 472, 300, 48, 95, "G_Pillow", skip=("pillow02",), h=28)  # 원래 45 cm — 너무 큼(사용자 11-30)
 	put(ext("sf_duck_plush"), 470, 300, 148, 80, "G_Duck", s=0.2)
 	put(ext("folded_towel"), 465, 405, 48, 90, "G_Towel_Bed")
 	put(ext("urban_camping_gear_hat_fabric_worn_01"), 465, 400, 148, 30, "G_Hat")
@@ -152,17 +190,16 @@ def girl_props(desk_top, side_top):
 	put(ext("sf_desk_calendar"), 775, 336, desk_top, -110, "G_Calendar", s=2.5)
 	put(ext("stationery"), 772, 405, desk_top, 0, "G_Pens")
 	put(ext("office_notebook_leather_old_01"), 735, 412, desk_top, 70, "G_Notebook")
-	put(ext("travel_coffee_cup"), 778, 455, desk_top, 0, "G_Cup")
+	put(ext("travel_coffee_cup"), 760, 392, desk_top, 0, "G_Cup")
 	put(ext("sf_powerstrip"), 780, 395, 0, 90, "G_Powerstrip", s=0.6, skip=("ground",))
 	put(ext("sf_grey_backpack"), 700, 455, 0, 200, "G_Backpack", s=0.75)
 	put(ext("sf_school_bag"), 787, 290, 0, 90, "G_SchoolBag")
 	# 협탁: 자명종·사진 액자 · 바닥: 탁상 선풍기
 	put(ext("alarm_clock_01"), 450, 452, side_top, 80, "G_Alarm")
 	put(ext("standing_picture_frame_01"), 432, 488, side_top, 75, "G_Photo")
-	put(ext("sf_desk_fan"), 560, 255, 0, 120, "G_Fan", s=0.28, skip=("ground",))
+	# 탁상 선풍기(G_Fan)는 뺌: 머리 없이 흰 받침만 보임(사용자 11-30)
 	# 빨래: 건조대(문 옆 동쪽 벽)+수건, 빨래 바구니, 옷걸이 스탠드
-	rack = put(ext("sf_drying_rack"), 722, 232, 0, 90, "G_DryingRack", s=0.0033, skip=("object_6",))
-	put(ext("sf_towel_rolls"), 722, 205, top_z(rack) if rack else 80, 0, "G_TowelRolls", s=0.004)
+	# 빨래 건조대·수건은 뺌: 처음 자리는 옷걸이 스탠드·코트를 관통했고, 옮긴 자리는 201호 입구를 막음(사용자 11-30 · walk_test)
 	put(ext("sf_laundry_basket"), 765, 495, 0, 30, "G_Laundry", s=0.0023)
 	put(ext("wooden_standing_coat_hanger"), 775, 170, 0, 0, "G_CoatHanger")
 	# 세숫대야 + 세면용품(목욕 바구니 대신), 창가 화분, 책장 위 책
@@ -171,6 +208,7 @@ def girl_props(desk_top, side_top):
 	put(ext("potted_plant_02"), 706, 693, 0, 0, "G_Plant")
 	put(ext("book_encyclopedia_set_01"), 772, 660, 107, -90, "G_Books", s=0.9)
 	# 복도: 공중전화(벽, 앞면 확인 필요)·장화·쓰레기봉투
+	keep_on_desk(("G_Laptop", "G_Calendar", "G_Pens", "G_Notebook", "G_Cup", "Desk_E_Papers", "Desk_E_Lamp"), "Desk_E")
 	put(ext("korean_public_payphone_01"), 55, CW / 2 - 16, 105, 180, "C_Payphone", folder="HQ")  # 처음 x 120은 옷걸이 막대가 관통
 	put(ext("rubber_boots"), 345, CW / 2 - 18, 0, 90, "C_Boots", skip=("dirt",), folder="HQ")
 	put(ext("trashbag"), 1160, 40, 0, 30, "C_Trashbag", folder="HQ")
@@ -334,6 +372,28 @@ def make_color_mat(name, rgb, rough):
 
 
 # ---------- 건물 ----------
+def sliding_door(label, x0, x1, folder="HQ"):
+	"""깨끗한 미닫이문(직접 만듦): 나무 문틀 + 두 짝(아래 나무 · 위 젖빛 유리 · 손잡이), 오른쪽 짝을 왼쪽 짝 뒤로 밀어 엶.
+	스캔 문(door_wooden_old_02)은 위 들보가 찢어진 듯 너덜거리고, 벽 속으로 민 짝이 옆 창살 사이로 비쳤음(사용자 11-30).
+	복도 벽 면 y = CW/2(120), 벽 두께 약 18. 문틀·문짝은 충돌 있음(열린 쪽으로 지나감)"""
+	nim = "/Game/JapaneseFurniture_Modern/Materials/Wood/MI_Wood"
+	wood = unreal.load_asset(nim) if eal.does_asset_exist(nim) else make_color_mat("M_HQ_LightWood", (0.62, 0.48, 0.32), 0.6)
+	glass = make_color_mat("M_HQ_DoorGlass", (0.86, 0.89, 0.90), 0.25)
+	dark = make_color_mat("M_HQ_DoorHandle", (0.12, 0.12, 0.13), 0.35)
+	y0, y1 = CW / 2 - 1, CW / 2 + 19
+	acts = [box(f"{label}_PostL", x0, x0 + 7, y0, y1, 0, 208, wood, folder),
+		box(f"{label}_PostR", x1 - 7, x1, y0, y1, 0, 208, wood, folder),
+		box(f"{label}_Head", x0, x1, y0, y1, 200, 208, wood, folder),
+		box(f"{label}_Sill", x0, x1, y0, y1, 0, 0.8, wood, folder)]
+	w = (x1 - x0 - 14) / 2 + 2
+	for i, py in enumerate((CW / 2 + 3, CW / 2 + 8)):  # 0 = 앞(복도 쪽, 닫힌 짝) · 1 = 뒤로 민 짝
+		px = x0 + 7
+		acts.append(box(f"{label}_Panel{i}", px, px + w, py, py + 3.5, 1, 199, wood, folder))
+		acts.append(box(f"{label}_Glass{i}", px + 9, px + w - 9, py - 0.2, py + 3.7, 100, 186, glass, folder))
+		acts.append(box(f"{label}_Handle{i}", px + w - 13, px + w - 9, py - 0.5, py, 92, 112, dark, folder))
+	return acts
+
+
 def open_sliding(acts):
 	"""미닫이 문(door_wooden_old_02) 한 짝을 다른 짝 앞으로 밀어 열고, 문틀·문짝 충돌을 끔.
 	처음엔 닫혀 있고 문틀 충돌이 입구까지 막아 방에 못 들어갔음(사용자 11-30 "방에 어떻게 들어가")"""
@@ -367,9 +427,13 @@ def build(floor_mat, plaster):
 	wall_run(lambda i: "window_wood_modular" if i % 2 == 0 else "wall_wooden_modular_01", 0, -CW / 2, 0, 6)
 	# 복도 북쪽(방 쪽) = 벽, 앞면 -Y. 모듈 2(x 400..600) = 미닫이 문
 	wall_run(lambda i: None if i == 2 else "wall_wooden_modular_02", 0, CW / 2, 180, 6)
-	open_sliding(place(mq("door_wooden_old_02"), 600, CW / 2, 0, 180, "Door_201"))
+	sliding_door("Door_201", 400, 600)
 	# 문 위 덩어리: 벽 복도 쪽 면(y≈119)에 맞춤 — 처음(±8)은 복도로 7 cm 튀어나왔음(사용자 걸어 보기 11-30)
-	box("Door_201_Lintel", 400, 600, CW / 2 - 0.5, CW / 2 + 16, 201, CH + 20, plaster)
+	box("Door_201_Lintel", 400, 600, CW / 2 - 0.5, CW / 2 + 16, 208, CH + 20, plaster)
+	# 복도 북쪽 벽 모듈의 빈 창살(유리 없음) 뒤에 젖빛 유리 — 벽 두께 안이라 막힌 곳에선 안 보임(사용자 11-30)
+	transom = make_color_mat("M_HQ_TransomGlass", (0.84, 0.88, 0.89), 0.2)
+	for x0, x1 in ((0, 400), (600, 800), (1000, 1200)):
+		box(f"C_Transom_{x0}", x0 + 2, x1 - 2, CW / 2 + 8.5, CW / 2 + 9.5, 102, 238, transom)
 	# 옛 "一年" 일본 학교 명패(sign_wooden_old)는 뺌 → 방 번호판은 hq_decor가 붙임
 	# 복도 끝(동·서) = 창 모듈, 옆 틈은 벽 모듈로 겹쳐 막음
 	for x, yaw in ((0, -90), (1200, 90)):
@@ -430,7 +494,7 @@ def furnish():
 			place(f("Bed/SM_Bed_01_100_Single"), 780, 300, 0, 180, "Bed_B")
 			place(f("Bed/SM_Mattress_100"), 780, 300, 26, 180, "Mat_B")
 		place(f("Tables/SM_Table_01"), 600, 640, 0, 0, "Desk")
-		place(f("Cupboards/SM_Cupboard_01_Narrow"), 430, 680, 0, 90, "Cupboard")
+		place(f("Cupboards/SM_Cupboard_01_Narrow"), 782, 556, 0, -90, "Cupboard")  # 처음 창 앞(430,680)이라 창 커튼과 겹침(사용자 11-30) → 동쪽 벽
 		place(f("Shelves/SM_Bookshelf_03_Low"), 770, 660, 0, -90, "Shelf")
 	place(f("Props/SM_Dustbin_01"), 600, 690, 0, 0, "Bin")
 	place(f("Cushion/SM_FloorCushion_01"), 600, 560, 0, 0, "Cushion")
@@ -438,7 +502,7 @@ def furnish():
 	# 복도: 신발장 대신 낡은 선반 · 난로 · 의자 · 칠판(게시판 대용)
 	# 자리 [작업값] — 사용자 걸어 보기(11-30)로 옮김: 장은 세면실 문 앞을 막아 서쪽으로, 난로는 정수기에 붙어 창 밑으로
 	place(mq("shelf_wooden_old"), 110, CW / 2 - 25, 0, 180, "C_Shelf")
-	place(mq("stove_metal_old"), 900, -CW / 2 + 40, 0, 0, "C_Stove")
+	# 난로(C_Stove)는 뺌: 리모델링한 기숙사에 옛 교실 난로가 어색함(사용자 11-30)
 	place(mq("chair_wooden_old_02"), 300, -CW / 2 + 35, 0, 20, "C_Chair")
 	# 칠판(C_Board)은 뺌: 교실 물건이고, 세면실 문 옆으로 옮겼더니 문틀과 겹침(사용자 11-30)
 	place(mq("rack_wooden_old_01"), 190, CW / 2 - 6, 170, 180, "C_Rack")  # 공중전화(x 55)와 안 겹치게
@@ -503,9 +567,18 @@ def furnish():
 	box("C_ElecPanel_Seam", 300.5, 339.5, y1 - 11.3, y1 - 11, 138.5, 139, ps)
 	box("C_ElecPanel_Lock", 333, 336, y1 - 12, y1 - 11, 158, 166, ps)
 	box("C_ElecPanel_Warn", 316, 324, y1 - 11.4, y1 - 11, 170, 178, pw)
-	wd = ext("sf_water_dispenser")
+	wd = [m for m in ext("sf_water_dispenser") if m.get_name() == "Object_4"]  # 본체만 — 물통 모델은 바닥의 검은 예비 물통까지 한 덩어리(사용자 11-30)
 	if wd:
 		place(wd, 1140, -CW / 2 + 55, 0, 90, "C_WaterDisp")
+		cyl = unreal.load_asset("/Engine/BasicShapes/Cylinder")
+		water = make_color_mat("M_HQ_WaterBottle", (0.55, 0.72, 0.86), 0.12)
+		cap = make_color_mat("M_HQ_BottleCap", (0.2, 0.35, 0.7), 0.4)
+		for lb, z, d, hh, m in (("C_WaterBottle", 113, 27, 40, water), ("C_WaterNeck", 105, 10, 9, water), ("C_WaterCap", 152, 9, 4, cap)):
+			a = eas.spawn_actor_from_object(cyl, unreal.Vector(1140, -CW / 2 + 55, z + hh / 2))
+			a.set_actor_scale3d(unreal.Vector(d / 100, d / 100, hh / 100))
+			a.static_mesh_component.set_material(0, m)
+			a.set_actor_label(lb)
+			a.set_folder_path("HQ")
 	es = ext("sf_exit_sign")
 	if es:
 		place(es, 1196, 0, 80, 90, "C_ExitSign", scale=(0.012, 0.012, 0.012))

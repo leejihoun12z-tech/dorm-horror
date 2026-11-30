@@ -119,8 +119,8 @@ def washroom(g):
 
 	# 문: 복도 북쪽 벽 모듈 4번(x 800..1000) 자리 → 미닫이 문(한 짝 열어 둠)
 	eas.destroy_actors([a for a in _by("W_wall_wooden_modular_02_4")])
-	g["open_sliding"](place(mq("door_wooden_old_02"), 1000, CW / 2, 0, 180, "Door_Wash", folder=F))
-	box("Door_Wash_Lintel", 800, 1000, CW / 2 - 0.5, CW / 2 + 16, 201, CH + 20, plaster, folder=F)  # 벽 면에 맞춤 · 명패는 hq_decor
+	g["sliding_door"]("Door_Wash", 800, 1000, folder=F)
+	box("Door_Wash_Lintel", 800, 1000, CW / 2 - 0.5, CW / 2 + 16, 208, CH + 20, plaster, folder=F)  # 벽 면에 맞춤 · 명패는 hq_decor
 
 	# 바닥·천장·바깥 벽(뒤 y 720 · 동 x 1200)
 	box("Wash_Floor", X0, X1, Y0, Y1, 0, 0.6, floor, folder=F)
@@ -168,7 +168,12 @@ def washroom(g):
 			box("Stall_Door_1", hx, hx + 64, SY - 1.5, SY + 1.5, 15, 205, stall, folder=F)
 		box(f"Stall_Front_{i}b", hx + 64, right - 1.5, SY - 1.5, SY + 1.5, 15, 205, stall, folder=F)
 		box(f"Stall_Leg_{i}", hx - 3, hx, SY - 3, SY + 3, 0, 15, metal, folder=F)
-		put(_pick(sh, TOILET), (left + right) / 2, Y1 - 26, 0, -90, f"Stall_Toilet_{i}", folder=F)
+		# 변기: 흰 도기(Modern Bathroom) — 처음 쓴 샤워실 세트 변기는 검은 간이 변기(사용자 11-30)
+		toilet = [m for m in ext("sf_modern_bathroom") if m.get_name().startswith("Modern_Bathroom_Toilet_0")]
+		put(toilet or _pick(sh, TOILET), (left + right) / 2, Y1 - 31, 0, -90, f"Stall_Toilet_{i}", folder=F)
+		roll = [m for m in ext("sf_modern_bathroom") if m.get_name().startswith("Modern_Bathroom_ToiletRoll_0")]
+		if roll:
+			put(roll, right - 12, Y1 - 75, 62, 180, f"Stall_ToiletRoll_{i}", folder=F)
 	box("Stall_Top", L0, R1 + 1.5, SY - 2, SY + 2, 205, 208, metal, folder=F)
 
 	# 샤워 부스 2 (x 1000..1200, y 580..720): 타일 칸막이 + 커튼 + 샤워기 + 배수구
@@ -267,26 +272,28 @@ def entrance(g):
 	box("Entry_Mat", X0 + 10, X0 + 110, -60, 60, LOW, LOW + 1, mat, folder=F)
 
 	# 신발장(북쪽 벽, 앞 = -y): 9칸 × 4단, 칸마다 이름표 [방 번호 칸 — building-layout §19-2]
-	SX0, SX1, SD = -470.0, -110.0, 34.0
+	# 신발장: 턱 위 실내 쪽(바닥 0)에 — 처음엔 턱 아래·위에 걸쳐 아래칸이 바닥에 묻힘(사용자 11-30)
+	SX0, SX1, SD = -322.0, -34.0, 34.0
+	SB = 0.3
 	sy1 = Y1
 	sy0 = sy1 - SD
-	cols, rows, H = 9, 4, 172.0
+	cols, rows, H = 8, 4, 172.0
 	cw, rh = (SX1 - SX0) / cols, H / rows
-	box("Shoe_Back", SX0, SX1, sy1 - 2, sy1, LOW, H + LOW, wood, folder=F)
-	box("Shoe_Top", SX0 - 2, SX1 + 2, sy0 - 2, sy1, H + LOW, H + LOW + 3, wood, folder=F)
+	box("Shoe_Back", SX0, SX1, sy1 - 2, sy1, SB, H + SB, wood, folder=F)
+	box("Shoe_Top", SX0 - 2, SX1 + 2, sy0 - 2, sy1, H + SB, H + SB + 3, wood, folder=F)
 	for r in range(rows + 1):
-		box(f"Shoe_Shelf_{r}", SX0, SX1, sy0, sy1, LOW + r * rh - 1.2, LOW + r * rh + 1.2, wood, folder=F)
+		box(f"Shoe_Shelf_{r}", SX0, SX1, sy0, sy1, SB + r * rh - 1.2, SB + r * rh + 1.2, wood, folder=F)
 	for c in range(cols + 1):
-		box(f"Shoe_Div_{c}", SX0 + c * cw - 1.0, SX0 + c * cw + 1.0, sy0, sy1, LOW, H + LOW, wood, folder=F)
+		box(f"Shoe_Div_{c}", SX0 + c * cw - 1.0, SX0 + c * cw + 1.0, sy0, sy1, SB, H + SB, wood, folder=F)
 	for r in range(rows):
 		for c in range(cols):
 			x = SX0 + (c + 0.5) * cw
-			tag = box(f"Shoe_Tag_{r}_{c}", x - 7, x + 7, sy0 - 0.6, sy0, LOW + (r + 1) * rh - 7, LOW + (r + 1) * rh - 2, paper, folder=F)
+			tag = box(f"Shoe_Tag_{r}_{c}", x - 7, x + 7, sy0 - 0.6, sy0, SB + (r + 1) * rh - 7, SB + (r + 1) * rh - 2, paper, folder=F)
 			tag.static_mesh_component.set_cast_shadow(False)  # 그림자가 칸 안쪽에 검은 네모로 떨어졌음(사용자 11-30)
 	slip = ext("sf_fuzzy_slippers")
-	for i, (r, c) in enumerate(((0, 1), (1, 4), (2, 6), (0, 7))):  # 실내화 몇 켤레
+	for i, (r, c) in enumerate(((0, 1), (1, 4), (2, 6), (0, 6))):  # 실내화 몇 켤레
 		if slip:
-			put(slip, SX0 + (c + 0.5) * cw, sy1 - SD / 2, LOW + r * rh + 1.2, 90, f"Shoe_Slippers_{i}", h=9, folder=F)
+			put(slip, SX0 + (c + 0.5) * cw, sy1 - SD / 2, SB + r * rh + 1.2, 90, f"Shoe_Slippers_{i}", h=9, folder=F)
 	boots = ext("rubber_boots")
 	if boots:
 		put(boots, STEP_X - 45, 150, LOW, 200, "Entry_WetBoots", folder=F)  # 젖은 신발 한 켤레(점검 1 · 수칙 단서 자리)

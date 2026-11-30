@@ -134,7 +134,7 @@ def soften(g):
 		x = hi[0] + 2
 		slab("BedCurtain_Rod", (x, (lo[1] + hi[1]) / 2, 128), (1.5, hi[1] - lo[1], 1.5), 0, rod)
 		if floral:
-			put(floral, x + 8, lo[1] + 46, 22, 90, "BedCurtain_Floral", h=105, folder="HQ/Soft")
+			put(floral, x + 8, lo[1] + 46, 38, 90, "BedCurtain_Floral", h=88, folder="HQ/Soft")  # 처음(22, h 105)은 밑단이 바닥에 구겨짐(사용자 11-30)
 		else:
 			pleats("BedCurtain", (x, lo[1] + 4), (x, lo[1] + 95), 24, 127, fab["rose"], n=7, depth=5)
 			pleats("BedCurtain_Bunch", (x, hi[1] - 28), (x, hi[1] - 6), 24, 127, fab["rose"], n=4, depth=9)
@@ -144,7 +144,7 @@ def soften(g):
 	if quilt and bunk:
 		eas.destroy_actors([a for a in acts if a.get_actor_label() == "G_Towel_Bed"])
 		acts = eas.get_all_level_actors()  # 지운 액터가 목록에 남으면 뒤에서 오류
-		put(quilt, 466, 398, 48, 90, "G_Quilt", s=0.75, folder="HQ/Soft")
+		pass  # 누빔 이불(G_Quilt)은 뺌: 잘린 모양으로 침대 밖에 삐져나옴(사용자 11-30)
 
 	# 3) 줄무늬 러그(크림 + 분홍 줄) — 방 가운데
 	flat = R.make_flat_master()

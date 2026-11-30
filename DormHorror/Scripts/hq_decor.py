@@ -27,13 +27,13 @@ WALL = (
 	("polaroid_0", "B", 628, 196, 10, -6.0),
 	("polaroid_1", "B", 642, 178, 10, 4.0),
 	("polaroid_2", "B", 630, 160, 10, -2.0),
-	("rules_sheet", "F", 640, 160, 21, 0.0),
+	("rules_sheet", "E", 255, 172, 21, 0.0),   # 처음 앞벽(640)은 걸린 티셔츠에 가려짐(사용자 11-30)
 )
 # 문 옆 벽(복도 쪽 면 y≈119 · -y를 봄): 이름표 2(문짝에 붙이면 문을 열 때 따로 놂 → 문 오른쪽 벽) · 방 번호판 · 세면실 표찰
 # 이름표는 닫혀 있는 문짝(x 415..500, 복도 쪽 면 y≈120)에 — 문 옆 벽은 나무 창틀에 걸쳐 보였고,
 # 열린 짝(오른쪽, 벽 속으로 밀림) 자리에 붙였더니 입구에 떠 보였음(사용자 11-30)
-DOOR_TAGS = (("nametag_a", 438, 152, 14), ("nametag_b", 476, 152, 14), ("plate_201", 500, 228, 30), ("plate_wash", 900, 228, 34))
-TAG_Y = 119.2
+DOOR_TAGS = (("nametag_a", 432, 150, 14), ("nametag_b", 470, 150, 14), ("plate_201", 500, 228, 30), ("plate_wash", 900, 228, 34))
+TAG_Y = 122.6  # 직접 만든 미닫이문(sliding_door)의 앞 짝 복도 쪽 면(y 123)
 TAPE = (0.95, 0.78, 0.80)
 
 
@@ -142,17 +142,18 @@ def decorate(g):
 	cup = acts.get("Cupboard")
 	if cup:
 		tz = top_z([cup])
+		cl = cup.get_actor_location()  # 찬장 자리 기준(동쪽 벽으로 옮김, 사용자 11-30)
 		suit = ext("vintage")
 		if suit:
-			put(suit, 432, 668, tz, 90, "Decor_Suitcase", h=22, folder=F)
+			put(suit, cl.x - 4, cl.y - 6, tz, 0, "Decor_Suitcase", h=18, folder=F)
 		basket = ext("wicker_basket_01")
 		if basket:
-			put(basket, 428, 700, tz, 10, "Decor_Basket", h=16, folder=F)
+			put(basket, cl.x - 6, cl.y + 16, tz, 10, "Decor_Basket", h=14, folder=F)
 	box = ext("cardboard_box")
 	if box:
 		for i, (x, y) in enumerate(((468, 250), (468, 395))):  # 아래층 침대 밑 수납 상자
 			put(box, x, y, 0, 90 + 6 * i, f"Decor_UnderBed_{i}", h=20, folder=F)
 	bin2 = ext("wicker_basket_02")
 	if bin2:
-		put(bin2, 786, 610, 0, 0, "Decor_FloorBasket", h=26, folder=F)
+		put(bin2, 452, 692, 0, 0, "Decor_FloorBasket", h=26, folder=F)  # 찬장을 동쪽 벽으로 옮긴 자리 대신 창 아래
 	log(f"종이 {n}장 · 선반 위·침대 밑 소품")

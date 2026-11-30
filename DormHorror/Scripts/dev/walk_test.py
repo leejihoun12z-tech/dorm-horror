@@ -11,8 +11,8 @@ ues = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
 
 # (이름, 출발 x, y, 바라보는 yaw, 걷는 초, 통과 조건)
 ROUTES = [
-	("201호 문", 500, 10, 90.0, 4.0, lambda l: l.y > 200),
-	("세면실 문", 900, 10, 90.0, 4.0, lambda l: l.y > 200),
+	("201호 문", 550, 10, 90.0, 4.0, lambda l: l.y > 180),  # 문은 오른쪽 반(x 500..593)이 열림
+	("세면실 문", 950, 10, 90.0, 4.0, lambda l: l.y > 200),
 	("현관 턱 넘어 바깥쪽", 60, 0, 180.0, 6.0, lambda l: l.x < -360),
 	("현관에서 복도로 돌아옴", -420, 0, 0.0, 6.0, lambda l: l.x > 100),
 ]
