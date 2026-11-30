@@ -160,3 +160,4 @@
 - 진행(11-30 사용자 「진행」): **초롱아귀 8안 2·3 = 태닝** — 피부 자리(따뜻한 색)만 4안 1번 피부색 비율로 칠하고 0.35로 다시(`gen_angler_tan.py` → `pick_fix_20261130/B2_library_hoodie_tan.png`·`B3_mt_track_tan.png`, 비교 `_tan_compare.jpg`). **강시 1·2·3·5·6 = 남보라** — 같은 시드에 머리 색 글만 바꿔 다시(`gen_char_looks.py jiangshi2` → `jiangshi2_looks_20261130/`): 1차 「dark indigo navy purple」 거의 검정 · 2차 「indigo violet + purple highlights」 짙은 남보라 + 끝이 보라로 물듦 · 3차 한 가지 색 → **사용자 「색 섞은 거 좋은데」 = 2차 채택**(1·3차 `_reject/`). 칠하는 방식(§13)보다 같은 시드 다시 그리기가 옷 번짐 없이 구도를 지킴.
 - **옷장 한 장** `assets/art_src/dorm/wardrobe_main6_20261130.jpg` (`build_wardrobe_main6.py`) — 기본 · 외출 · 일상. 초롱아귀 외출 1·+3 / 일상 +2는 [추천, 사용자 확인 전] · 팔척 4 일상은 사용자 「?」.
 - 남은 것: 팔척·뒤통수 입 고른 그림은 704×1344 한 번 그림(1.5배 다듬기 전).
+- 11-30 사용자 「다듬어」: 팔척 1·3·4·8(`gen_hachi_hr2.py`) · 뒤통수 입 2·3·6·8(`gen_char_looks.py backmouth4 --hr2 --only=D2,D3,D6,D8`)을 1.5배 다듬음 → 옷장 그림도 다듬은 판으로. 뒤통수 입 2번 치마가 층진 프릴 미니로 조금 바뀜 · 속옷 노출 없음 [Claude 눈 판단]. 전후 비교 `pick_fix_20261130/_hr2_hb.jpg`.
