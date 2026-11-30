@@ -36,6 +36,32 @@ public:
 	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Mood")
 	float CardGlowLiminal = 0.18f;
 
+	/** 분위기별 발소리 크기·음 높이 배율 [작업값] — 사용자 12-01 "낮에는 조금 낮고 조용하게, 밤에는 지금 정도" */
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Mood")
+	float StepVolumeDay = 0.55f;
+
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Mood")
+	float StepPitchDay = 0.9f;
+
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Mood")
+	float StepVolumeNight = 1.f;
+
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Mood")
+	float StepPitchNight = 1.f;
+
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Mood")
+	float StepVolumeLiminal = 1.f;
+
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Mood")
+	float StepPitchLiminal = 1.f;
+
+	/** 지금 분위기의 발소리 배율(크기, 음 높이) */
+	FVector2D GetStepScale() const
+	{
+		return Mood == EDormMood::Night ? FVector2D(StepVolumeNight, StepPitchNight)
+			: (Mood == EDormMood::Liminal ? FVector2D(StepVolumeLiminal, StepPitchLiminal) : FVector2D(StepVolumeDay, StepPitchDay));
+	}
+
 	/** 분위기별 울림(리버브): 낮 = 거의 마름 · 밤 = 빈 복도 · 리미널 = 길게 울림 [작업값]. 경로는 DefaultGame.ini */
 	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Mood")
 	TSoftObjectPtr<UReverbEffect> ReverbDay;

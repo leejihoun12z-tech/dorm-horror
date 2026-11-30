@@ -126,11 +126,11 @@ protected:
 
 	/** 위아래 흔들림 폭(cm, 가장 낮은 곳~높은 곳). 발이 닿는 순간이 가장 낮음 = 그때 발소리 */
 	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Move")
-	float BobHeight = 2.4f;
+	float BobHeight = 5.f;
 
 	/** 좌우 흔들림 폭(cm, 한쪽). 두 걸음에 한 번 왕복 */
 	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Move")
-	float BobSway = 1.2f;
+	float BobSway = 2.5f;
 
 	/** 숙여 걸으면 조용히 */
 	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Sound")

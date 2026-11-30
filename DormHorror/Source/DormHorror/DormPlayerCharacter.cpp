@@ -1,5 +1,6 @@
 ﻿#include "DormPlayerCharacter.h"
 #include "DormInteractable.h"
+#include "DormGameMode.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SpotLightComponent.h"
@@ -206,7 +207,12 @@ void ADormPlayerCharacter::PlayStep(float Volume)
 	if (USoundBase* Snd = Set[I].LoadSynchronous())
 	{
 		const FVector Foot = bHit ? Hit.ImpactPoint : End;
-		UGameplayStatics::PlaySoundAtLocation(this, Snd, Foot, Volume * FMath::FRandRange(0.85f, 1.f), FMath::FRandRange(0.93f, 1.07f), 0.f, StepAttenuation.LoadSynchronous());
+		FVector2D K(1.f, 1.f); // 분위기별 크기·음 높이(낮 = 낮고 조용히)
+		if (const ADormGameMode* Gm = GetWorld()->GetAuthGameMode<ADormGameMode>())
+		{
+			K = Gm->GetStepScale();
+		}
+		UGameplayStatics::PlaySoundAtLocation(this, Snd, Foot, Volume * K.X * FMath::FRandRange(0.85f, 1.f), K.Y * FMath::FRandRange(0.95f, 1.05f), 0.f, StepAttenuation.LoadSynchronous());
 	}
 }
 
