@@ -101,7 +101,7 @@ def stylize():
 
 # ---------- v2: 깨끗한 표면 (DORM_HQ_SR=2, look §15-13) ----------
 # 바탕색이 올드함의 1순위(ref-stylized-realism §5-5 ①②).
-#  - 벽·천장·문·창 모듈: 원래 스캔을 tools/look/clean_albedo.py로 때·얼룩 빼고 나무를 덜 붉게 한 텍스처로 바꿈
+#  - 벽·천장·문·창 모듈 + 나무 가구(책상·의자·선반·걸이): 원래 스캔을 tools/look/clean_albedo.py로 때·얼룩 빼고 나무를 덜 붉게 한 텍스처로 바꿈
 #    (원래 재질 인스턴스를 부모로 한 MI_Clean_* — 노멀·거칠기는 그대로라 질감은 남음)
 #  - 방 바닥: 낡은 나무 마루 → Poly Haven laminate_floor_02(CC0) · 복도 바닥: 때 낀 인조석 → 깨끗한 인조석(terrazzo_floor)
 # 환경 변수: DORM_HQ_CLEAN_DIR = 정리한 PNG 폴더 · DORM_HQ_FLOOR_DIR = laminate_floor_02 2k jpg 폴더
@@ -196,19 +196,37 @@ def clean_surfaces():
 			key = src.get_path_name()
 			if key not in made:
 				made[key] = None
-				for t in src.texture_parameter_values:
-					if str(t.parameter_info.name) == "BaseColorTexture" and t.parameter_value and t.parameter_value.get_name() in clean:
-						nm = f"MI_Clean_{src.get_name()}"
-						p = f"{CLEAN}/{nm}"
-						inst = unreal.load_asset(p) if eal.does_asset_exist(p) else at.create_asset(nm, CLEAN, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
-						mel.set_material_instance_parent(inst, src)
-						mel.set_material_instance_texture_parameter_value(inst, "BaseColorTexture", clean[t.parameter_value.get_name()])
-						eal.save_loaded_asset(inst)
-						made[key] = inst
+				# 바탕색 텍스처가 정리 목록에 있으면(파라미터 이름은 재질마다 다름: BaseColorTexture·Albedo…)
+				hits = [(t.parameter_info.name, clean[t.parameter_value.get_name()]) for t in src.texture_parameter_values
+					if t.parameter_value and t.parameter_value.get_name() in clean]
+				if hits:
+					nm = f"MI_Clean_{src.get_name()}"
+					p = f"{CLEAN}/{nm}"
+					inst = unreal.load_asset(p) if eal.does_asset_exist(p) else at.create_asset(nm, CLEAN, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+					mel.set_material_instance_parent(inst, src)
+					for pname, tex in hits:
+						mel.set_material_instance_texture_parameter_value(inst, pname, tex)
+					eal.save_loaded_asset(inst)
+					made[key] = inst
 			if made[key]:
 				comp.set_material(i, made[key])
 				swapped += 1
 	log(f"모듈 재질 바꿈 {swapped}칸 (새 재질 {sum(1 for v in made.values() if v)}개)")
+	# 2-2) Nimikko 가구는 텍스처 대신 "어두운 나무" 재질 → 같은 팩의 밝은 나무(MI_Wood)로
+	nim = "/Game/JapaneseFurniture_Modern/Materials/Wood"
+	light = unreal.load_asset(f"{nim}/MI_Wood") if eal.does_asset_exist(f"{nim}/MI_Wood") else None
+	n_nim = 0
+	if light:
+		for a in eas.get_all_level_actors():
+			if not isinstance(a, unreal.StaticMeshActor):
+				continue
+			comp = a.static_mesh_component
+			for i in range(comp.get_num_materials()):
+				m = comp.get_material(i)
+				if m and m.get_name() in ("MI_Wood_Dark", "MI_Wood_Dark_Small"):
+					comp.set_material(i, light)
+					n_nim += 1
+	log(f"Nimikko 어두운 나무 → 밝은 나무 {n_nim}칸")
 	# 3) 바닥
 	by = {a.get_actor_label(): a for a in eas.get_all_level_actors()}
 	lam = _laminate(fdir) if fdir and os.path.isdir(fdir) else None
