@@ -76,9 +76,9 @@ def _asset(name, cls, factory):
 
 
 def steps():
-	"""발소리 8개 · 감쇠(울림 보내기) · 분위기별 울림 · 나무 바닥 태그"""
+	"""발소리 12개 · 감쇠(울림 보내기) · 분위기별 울림 · 나무 바닥 태그"""
 	for surf in ("tile", "wood"):
-		for k in range(4):
+		for k in range(6):  # 2차: 녹음된 구두 발소리 6개씩(tools/audio/slice_steps.py)
 			_import(f"step_{surf}_{k}", loop=False)
 	sa = _asset("SA_Step", unreal.SoundAttenuation, unreal.SoundAttenuationFactory())
 	if sa:
@@ -106,7 +106,7 @@ def steps():
 			t = [x for x in a.tags if str(x) != "Surface_Wood"] + [unreal.Name("Surface_Wood")]
 			a.set_editor_property("tags", t)
 			n += 1
-	log(f"발소리: 8개 · 울림 3개 · 나무 바닥 {n}개")
+	log(f"발소리: 12개 · 울림 3개 · 나무 바닥 {n}개")
 
 
 WOOD_FLOORS = ("Floor_Room",)  # 201호 마루(그 밖 = 타일·인조석)
