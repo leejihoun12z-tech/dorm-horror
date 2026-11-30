@@ -97,3 +97,124 @@ def stylize():
 		c.set_cast_shadows(False)
 		c.set_editor_property("source_radius", 40.0)
 	log("반실사 시험 설정(DORM_HQ_SR)")
+
+
+# ---------- v2: 깨끗한 표면 (DORM_HQ_SR=2, look §15-13) ----------
+# 바탕색이 올드함의 1순위(ref-stylized-realism §5-5 ①②).
+#  - 벽·천장·문·창 모듈: 원래 스캔을 tools/look/clean_albedo.py로 때·얼룩 빼고 나무를 덜 붉게 한 텍스처로 바꿈
+#    (원래 재질 인스턴스를 부모로 한 MI_Clean_* — 노멀·거칠기는 그대로라 질감은 남음)
+#  - 방 바닥: 낡은 나무 마루 → Poly Haven laminate_floor_02(CC0) · 복도 바닥: 때 낀 인조석 → 깨끗한 인조석(terrazzo_floor)
+# 환경 변수: DORM_HQ_CLEAN_DIR = 정리한 PNG 폴더 · DORM_HQ_FLOOR_DIR = laminate_floor_02 2k jpg 폴더
+import os  # noqa: E402
+
+eal = unreal.EditorAssetLibrary
+mel = unreal.MaterialEditingLibrary
+at = unreal.AssetToolsHelpers.get_asset_tools()
+CLEAN = "/Game/Ext/HQ/Clean"
+
+
+def _import(path, dest, srgb, comp=None):
+	name = os.path.splitext(os.path.basename(path))[0]
+	t = unreal.AssetImportTask()
+	t.filename = path
+	t.destination_path = dest
+	t.automated = True
+	t.save = True
+	t.replace_existing = True
+	at.import_asset_tasks([t])
+	tex = unreal.load_asset(f"{dest}/{name}")
+	if tex is None:
+		log(f"가져오기 실패 {path}")
+		return None
+	tex.set_editor_property("srgb", srgb)
+	if comp is not None:
+		tex.set_editor_property("compression_settings", comp)
+	eal.save_loaded_asset(tex)
+	return tex
+
+
+def _laminate(folder):
+	"""월드 투영 바닥 재질(한 장 = 2 m). 노멀 DirectX · ARM(AO·거칠기·금속)"""
+	path = "/Game/Ext/HQ/M_HQ_Laminate"
+	if eal.does_asset_exist(path):
+		return unreal.load_asset(path)
+	dest = "/Game/Ext/HQ/Laminate"
+	diff = _import(os.path.join(folder, "laminate_floor_02_diff_2k.jpg"), dest, True)
+	nor = _import(os.path.join(folder, "laminate_floor_02_nor_dx_2k.jpg"), dest, False, unreal.TextureCompressionSettings.TC_NORMALMAP)
+	arm = _import(os.path.join(folder, "laminate_floor_02_arm_2k.jpg"), dest, False, unreal.TextureCompressionSettings.TC_MASKS)
+	if not (diff and nor and arm):
+		return None
+	m = at.create_asset("M_HQ_Laminate", "/Game/Ext/HQ", unreal.Material, unreal.MaterialFactoryNew())
+	wp = mel.create_material_expression(m, unreal.MaterialExpressionWorldPosition, -900, 0)
+	mask = mel.create_material_expression(m, unreal.MaterialExpressionComponentMask, -750, 0)
+	mask.set_editor_property("r", True)
+	mask.set_editor_property("g", True)
+	mask.set_editor_property("b", False)
+	mel.connect_material_expressions(wp, "", mask, "")
+	div = mel.create_material_expression(m, unreal.MaterialExpressionDivide, -600, 0)
+	div.set_editor_property("const_b", 200.0)
+	mel.connect_material_expressions(mask, "", div, "A")
+	ss = []
+	for i, (tex, st) in enumerate(((diff, unreal.MaterialSamplerType.SAMPLERTYPE_COLOR),
+			(nor, unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL), (arm, unreal.MaterialSamplerType.SAMPLERTYPE_MASKS))):
+		s = mel.create_material_expression(m, unreal.MaterialExpressionTextureSample, -400, -200 + 220 * i)
+		s.set_editor_property("texture", tex)
+		s.set_editor_property("sampler_type", st)
+		mel.connect_material_expressions(div, "", s, "UVs")
+		ss.append(s)
+	mel.connect_material_property(ss[0], "RGB", unreal.MaterialProperty.MP_BASE_COLOR)
+	mel.connect_material_property(ss[1], "RGB", unreal.MaterialProperty.MP_NORMAL)
+	mel.connect_material_property(ss[2], "R", unreal.MaterialProperty.MP_AMBIENT_OCCLUSION)
+	mel.connect_material_property(ss[2], "G", unreal.MaterialProperty.MP_ROUGHNESS)
+	mel.recompile_material(m)
+	eal.save_loaded_asset(m)
+	return m
+
+
+def clean_surfaces():
+	cdir = os.environ.get("DORM_HQ_CLEAN_DIR", "")
+	fdir = os.environ.get("DORM_HQ_FLOOR_DIR", "")
+	# 1) 정리한 텍스처 가져오기: 파일 이름 = 원래 텍스처 이름
+	clean = {}
+	if cdir and os.path.isdir(cdir):
+		for fn in sorted(os.listdir(cdir)):
+			if fn.lower().endswith(".png"):
+				tex = _import(os.path.join(cdir, fn), CLEAN, True)
+				if tex:
+					clean[tex.get_name()] = tex
+	log(f"정리 텍스처 {len(clean)}장")
+	# 2) 모듈 재질 바꾸기: BaseColorTexture가 정리 목록에 있으면 MI_Clean_<원래 재질>
+	made, swapped = {}, 0
+	for a in eas.get_all_level_actors():
+		if not isinstance(a, unreal.StaticMeshActor):
+			continue
+		comp = a.static_mesh_component
+		for i in range(comp.get_num_materials()):
+			src = comp.get_material(i)
+			if not isinstance(src, unreal.MaterialInstance):
+				continue
+			key = src.get_path_name()
+			if key not in made:
+				made[key] = None
+				for t in src.texture_parameter_values:
+					if str(t.parameter_info.name) == "BaseColorTexture" and t.parameter_value and t.parameter_value.get_name() in clean:
+						nm = f"MI_Clean_{src.get_name()}"
+						p = f"{CLEAN}/{nm}"
+						inst = unreal.load_asset(p) if eal.does_asset_exist(p) else at.create_asset(nm, CLEAN, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+						mel.set_material_instance_parent(inst, src)
+						mel.set_material_instance_texture_parameter_value(inst, "BaseColorTexture", clean[t.parameter_value.get_name()])
+						eal.save_loaded_asset(inst)
+						made[key] = inst
+			if made[key]:
+				comp.set_material(i, made[key])
+				swapped += 1
+	log(f"모듈 재질 바꿈 {swapped}칸 (새 재질 {sum(1 for v in made.values() if v)}개)")
+	# 3) 바닥
+	by = {a.get_actor_label(): a for a in eas.get_all_level_actors()}
+	lam = _laminate(fdir) if fdir and os.path.isdir(fdir) else None
+	if lam and "Floor_Room" in by:
+		by["Floor_Room"].static_mesh_component.set_material(0, lam)
+	terr = "/Game/Ext/Surfaces/terrazzo_floor/MI_terrazzo_floor"
+	if eal.does_asset_exist(terr) and "Floor_Corridor" in by:
+		by["Floor_Corridor"].static_mesh_component.set_material(0, unreal.load_asset(terr))
+	log(f"바닥: 방 {'laminate' if lam else '그대로'} · 복도 {'깨끗한 인조석' if eal.does_asset_exist(terr) else '그대로'}")

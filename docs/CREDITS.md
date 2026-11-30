@@ -57,6 +57,7 @@
 | KCISA – Korean Traditional Pattern Decal | 한국문화정보원 (Fab) | 무료, 출처 "한국문화정보원" 표기 권장 | 2026-11-29 |
 | alarm_clock_01 · binder_notebook · book_encyclopedia_set_01 · standing/hanging_picture_frame · stationery_supplies · throw_pillows_01 · rubber_duck_toy · wicker_basket_01/02 · vintage_suitcase · potted_plant_01/02 · vintage_electric_kettle · tea_set_01 · wooden_broom · trashbag · rubber_boots · korean_public_payphone_01 | Poly Haven | CC0 | 2026-11-30 |
 | Fabric Clothes Cotton Plain Weave White (표면) · Folded Towel · Paper Towel Roll · Wooden Standing Coat Hanger · Book ×2 · Notebook Leather Old 01 · Pencil · Travel Coffee Cup · Flower Pot · Cardboard Box · Plastic Bucket White · Camping Gear Hat | Quixel Megascans (Fab) | Fab Standard (개인) | 2026-11-30 |
+| laminate_floor_02 (표면) | Poly Haven | CC0 | 2026-11-30 |
 | old_wood_floor · metal_office_desk · security_camera_01 · wall_clock · mounted_fluorescent_lights · steel_frame_shelves_01 · drawer_cabinet · kloofendal_48d_partly_cloudy_puresky | Poly Haven | CC0 | 2026-11-29 |
 | Furniture Kit 2.0 (140개) | Kenney (kenney.nl) | CC0 | 2026-11-30 |
 | KayKit Furniture Bits 1.0 FREE (53개) | Kay Lousberg (itch.io) | CC0 (재판매·내 것이라고 주장 금지 부탁) | 2026-11-30 |
