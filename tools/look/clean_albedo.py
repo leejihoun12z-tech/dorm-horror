@@ -47,7 +47,7 @@ def clean(bgr8, st=1.0):
 	Ln = Ln + WOOD_LIFT * st * wood
 
 	# 3·4) 색
-	wa = max(0.0, 1.0 - (1.0 - WOOD_A) * st)
+	wa = max(0.3, 1.0 - (1.0 - WOOD_A) * st)  # 붉은기를 다 빼면 누런 카키색이 됨 → 30%는 남김
 	# 붉은기(a>0)만 줄이고 초록(a<0, 칠판)은 그대로 · 노란기(b)는 세기와 무관하게 한 번만 → 바랜 회색이 아니라 밝은 원목
 	A_w = np.where(A > 0, A * wa, A)
 	An = A_w * wood + A * PL_CHROMA * plaster

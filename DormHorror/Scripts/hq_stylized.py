@@ -236,3 +236,36 @@ def clean_surfaces():
 	if eal.does_asset_exist(terr) and "Floor_Corridor" in by:
 		by["Floor_Corridor"].static_mesh_component.set_material(0, unreal.load_asset(terr))
 	log(f"바닥: 방 {'laminate' if lam else '그대로'} · 복도 {'깨끗한 인조석' if eal.does_asset_exist(terr) else '그대로'}")
+	ceiling_bounce()
+
+
+# 천장은 아래를 봐서 바닥에서 튄 빛만 받음 → 밝은 장판·인조석에서 올라오는 반사를 흉내 낸 위쪽 보조광(그림자 없음)
+# (look §15-13-2) 값은 [작업값]. 천장 텍스처는 따로 --strength 3.2로 더 밝게 정리
+CEIL_Z = 300.0  # build_hq_slice CH
+BOUNCE = (  # 라벨, x, y, 색(바닥 색 쪽), 세기(cd)
+	("SR_Bounce_Room_A", 600, 280, (1.0, 0.86, 0.70), 25.0),
+	("SR_Bounce_Room_B", 600, 560, (1.0, 0.86, 0.70), 25.0),
+	("SR_Bounce_Corr_0", 200, 0, (0.95, 0.93, 0.88), 18.0),
+	("SR_Bounce_Corr_1", 600, 0, (0.95, 0.93, 0.88), 18.0),
+	("SR_Bounce_Corr_2", 1000, 0, (0.95, 0.93, 0.88), 18.0),
+)
+
+
+def ceiling_bounce():
+	for label, x, y, col, inten in BOUNCE:
+		sl = eas.spawn_actor_from_class(unreal.SpotLight, unreal.Vector(x, y, CEIL_Z - 140.0), unreal.Rotator(roll=0.0, pitch=90.0, yaw=0.0))
+		sl.set_actor_label(label)
+		sl.set_folder_path("HQ/SR")
+		c = sl.spot_light_component
+		try:
+			c.set_editor_property("intensity_units", unreal.LightUnits.CANDELAS)
+		except Exception as e:  # noqa: BLE001
+			log(f"빛 단위 못 바꿈: {e}")
+		c.set_intensity(inten)
+		c.set_light_color(unreal.LinearColor(*col, 1.0))
+		c.set_attenuation_radius(260.0)
+		c.set_cast_shadows(False)
+		c.set_editor_property("source_radius", 60.0)
+		c.set_editor_property("inner_cone_angle", 30.0)
+		c.set_editor_property("outer_cone_angle", 75.0)
+	log(f"천장 반사 보조광 {len(BOUNCE)}개")
