@@ -210,3 +210,6 @@
 - **기준 그림 갱신 (12-01):** 뒤통수 입 `backmouth_base` = `bm19_fixed`(애쉬 베이지 블론드 + 라일락 이너 · 높은 포니테일 · 보라 눈 · 라일락 가디건 · 손 뒤로) · 강시 `jiangshi_base` = `js11_pc_hr2`(PC방) + `jiangshi_room`(새벽 방) + `jiangshi_laundry`(세탁실) — 배 납작 · 허벅지·골반 말랑 · 안경. 강시 PC방 판은 머리가 긴 생머리 + 파란 빛으로 조금 바뀜 [Claude 눈 판단]. 한 장 묶음 `main_base_20261130/_confirmed_all.jpg`.
 - 12-01 사용자 「강시 너무 꼬맹이 됐는데」 → 20차(`--v20 [--hr2]`): 성인 체형(큰 키·긴 다리·성숙한 얼굴) · 작지만 모양 있는 가슴 · 아이 같은 얼굴·작은 키 부정어 · PC방 판 머리 두 갈래 번으로 되돌림 → 기준 그림 `jiangshi_base`(PC방)·`jiangshi_room`·`jiangshi_laundry` = `js20_*_hr2` · 묶음 `_confirmed_all.jpg` 갱신.
 - **사용자 12-01 「이걸로」(새벽 방 판):** 강시 기본 = 새벽 방(`js20_room_hr2` → `jiangshi_base`) · PC방 = `jiangshi_pc` · 세탁실 = `jiangshi_laundry`. 묶음 `_confirmed_all.jpg` 갱신.
+- 12-01 사용자 「팔척 조금만 더 키 커 보이게 · 팔 내리게 / 아귀 포즈가 넘 과해 — 조금만 약하게 · 팔 내리게」 → `pose_fix_20261201/` (`gen_pose_fix_hachi_angler.py [--fix2]`, 비교 `_sheet2.jpg`):
+  - 팔척 = 치마 단 아래 다리만 세로 1.2배 → 전체를 2016 높이로 줄임(머리가 작아져 키가 커 보임) + 팔 자리 가면 0.85(팔을 몸 옆에) + 귀 옆에 남은 손가락 조각 지움 = **`hachi_final.png`** (2번 시드는 치마가 펜슬 쪽으로 바뀜).
+  - 초롱아귀 = 팔·몸통 가면 0.85(얼굴 유지) · 팔 내림 · 1차는 한쪽 소매가 사라짐 → 「두 팔 긴 소매」 글 · 전체 0.7은 머리 뒤 팔이 그대로(`angler_B_full07`) → `angler_A2_54001`(팔을 몸 옆에 · 다리 자세 그대로) · `angler_A2_54002`(팔을 살짝 벌림 · 소매 줄무늬).
