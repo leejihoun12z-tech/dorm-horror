@@ -11,8 +11,8 @@
 | Dormitory - Assets | Evan Petrov (@EvanPetrov) | https://sketchfab.com/3d-models/6f8d7eda19364c79aeeedbb65d6073d1 | CC BY 4.0 | 방 2층 침대·협탁 (이불 색 바꿈 — 수정함) |
 | Bunk bed | chiwei (@chiwei2333) | https://sketchfab.com/3d-models/0583ee84a1be4e91b69503a6ea50e48b | CC BY 4.0 | 2층 침대(후보) |
 | 中深宿舍家具v2 | GinZeH (@GinZeH) | https://sketchfab.com/3d-models/0306747806144fa79673da986484ba0d | CC BY 4.0 | 방 일체형 가구 |
-| Shower Room - Assets | Evan Petrov (@EvanPetrov) | https://sketchfab.com/3d-models/8e13a866ee184bed95bb5b59ddee62cd | CC BY 4.0 | 샤워실(후보) |
-| Modern Bathroom | dylanheyes (@dylanheyes) | https://sketchfab.com/3d-models/9ba7e0a094694335bd8f4656611c0676 | CC BY 4.0 | 화장실(후보) |
+| Shower Room - Assets | Evan Petrov (@EvanPetrov) | https://sketchfab.com/3d-models/8e13a866ee184bed95bb5b59ddee62cd | CC BY 4.0 | 고퀄 한 칸 세면실: 세면대·거울·핸드 드라이어·변기·휴지통 |
+| Modern Bathroom | dylanheyes (@dylanheyes) | https://sketchfab.com/3d-models/9ba7e0a094694335bd8f4656611c0676 | CC BY 4.0 | 고퀄 한 칸 샤워 부스: 샤워기 |
 | Washing Machine | re1monsen (@re1monsen) | https://sketchfab.com/3d-models/d81d81853a9f478ca9fac019eabcf453 | CC BY 4.0 | 세탁실(후보) |
 | School_[entrance] | Comicaroid (@yuuuusukeeee) | https://sketchfab.com/3d-models/62bf26754b2e42fd960dccfc3f9f6ceb | CC BY 4.0 | 현관·신발장(후보) |
 | Fire Extinguisher | Loïc (@loichuet1) | https://sketchfab.com/3d-models/5676b179b3b744c0aaae53a3dcea2300 | CC BY 4.0 | 복도 소화기 |

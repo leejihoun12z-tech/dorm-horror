@@ -597,6 +597,13 @@ def main():
 			sys.path.insert(0, here)
 		import hq_soft
 		hq_soft.soften(globals())
+	if os.environ.get("DORM_HQ_SPACES", "1") == "1":  # 공간 늘리기: 세면·샤워·화장실 + 현관 홀(hq_spaces.py, look §15-14)
+		import sys
+		here = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.path.join(unreal.Paths.project_dir(), "Scripts")
+		if here not in sys.path:
+			sys.path.insert(0, here)
+		import hq_spaces
+		hq_spaces.build(globals())
 	sr = os.environ.get("DORM_HQ_SR", "0")
 	if sr in ("1", "2"):  # 반실사 시험(look §15-12): 1 = 배경 셀 끔 + 빛·안개·색 연출 · 2 = 1 + 깨끗한 바닥·때 뺀 벽(§15-13)
 		import sys
