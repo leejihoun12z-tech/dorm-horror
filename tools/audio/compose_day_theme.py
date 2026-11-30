@@ -1,6 +1,7 @@
 """낮 음악 직접 만들기 — 악보를 코드로 쓰고 실제 악기 소리 모음(사운드폰트)으로 연주한다. 컨셉 §7-1
 python -I tools/audio/compose_day_theme.py <fluidsynth.exe> <GeneralUser-GS.sf2> <출력 폴더> [편곡 이름 …]   (낮 편곡 시안)
 python -I tools/audio/compose_day_theme.py <fluidsynth.exe> <GeneralUser-GS.sf2> <출력 폴더> set v4         (낮 · 밤 1~5 · 리미널 한 벌)
+python -I tools/audio/compose_day_theme.py <fluidsynth.exe> <GeneralUser-GS.sf2> <출력 폴더> liminal v4     (리미널 2차 시안 A·B·C)
 
   - 곡: "기숙사 낮"(가제) F장조 · A(8) A'(8) B(8) A''(8) = 32마디 반복 · 화음 진행은 모든 편곡이 같음
   - 편곡(ARR): v1 = 시험 1(마림바·글로켄 — 사용자 "유치함") · v2~v5 = 시험 2(12-01 "유치한 느낌 빼서 몇 개 더")
@@ -347,6 +348,8 @@ def compose(song, start_bar):
 				for n in vo:
 					song.note(pad[0], b0, span, n, 46 if sec == "B" else (38 if pad[1] != "all" else 34))
 		drums(song, arr["drums"][1], bar0, sec, i)
+		if i == 0 and song.fx.get("comp_bend"):  # 반주 전체를 반음의 몇 분의 일만큼 어긋나게
+			song.bend(comp_inst, bar0, song.fx["comp_bend"])
 		for (b, d, n) in mel[i]:
 			for inst, octv in arr["lead"][sec if sec != "A2" else "A"]:
 				v = 92 if octv == 0 else 56
@@ -516,8 +519,75 @@ def render_set(fs_exe, sf2, out_dir, base="v4"):
 	print("리미널 늘어짐(초):", [round(v, 1) for v in drags], "지직(초):", [round(v, 1) for v in bursts])
 
 
+def stuck_loops(y, r, times, sr):
+	"""테이프·CD가 걸린 듯 짧은 조각(0.3~1초)이 3~5번 되풀이"""
+	y = y.copy()
+	for t in times:
+		a, s = int(t * sr), int(sr * r.uniform(.3, 1.0))
+		k = r.integers(3, 6)
+		if a + s * (k + 1) >= len(y):
+			continue
+		seg = y[a:a + s].copy()
+		e = min(256, s // 4)
+		seg[:e] *= np.linspace(0, 1, e)[:, None]
+		seg[-e:] *= np.linspace(1, 0, e)[:, None]
+		for j in range(1, k + 1):
+			y[a + s * j:a + s * (j + 1)] = seg
+	return y
+
+
+def render_liminal(fs_exe, sf2, out_dir, base="v4"):
+	"""리미널 2차(사용자 12-01 "좀 더 기괴하게 이질적이게") — 하나씩 들어 보는 시안 3개
+	A 벽 너머: 82% 속도(음 3반음쯤 낮게)·좁은 대역·긴 울림 — 빈 상가에서 다른 방 노래가 새어 들어오는 느낌
+	B 어긋난 조: 멜로디에 증4도(가장 어색한 음정) 겹침 + 반주만 반음의 1/4쯤 어긋남 → 로파이 + 늘어짐·지직
+	C 걸린 테이프: 로파이 + 조각이 걸려 되풀이·몇 초씩 반 속도로 처짐·뒤집힘·지직"""
+	sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+	import make_music_variants as mv
+	day, sr = render(fs_exe, sf2, out_dir, ARR[base], f"day_{base}")
+	secs = 90
+	n = int(secs * sr)
+	# A
+	r = np.random.default_rng(11)
+	t = np.arange(n) / sr
+	rate = .82 * mv.cents(12 * mv.smooth_noise(r, n, .2) + 3 * np.sin(2 * np.pi * 5.5 * t))
+	rate = mv.add_drags(rate, r, mv.event_times(r, secs, 14, .4, 9), .55, down=1.0, hold=.5, up=.8)
+	y = mv.varispeed(np.tile(day, (3, 1)), rate)[:n]
+	y = np.repeat(y.mean(1, keepdims=True), 2, 1)
+	y = mv.bp(y, 120, 1700, order=3)
+	y = mv.reverb(r, y, 6.0, .65, hi=2500)
+	y = mv.level(y, -22) + mv.hiss_crackle(r, n, hiss_db=-50, crackle_per_s=3)
+	sf.write(os.path.join(out_dir, "리미널A_벽너머.wav"), mv.fade(norm(y, -21), .05, 4), sr, subtype="PCM_16")
+	# B
+	arr = dict(ARR[base], title="리미널B", fx=dict(double=("piano2", 0, 6, .45), comp_bend=45))
+	odd, _ = render(fs_exe, sf2, out_dir, arr, f"liminalB_{base}")
+	y, _, _ = mv.liminal(np.tile(odd, (2, 1)), secs, 8)
+	sf.write(os.path.join(out_dir, "리미널B_어긋난조.wav"), y, sr, subtype="PCM_16")
+	# C
+	r = np.random.default_rng(13)
+	wow = 9 * np.sin(2 * np.pi * .55 * t) + 3 * np.sin(2 * np.pi * 6.5 * t) + 5 * mv.smooth_noise(r, n, .3)
+	rate = .95 * mv.cents(wow)
+	rate = mv.add_drags(rate, r, mv.event_times(r, secs, 10, .4, 6), .5, down=.8, hold=.3, up=.5)
+	slow_t = mv.event_times(r, secs, 24, .3, 15)
+	rate = mv.add_drags(rate, r, slow_t, .5, down=.25, hold=2.5, up=.3)  # 몇 초씩 반 속도
+	y = mv.varispeed(np.tile(day, (3, 1)), rate)[:n]
+	m = y.mean(1, keepdims=True)
+	y = m + .35 * (y - m)
+	y = mv.bp(y, 220, 3300, order=3)
+	y = np.tanh(y * 2.2) / 2.2
+	y = .5 * y + .5 * mv.crush(y, 12, 2)
+	y = stuck_loops(y, r, mv.event_times(r, secs, 8, .5, 5), sr)
+	y = mv.reverse_bits(y, r, mv.event_times(r, secs, 19, .4, 12), length=1.2)
+	y = mv.level(y, -22) + mv.hiss_crackle(r, n)
+	y = mv.static_bursts(y, r, mv.event_times(r, secs, 11, .5, 9))
+	sf.write(os.path.join(out_dir, "리미널C_걸린테이프.wav"), mv.fade(norm(y, -21), .05, 4), sr, subtype="PCM_16")
+	print("리미널 A·B·C 만듦", out_dir)
+
+
 def main(fs_exe, sf2, out_dir, *keys):
 	os.makedirs(out_dir, exist_ok=True)
+	if keys and keys[0] == "liminal":
+		render_liminal(fs_exe, sf2, out_dir, *(keys[1:] or ["v4"]))
+		return
 	if keys and keys[0] == "set":
 		render_set(fs_exe, sf2, out_dir, *(keys[1:] or ["v4"]))
 		return
