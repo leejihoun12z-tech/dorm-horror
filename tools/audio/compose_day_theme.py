@@ -544,7 +544,7 @@ def render_liminal(fs_exe, sf2, out_dir, base="v4"):
 	sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 	import make_music_variants as mv
 	day, sr = render(fs_exe, sf2, out_dir, ARR[base], f"day_{base}")
-	secs = 90
+	secs = 98  # D의 마지막 지직이 끝 페이드에 묻히지 않게(90 → 98)
 	n = int(secs * sr)
 	# A
 	r = np.random.default_rng(11)
@@ -584,32 +584,62 @@ def render_liminal(fs_exe, sf2, out_dir, base="v4"):
 	# 2판(사용자 "바탕 잡음 조금만 줄이고, 늘어짐·어긋남·걸림이 너무 자주"): 쉭 -47→-54 dB·튐 4→2/초 · 사건 간격 약 1.7배 · 흔들림 줄임
 	# 3판(사용자 "늘어짐·걸림·지직이 너무 한번에 나와"): 사건을 한 줄 시간표로 — 약 7초마다 하나씩, 종류를 돌아가며(겹치지 않음)
 	# 4판(사용자 "억지로 6~7초에 맞춘 듯함, 적당히"): 간격을 4~20초로 들쭉날쭉(평균 약 11초), 종류도 무작위(같은 게 연달아 안 나옴)
-	ev, kinds, tt, prev = [], [], r.uniform(4, 10), None
-	pool = ["drag", "drag", "stuck", "stuck", "static", "static", "reverse", "half"]
-	while tt < secs - 6:
-		k = r.choice([q for q in pool if q != prev])
-		ev.append(tt)
-		kinds.append(k)
-		prev = k
-		tt += r.uniform(4, 20) if k != "half" else r.uniform(7, 20)  # 반 속도는 3초쯤 걸려서 뒤를 띄움
-	ev[0] = 11.0  # [확정, 사용자 12-01] "첫 걸림을 11초쯤으로 하고 그대로 확정" — 나머지는 4판 그대로
-	sched = {k: [e for e, q in zip(ev, kinds) if q == k] for k in set(pool)}
+	# 5판(사용자 "들어간 티가 잘 안 나는 위치, 막 배치하지 말고"): 무작위 시각 대신 **악보에서 귀에 띄는 자리**에 둠
+	#   걸림 = 짧은 멜로디 음 하나가 그대로 되풀이 · 늘어짐/반 속도 = 길게 끄는 멜로디 음 위 · 뒤집힘 = B 시작 바로 앞에서 빨려 들어감
+	#   지직 = 긴 음 한가운데. 원곡 위치(마디·박)를 속도 곡선으로 실제 시각으로 바꿔서 놓음
+	beat = (60_000_000 // ARR[base]["bpm"]) / 1e6
+	EVENTS = [  # (마디 0~31, 박, 종류, 설명)
+		(4, 0.0, "stuck", "4마디 첫 음 F가 걸려 되풀이"),
+		(7, 0.3, "drag", "첫 악구 끝 길게 끄는 E가 늘어짐"),
+		(13, 1.3, "static", "A' 높은 G 위에 지직"),
+		(16, 0.0, "reverse", "B 들어가기 직전 소리가 거꾸로 빨려 들어감"),
+		(17, 2.3, "static", "B 둘째 마디 긴 E 위에 지직"),
+		(20, 0.25, "half", "B에서 가장 긴 F(3박)가 반 속도로 처짐"),
+		(23, 0.3, "drag", "B 끝 높은 Bb이 늘어짐"),
+		(25, 0.0, "stuck", "돌아온 멜로디 첫 음 D가 걸려 되풀이"),
+		(28, 1.3, "static", "마지막 악구 긴 G 위에 지직"),
+	]
 	r = np.random.default_rng(17)
 	rate = .85 * mv.cents(6 * mv.smooth_noise(r, n, .2) + 4 * np.sin(2 * np.pi * .5 * t) + 2 * np.sin(2 * np.pi * 6 * t))
-	rate = mv.add_drags(rate, r, sched["drag"], .55, down=.9, hold=.4, up=.6)
-	rate = mv.add_drags(rate, r, sched["half"], .5, down=.25, hold=2.5, up=.3)
+
+	def out_t(src_s):
+		"""원곡 시각(초) → 지금 속도 곡선에서 실제로 들리는 시각(초)"""
+		return np.searchsorted(np.cumsum(rate), src_s * sr) / sr
+
+	for bar, b, kind, _ in EVENTS:  # 늘어짐·반 속도를 앞에서부터 차례로(뒤 사건 시각이 밀림)
+		if kind == "drag":
+			rate = mv.add_drags(rate, r, [out_t((bar * 4 + b) * beat)], .5, down=.9, hold=.5, up=.6)
+		elif kind == "half":
+			rate = mv.add_drags(rate, r, [out_t((bar * 4 + b) * beat)], .5, down=.25, hold=2.5, up=.3)
+	plan = [(out_t((bar * 4 + b) * beat), kind, desc, bar, b) for bar, b, kind, desc in EVENTS]
 	y = mv.varispeed(np.tile(odd, (3, 1)), rate)[:n]
 	m = y.mean(1, keepdims=True)
 	y = m + .3 * (y - m)
 	y = mv.bp(y, 150, 2200, order=3)
 	y = np.tanh(y * 2.0) / 2.0
 	y = .6 * y + .4 * mv.crush(y, 12, 2)
-	y = stuck_loops(y, r, sched["stuck"], sr)
-	y = mv.reverse_bits(y, r, sched["reverse"], length=1.4)
-	y = mv.reverb(r, y, 5.0, .5, hi=2800)
+	for tt, kind, _, bar, b in plan:
+		if kind == "reverse":  # 이 시각에서 끝나도록 1.4초 거꾸로 부풀림
+			a, L = int(tt * sr), int(1.4 * sr)
+			seg = y[a - L:a][::-1] * np.linspace(0, 1, L)[:, None] ** 2
+			y[a - L:a] = y[a - L:a] * (1 - .6 * np.linspace(0, 1, L)[:, None]) + seg * .8
+	y = mv.reverb(r, y, 5.0, .5, hi=2800)  # 울림을 먼저 — 걸림이 울림에 묻히지 않고 소리 전체가 튀게
+	for idx in range(len(plan) - 1, -1, -1):  # 걸림: 음 하나(반 박)를 3번 더 끼워 넣음 — 뒤 음은 지우지 않고 밀림
+		tt, kind, desc, bar, b = plan[idx]
+		if kind != "stuck":
+			continue
+		a = int(tt * sr)
+		s_len = int((out_t((bar * 4 + b + .5) * beat) - tt) * sr)
+		seg = y[a:a + s_len].copy()
+		e = min(256, s_len // 4)
+		seg[:e] *= np.linspace(0, 1, e)[:, None]
+		seg[-e:] *= np.linspace(1, 0, e)[:, None]
+		y = np.concatenate([y[:a + s_len], np.tile(seg, (3, 1)), y[a + s_len:]])[:n]
+		plan = [(p0 + 3 * s_len / sr if p0 > tt else p0, *rest) for p0, *rest in plan]
 	y = mv.level(y, -22) + mv.hiss_crackle(r, n, hiss_db=-54, crackle_per_s=2, crackle_db=-34)
-	y = mv.static_bursts(y, r, sched["static"])
-	print("D 사건 시간표:", [(round(e, 1), q) for e, q in zip(ev, kinds)])
+	y = mv.static_bursts(y, r, [tt for tt, kind, *_ in plan if kind == "static"], dur=(.45, .7))
+	for tt, kind, desc, *_ in plan:
+		print(f"  {tt:5.1f}초 {kind:7s} {desc}")
 	sf.write(os.path.join(out_dir, "리미널D_셋섞음.wav"), mv.fade(norm(y, -21), .05, 4), sr, subtype="PCM_16")
 	print("리미널 A·B·C·D 만듦", out_dir)
 
