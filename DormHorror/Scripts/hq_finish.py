@@ -150,12 +150,6 @@ def finish(g):
 			bump("샤워 커튼")
 		elif not mi:
 			continue
-		elif lb == "C_ElecPanel":  # 6 분전함
-			_set_all(a, mi["MI_HQ_PanelPaint"])
-			bump("분전함")
-		elif lb == "Mail_Body":  # 12 현관 우편함
-			_set_all(a, mi["MI_HQ_MailPaint"])
-			bump("우편함")
 		elif lb.startswith("Stall_") and not lb.startswith(("Stall_Leg", "Stall_Top", "Stall_Toilet")):  # 9 칸막이
 			_set_all(a, mi["MI_HQ_StallHPL"])
 			bump("칸막이")
@@ -165,6 +159,8 @@ def finish(g):
 		elif _uses(a, "M_HQ_Plaster") or _uses(a, "M_HQ_WetPaint"):  # 상자 회벽(현관·세면실 칠·문 위 덩어리)
 			_set_all(a, mi["MI_HQ_PlasterIvory"])
 			bump("회벽")
+	# 분전함·우편함: 재질을 바꿔도 "그냥 네모 상자"(사용자 12-01) → 실제 모델(Sketchfab CC-BY, docs/CREDITS.md)
+	models(g, bump)
 	# 현관–복도 모서리 덧댐(스캔 창 모듈 기둥의 들쭉날쭉한 옆선 가림)
 	box = g["box"]
 	wood = unreal.load_asset("/Game/JapaneseFurniture_Modern/Materials/Wood/MI_Wood")
@@ -173,3 +169,34 @@ def finish(g):
 			box(f"Entry_Trim_{lb}", -3.0, 11.0, y0, y1, 0.0, g["CH"], wood, folder="HQ/Entrance")
 		bump("모서리 덧댐")
 	log(" · ".join(f"{k} {v}" for k, v in n.items()))
+
+
+def models(g, bump):
+	"""상자 분전함·우편함을 실제 모델로(사용자 12-01 고름: A 분전함 efimknife · K 애니 학교 신발장 FProSensei)"""
+	ext, place = g["ext"], g["place"]
+	panel = ext("sf_electrical_panel_a")
+	locker = ext("sf_anime_shoe_locker")
+	if panel:
+		for a in eas.get_all_level_actors():
+			if a.get_actor_label().startswith("C_ElecPanel"):
+				a.destroy_actor()
+		# 모델: 몸통 Object_7(x -17..18, y -5..4 = 앞면 +y), 문 Object_5는 경첩(x -17, y 4)에서 90도 열린 채
+		# → 11-30엔 "문이 열려 벽에서 튀어나와 보임"으로 뺐음 → 이번엔 문만 경첩 축으로 -90도 돌려 닫음
+		# 복도 북쪽 벽(면 y≈119.5)에 앞면이 -y로: 전체 yaw 180, 뒷면(y -5)이 벽에 닿게 P.y = 114.5 (벽 붙이기가 마저 맞춤)
+		px, py, pz = 320.0, 114.5, 161.0
+		for m in panel:
+			if m.get_name() == "Object_5":  # 문: 국소 원점 (-21, -13)로 옮기고 yaw -90 → 세계에선 P + (21, 13), yaw 90
+				place(m, px + 21.0, py + 13.0, pz, 90.0, "C_ElecPanel_Door")
+			else:
+				place(m, px, py, pz, 180.0, "C_ElecPanel")
+		bump("분전함 모델")
+	if locker:
+		for a in eas.get_all_level_actors():
+			if a.get_actor_label().startswith("Mail_"):
+				a.destroy_actor()
+		# 모델 203 × 50 × 199 cm(뒷면 y -1, 바닥 z -2, 앞면 +y) → 0.515배(약 105 × 26 × 103) 두 개를 옛 우편함 자리(x -440..-230, z 95..199)에
+		k = 0.515
+		for i, x in enumerate((-387.75, -282.25)):
+			place(locker, x, -250.0 + 1.0 * k, 95.0 + 2.0 * k, 0.0, f"Entry_ShoeLocker_{i}", scale=(k, k, k), folder="HQ/Entrance")
+		bump("신발장 모델 2")
+

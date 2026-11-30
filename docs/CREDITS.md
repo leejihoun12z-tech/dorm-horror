@@ -62,3 +62,7 @@
 | Furniture Kit 2.0 (140개) | Kenney (kenney.nl) | CC0 | 2026-11-30 |
 | KayKit Furniture Bits 1.0 FREE (53개) | Kay Lousberg (itch.io) | CC0 (재판매·내 것이라고 주장 금지 부탁) | 2026-11-30 |
 | Interiors A (모듈 375개: 벽·문·창 벽·계단·바닥·환풍구) | loafbrr (itch.io) | CC0 (표기는 감사히 받음) | 2026-11-30 |
+| "Electrical panel" (복도 분전함, 문은 닫아서 씀) | efimknife — https://sketchfab.com/3d-models/54970d4284da4575a938d0bdfb6f021c | CC BY 4.0 | 2026-12-01 |
+| "School Locker for Anime Schools" (현관 신발장, 0.515배 두 개) | FProSensei — https://sketchfab.com/3d-models/48cdb59672784afe9f6aae6164684570 | CC BY 4.0 | 2026-12-01 |
+| 소리: Morning Sky 등 | 사운드 채팅이 assets/audio/SOURCES.md에 기록 | — | — |
+

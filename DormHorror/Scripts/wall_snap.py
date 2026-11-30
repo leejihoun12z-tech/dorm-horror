@@ -27,6 +27,9 @@ SPECS = [
 	("세면실 드라이어", ("Wash_Dryer",), "+x", False, False),
 	("세면실 비누", ("Wash_Soap",), "+x", False, False),
 	("현관 벽시계", ("Entry_Clock",), "-x", False, False),
+	("복도 분전함(모델)", ("C_ElecPanel",), "+y", False, True),  # 몸통+닫은 문(C_ElecPanel_Door) 같이
+	("현관 신발장 1", ("Entry_ShoeLocker_0",), "-y", False, False),
+	("현관 신발장 2", ("Entry_ShoeLocker_1",), "-y", False, False),
 	# 발밑 야간등 — 하나씩(한 묶음으로 넣으면 복도·현관에 걸친 큰 덩어리로 보고 자리를 못 찾았음). 밤 빛(Night_FootLight_*)은 hq_lighting.follow_footlamps가 따라 옮김
 	("복도 발밑등 1", ("FootLamp_0",), "+y", False, True),
 	("복도 발밑등 2", ("FootLamp_1",), "+y", False, True),
@@ -35,7 +38,7 @@ SPECS = [
 # 벽 면(스캔할 때 맞아도 되는 것)
 WALL_SURF = ("R_", "W_", "End_", "Wash_Tile", "Wash_Paint", "Wash_EastOut", "Wash_BackOut", "Entry_Wall", "Entry_Wain", "Entry_WestWall", "Entry_Corner")
 # 벽에 거는 물건(서로 겹치지 않게 자리 계산에 넣음)
-WALL_ITEMS = ("Wall_", "Memo_", "Photo_", "G_Clothes_Hook", "Decor_", "C_Clock", "C_Notice", "C_Payphone", "C_Rack", "C_ElecPanel", "Wash_Dryer", "Wash_Mirror", "Entry_Clock", "FootLamp_")
+WALL_ITEMS = ("Wall_", "Memo_", "Photo_", "G_Clothes_Hook", "Decor_", "C_Clock", "C_Notice", "C_Payphone", "C_Rack", "C_ElecPanel", "Entry_ShoeLocker", "Wash_Dryer", "Wash_Mirror", "Entry_Clock", "FootLamp_")
 # 벽·바닥·구조물(옆 물건 자리 계산에서 뺌)
 STRUCT_LIKE = ("R_", "W_", "End_", "Ceil", "Floor", "Ground", "Roof", "Wash_Tile", "Wash_Paint", "Wash_Floor", "Wash_Ceil", "Entry_", "Door_", "C_Transom", "Sign_", "Card_", "Decor_Door", "Fluo", "Lamp_")
 EXACT = {"Desk", "Desk_E", "Shelf", "Cupboard"}  # 이름이 꼭 같아야 하는 받침 — 앞글자로 찾으면 Desk_E_Lamp까지 받침으로 잡혀 높이가 틀려 위 소품을 못 옮겼음
