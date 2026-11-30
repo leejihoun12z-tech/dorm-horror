@@ -6,6 +6,9 @@
 #include "EnhancedInputComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "InputAction.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundAttenuation.h"
+#include "Sound/SoundBase.h"
 
 ADormPlayerCharacter::ADormPlayerCharacter()
 {
@@ -125,10 +128,67 @@ void ADormPlayerCharacter::OnEndCrouch(float HalfHeightAdjust, float ScaledHalfH
 void ADormPlayerCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	UpdateSteps(DeltaSeconds);
 	const float Target = bIsCrouched ? CrouchEyeHeight : EyeHeight;
 	EyeZ = FMath::FInterpTo(EyeZ, Target, DeltaSeconds, EyeInterpSpeed);
 	Camera->SetRelativeLocation(FVector(0.f, 0.f, EyeZ));
 	UpdateFocus();
+}
+
+void ADormPlayerCharacter::UpdateSteps(float DeltaSeconds)
+{
+	const UCharacterMovementComponent* M = GetCharacterMovement();
+	if (!M || !M->IsMovingOnGround())
+	{
+		return;
+	}
+	const float Speed = GetVelocity().Size2D();
+	const float Stride = bIsCrouched ? StrideCrouch : StrideWalk;
+	if (Speed < 20.f)
+	{
+		// 멈추면 다음 첫 발이 금방 나오게(반걸음 남겨 둠)
+		StepDist = FMath::Max(StepDist, Stride * 0.5f);
+		return;
+	}
+	StepDist += Speed * DeltaSeconds;
+	if (StepDist >= Stride)
+	{
+		StepDist -= Stride;
+		PlayStep(bIsCrouched ? CrouchStepVolume : StepVolume);
+	}
+}
+
+void ADormPlayerCharacter::PlayStep(float Volume)
+{
+	const FVector Start = GetActorLocation();
+	const FVector End = Start - FVector(0.f, 0.f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 30.f);
+	FHitResult Hit;
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DormStep), false, this);
+	const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Q);
+	const bool bWood = bHit && Hit.GetActor() && Hit.GetActor()->ActorHasTag(TEXT("Surface_Wood"));
+	const TArray<TSoftObjectPtr<USoundBase>>& Set = bWood ? StepWood : StepTile;
+	if (Set.Num() == 0)
+	{
+		return;
+	}
+	int32 I = FMath::RandRange(0, Set.Num() - 1);
+	if (I == LastStep && Set.Num() > 1)
+	{
+		I = (I + 1) % Set.Num(); // 같은 소리 두 번 연속 안 나게
+	}
+	LastStep = I;
+	if (USoundBase* Snd = Set[I].LoadSynchronous())
+	{
+		const FVector Foot = bHit ? Hit.ImpactPoint : End;
+		UGameplayStatics::PlaySoundAtLocation(this, Snd, Foot, Volume * FMath::FRandRange(0.85f, 1.f), FMath::FRandRange(0.93f, 1.07f), 0.f, StepAttenuation.LoadSynchronous());
+	}
+}
+
+void ADormPlayerCharacter::Landed(const FHitResult& Hit)
+{
+	Super::Landed(Hit);
+	PlayStep(StepVolume * 1.2f); // 점프 뒤 착지
+	StepDist = 0.f;
 }
 
 void ADormPlayerCharacter::UpdateFocus()

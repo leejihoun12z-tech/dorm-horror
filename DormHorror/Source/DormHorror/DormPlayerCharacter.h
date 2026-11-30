@@ -7,6 +7,8 @@
 class UCameraComponent;
 class USpotLightComponent;
 class UInputAction;
+class USoundBase;
+class USoundAttenuation;
 class ADormInteractable;
 struct FInputActionValue;
 
@@ -23,6 +25,7 @@ public:
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 	virtual void OnStartCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust) override;
 	virtual void OnEndCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust) override;
+	virtual void Landed(const FHitResult& Hit) override;
 
 	UFUNCTION(BlueprintCallable, Category = "Dorm")
 	void Interact();
@@ -85,15 +88,44 @@ protected:
 	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Look")
 	float LookScale = 0.5f;
 
+	/** 발소리(합성 슬리퍼, tools/audio/make_steps.py): 발밑 바닥에 태그 Surface_Wood가 있으면 나무, 아니면 타일. 경로는 DefaultGame.ini */
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Sound")
+	TArray<TSoftObjectPtr<USoundBase>> StepTile;
+
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Sound")
+	TArray<TSoftObjectPtr<USoundBase>> StepWood;
+
+	/** 발소리 거리 감쇠 + 울림(리버브) 보내기 */
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Sound")
+	TSoftObjectPtr<USoundAttenuation> StepAttenuation;
+
+	/** 한 걸음 거리(cm) [작업값] — 걷기 260 cm/s면 약 0.29초마다 */
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Sound")
+	float StrideWalk = 75.f;
+
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Sound")
+	float StrideCrouch = 55.f;
+
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Sound")
+	float StepVolume = 0.8f;
+
+	/** 숙여 걸으면 조용히 */
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Sound")
+	float CrouchStepVolume = 0.4f;
+
 private:
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);
 	void CrouchStart();
 	void CrouchStop();
 	void UpdateFocus();
+	void UpdateSteps(float DeltaSeconds);
+	void PlayStep(float Volume);
 
 	UPROPERTY(Transient)
 	TObjectPtr<ADormInteractable> Focus;
 
 	float EyeZ = 64.f;
+	float StepDist = 0.f;
+	int32 LastStep = -1;
 };

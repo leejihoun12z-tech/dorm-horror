@@ -5,6 +5,8 @@
 #include "DormTypes.h"
 #include "DormGameMode.generated.h"
 
+class UReverbEffect;
+
 /** 회색 상자 판 게임 규칙: 사감·컨트롤러·HUD를 정하고, 시간대가 바뀌면 불을 켜고 끈다(분위기 = 빛 세트). */
 UCLASS(Config = Game)
 class DORMHORROR_API ADormGameMode : public AGameModeBase
@@ -33,6 +35,16 @@ public:
 
 	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Mood")
 	float CardGlowLiminal = 0.18f;
+
+	/** 분위기별 울림(리버브): 낮 = 거의 마름 · 밤 = 빈 복도 · 리미널 = 길게 울림 [작업값]. 경로는 DefaultGame.ini */
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Mood")
+	TSoftObjectPtr<UReverbEffect> ReverbDay;
+
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Mood")
+	TSoftObjectPtr<UReverbEffect> ReverbNight;
+
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Mood")
+	TSoftObjectPtr<UReverbEffect> ReverbLiminal;
 
 protected:
 	virtual void BeginPlay() override;

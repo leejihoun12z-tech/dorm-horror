@@ -10,6 +10,8 @@
 #include "Components/LightComponentBase.h"
 #include "Components/AudioComponent.h"
 #include "Sound/AmbientSound.h"
+#include "Sound/ReverbEffect.h"
+#include "Kismet/GameplayStatics.h"
 #include "Components/LightComponent.h"
 #include "Engine/GameInstance.h"
 #include "Engine/Light.h"
@@ -134,6 +136,15 @@ void ADormGameMode::ApplyMood()
 		{
 			A->SetActorHiddenInGame(!bOn);
 		}
+	}
+	const TSoftObjectPtr<UReverbEffect>& RvPtr = Mood == EDormMood::Night ? ReverbNight : (Mood == EDormMood::Liminal ? ReverbLiminal : ReverbDay);
+	if (UReverbEffect* Rv = RvPtr.LoadSynchronous())
+	{
+		UGameplayStatics::ActivateReverbEffect(this, Rv, TEXT("DormMood"), 1.f, 1.f, 1.5f);
+	}
+	else
+	{
+		UGameplayStatics::DeactivateReverbEffect(this, TEXT("DormMood"));
 	}
 	const float Glow = Mood == EDormMood::Night ? CardGlowNight : (Mood == EDormMood::Liminal ? CardGlowLiminal : CardGlowDay);
 	for (TActorIterator<ADormPaperCard> It(GetWorld()); It; ++It)
