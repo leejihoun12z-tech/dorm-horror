@@ -1,0 +1,181 @@
+"""201호 벽에 붙일 종이류 그림을 직접 그린다(다른 사람 그림·상표 없음). 방 꾸미기 밀도(look §15-15).
+python -I tools/look/make_room_paper.py <출력 폴더>   (기본 assets/textures/room_paper)
+만드는 것: 포스터 3(봄 축제·사진 동아리 전시·식물) · 생활관 생활 수칙(평범한 기숙사 규칙 — 공포 수칙 아님) · 주간 시간표 ·
+          문 이름표 2(이름 없이 그림만 — 기숙생 이름은 아직 안 정함) · 폴라로이드 3(색 풍경 낙서)
+"""
+import math
+import os
+import random
+import sys
+
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+F = "C:/Windows/Fonts/malgun.ttf"
+FB = "C:/Windows/Fonts/malgunbd.ttf"
+random.seed(201)
+
+
+def font(size, bold=False):
+	return ImageFont.truetype(FB if bold else F, size)
+
+
+def paper(w, h, col=(250, 247, 240)):
+	im = Image.new("RGB", (w, h), col)
+	px = im.load()
+	for _ in range(w * h // 40):  # 종이 결(아주 옅은 점)
+		x, y = random.randrange(w), random.randrange(h)
+		c = px[x, y]
+		d = random.randint(-6, 3)
+		px[x, y] = (c[0] + d, c[1] + d, c[2] + d)
+	return im
+
+
+def poster_fest(path):
+	w, h = 600, 850
+	im = Image.new("RGB", (w, h))
+	d = ImageDraw.Draw(im)
+	for y in range(h):  # 복숭아 → 라벤더
+		t = y / h
+		d.line([(0, y), (w, y)], fill=(int(250 - 40 * t), int(205 - 20 * t), int(190 + 40 * t)))
+	for _ in range(14):  # 꽃잎 원
+		r = random.randint(30, 110)
+		x, y = random.randint(-40, w + 40), random.randint(80, h - 200)
+		d.ellipse([x - r, y - r, x + r, y + r], fill=(255, random.randint(215, 240), random.randint(220, 240)))
+	d.text((48, 520), "봄 축제", font=font(120, True), fill=(120, 70, 110))
+	d.text((52, 670), "5.21 — 5.23 · 대운동장", font=font(38), fill=(110, 80, 120))
+	d.text((52, 725), "공연 · 먹거리 장터 · 플리마켓", font=font(30), fill=(130, 100, 135))
+	d.rectangle([0, h - 40, w, h], fill=(120, 70, 110))
+	im.save(path)
+
+
+def poster_photo(path):
+	w, h = 600, 850
+	im = paper(w, h, (238, 236, 230))
+	d = ImageDraw.Draw(im)
+	d.text((44, 40), "사진 동아리", font=font(44), fill=(60, 60, 64))
+	d.text((40, 95), "정기 전시", font=font(110, True), fill=(30, 30, 34))
+	cols = [(176, 196, 214), (214, 190, 170), (180, 204, 180), (220, 200, 210)]
+	for i in range(4):
+		x0, y0 = 44 + (i % 2) * 262, 270 + (i // 2) * 250
+		d.rectangle([x0, y0, x0 + 246, y0 + 226], fill=(250, 250, 248))
+		d.rectangle([x0 + 10, y0 + 10, x0 + 236, y0 + 186], fill=cols[i])
+		d.ellipse([x0 + 150, y0 + 30, x0 + 200, y0 + 80], fill=(250, 240, 220))  # 해
+		d.polygon([(x0 + 10, y0 + 186), (x0 + 90, y0 + 110), (x0 + 160, y0 + 186)], fill=tuple(int(c * 0.75) for c in cols[i]))
+	d.text((44, 780), "학생회관 2층 갤러리 · 입장 무료", font=font(30), fill=(70, 70, 74))
+	im.save(path)
+
+
+def poster_plant(path):
+	w, h = 600, 850
+	im = paper(w, h, (232, 238, 226))
+	d = ImageDraw.Draw(im)
+	cx = w // 2
+	d.line([(cx, 760), (cx, 220)], fill=(70, 110, 80), width=8)
+	for i in range(9):
+		y = 700 - i * 55
+		s = 1 if i % 2 else -1
+		ln = 150 - i * 9
+		for k in range(14):  # 잎 = 각도 바꾼 타원 여러 겹
+			a = math.radians(-35 * s + k * 0.2)
+			ex, ey = cx + s * ln * 0.55, y - 20
+			d.ellipse([ex - ln * 0.5, ey - 22, ex + ln * 0.5, ey + 22], fill=(90 + i * 6, 140 + i * 4, 100))
+		d.line([(cx, y), (cx + s * ln, y - 40)], fill=(60, 95, 70), width=4)
+	d.text((40, 40), "Botanical", font=font(84, True), fill=(50, 80, 60))
+	d.text((44, 140), "식물 일러스트 엽서 — No.07", font=font(30), fill=(70, 100, 80))
+	im.save(path)
+
+
+def rules(path):
+	w, h = 600, 850
+	im = paper(w, h)
+	d = ImageDraw.Draw(im)
+	d.text((60, 50), "생활관 생활 수칙", font=font(56, True), fill=(30, 30, 30))
+	d.line([(60, 130), (540, 130)], fill=(40, 40, 40), width=3)
+	lines = [
+		"1. 외출·외박은 사감실 서명부에 적습니다.",
+		"2. 소등(24시) 뒤 복도에서는 조용히 합니다.",
+		"3. 다른 방 출입은 서로 허락을 받습니다.",
+		"4. 방 안 취사 금지 (전기 주전자 제외).",
+		"5. 공용 샤워실은 23시까지 씁니다.",
+		"6. 쓰레기는 분리해서 1층에 버립니다.",
+		"7. 고장·수리는 사감실 창구에 말합니다.",
+	]
+	for i, t in enumerate(lines):
+		d.text((50, 165 + i * 72), t, font=font(25), fill=(40, 40, 40))  # 30이면 오른쪽이 잘림
+	d.ellipse([400, 690, 530, 820], outline=(200, 50, 50), width=6)  # 도장
+	d.text((424, 728), "사감실", font=font(32, True), fill=(200, 50, 50))
+	im.save(path)
+
+
+def timetable(path):
+	w, h = 800, 560
+	im = paper(w, h)
+	d = ImageDraw.Draw(im)
+	days = "월화수목금"
+	d.text((24, 14), "2학기 시간표 ♡", font=font(40, True), fill=(90, 60, 90))
+	x0, y0, cw, rh = 90, 80, 140, 75
+	for i, dd in enumerate(days):
+		d.text((x0 + i * cw + 55, y0 - 2), dd, font=font(30, True), fill=(60, 60, 60))
+	for r in range(6):
+		d.text((30, y0 + 40 + r * rh + 18), str(r + 1), font=font(26), fill=(90, 90, 90))
+		d.line([(x0, y0 + 40 + r * rh), (x0 + 5 * cw, y0 + 40 + r * rh)], fill=(190, 190, 190), width=2)
+	cols = [(244, 196, 200), (196, 222, 240), (206, 236, 210), (250, 230, 170), (226, 206, 244)]
+	names = ["교양영어", "생물학", "미술사", "통계", "글쓰기", "체육", "심리학"]
+	used = set()
+	for _ in range(16):
+		c, r = random.randrange(5), random.randrange(5)
+		ln = random.choice((1, 1, 2)) if r < 4 else 1
+		if (c, r) in used or (ln == 2 and (c, r + 1) in used):  # 칸 겹침 막기
+			continue
+		used |= {(c, r + k) for k in range(ln)}
+		x, y = x0 + c * cw + 6, y0 + 44 + r * rh
+		d.rounded_rectangle([x, y, x + cw - 12, y + rh * ln - 8], radius=10, fill=random.choice(cols))
+		d.text((x + 10, y + 16), random.choice(names), font=font(24), fill=(60, 60, 70))
+	im.save(path)
+
+
+def name_tag(path, col, doodle):
+	w, h = 400, 180
+	im = Image.new("RGB", (w, h), col)
+	d = ImageDraw.Draw(im)
+	d.rounded_rectangle([8, 8, w - 8, h - 8], radius=24, outline=(255, 255, 255), width=6)
+	d.text((30, 40), "201", font=font(80, True), fill=(255, 255, 255))
+	if doodle == "star":
+		pts = [(300 + 50 * math.cos(math.radians(a)) * (1 if k % 2 == 0 else 0.45), 90 + 50 * math.sin(math.radians(a)) * (1 if k % 2 == 0 else 0.45)) for k, a in enumerate(range(-90, 270, 36))]
+		d.polygon(pts, fill=(255, 236, 150))
+	else:
+		d.ellipse([255, 55, 305, 105], fill=(255, 150, 170))
+		d.ellipse([295, 55, 345, 105], fill=(255, 150, 170))
+		d.polygon([(258, 92), (342, 92), (300, 140)], fill=(255, 150, 170))
+	im.save(path)
+
+
+def polaroid(path, sky, ground):
+	w, h = 300, 360
+	im = Image.new("RGB", (w, h), (250, 250, 246))
+	d = ImageDraw.Draw(im)
+	d.rectangle([18, 18, w - 18, 282], fill=sky)
+	d.ellipse([190, 40, 240, 90], fill=(255, 240, 200))
+	d.polygon([(18, 282), (18, 200), (120, 150), (220, 210), (w - 18, 180), (w - 18, 282)], fill=ground)
+	im = im.filter(ImageFilter.GaussianBlur(0.6))
+	ImageDraw.Draw(im).text((30, 300), random.choice(("우리 ♡", "MT!", "바다 ~")), font=font(30), fill=(80, 80, 90))
+	im.save(path)
+
+
+def main():
+	out = sys.argv[1] if len(sys.argv) > 1 else "assets/textures/room_paper"
+	os.makedirs(out, exist_ok=True)
+	poster_fest(os.path.join(out, "poster_fest.png"))
+	poster_photo(os.path.join(out, "poster_photo.png"))
+	poster_plant(os.path.join(out, "poster_plant.png"))
+	rules(os.path.join(out, "rules_sheet.png"))
+	timetable(os.path.join(out, "timetable.png"))
+	name_tag(os.path.join(out, "nametag_a.png"), (240, 170, 180), "heart")
+	name_tag(os.path.join(out, "nametag_b.png"), (160, 200, 220), "star")
+	for i, (s, g) in enumerate((((170, 205, 235), (120, 170, 120)), ((240, 190, 170), (90, 120, 160)), ((200, 220, 240), (230, 210, 160)))):
+		polaroid(os.path.join(out, f"polaroid_{i}.png"), s, g)
+	print("ok", sorted(os.listdir(out)))
+
+
+if __name__ == "__main__":
+	main()

@@ -164,22 +164,25 @@ def washroom(g):
 
 	# 화장실 칸 2 (x 800..1000, y 560..720): 칸막이·앞판·문(왼쪽 칸 열림) + 변기(+x 모델 → yaw -90 = -y를 봄)
 	SY = 560.0
-	for lb, x in (("Mid", 900), ("Side", 1000)):
+	# 칸 = 서쪽 벽 타일(x 820)부터. 처음엔 앞판이 x 802에서 시작해 201호 벽 두께 안으로 들어가 방 쪽에 막대처럼 비침
+	L0, MID, R1 = X0 + 20, 910.0, 1000.0
+	for lb, x in (("Mid", MID), ("Side", R1)):
 		box(f"Stall_{lb}", x - 1.5, x + 1.5, SY, Y1 - 2, 15, 205, stall, folder=F)
-	for i, x in enumerate((820, 920)):
-		box(f"Stall_Front_{i}a", x - 18, x - 10, SY - 1.5, SY + 1.5, 15, 205, stall, folder=F)
+	for i, (left, right) in enumerate(((L0, MID), (MID, R1))):
+		hx = left + 8  # 문 경첩
+		box(f"Stall_Front_{i}a", left + (0 if i == 0 else 1.5), hx, SY - 1.5, SY + 1.5, 15, 205, stall, folder=F)
 		if i == 0:  # 열린 문: 안쪽으로 70° 돌림
-			d = eas.spawn_actor_from_object(g["CUBE"], unreal.Vector(x - 10 + 35 * 0.34, SY + 35 * 0.94, 110), unreal.Rotator(roll=0.0, pitch=0.0, yaw=70.0))
-			d.set_actor_scale3d(unreal.Vector(0.70, 0.03, 1.90))
+			d = eas.spawn_actor_from_object(g["CUBE"], unreal.Vector(hx + 32 * 0.342, SY + 32 * 0.94, 110), unreal.Rotator(roll=0.0, pitch=0.0, yaw=70.0))
+			d.set_actor_scale3d(unreal.Vector(0.64, 0.03, 1.90))
 			d.static_mesh_component.set_material(0, stall)
 			d.set_actor_label("Stall_Door_0")
 			d.set_folder_path(F)
 		else:
-			box("Stall_Door_1", x - 10, x + 60, SY - 1.5, SY + 1.5, 15, 205, stall, folder=F)
-		box(f"Stall_Front_{i}b", x + 60, x + 80, SY - 1.5, SY + 1.5, 15, 205, stall, folder=F)
-		box(f"Stall_Leg_{i}", x - 18, x - 15, SY - 3, SY + 3, 0, 15, metal, folder=F)
-		put(_pick(sh, TOILET), x + 30, Y1 - 26, 0, -90, f"Stall_Toilet_{i}", folder=F)
-	box("Stall_Top", X0 + 18, 1001.5, SY - 2, SY + 2, 205, 208, metal, folder=F)
+			box("Stall_Door_1", hx, hx + 64, SY - 1.5, SY + 1.5, 15, 205, stall, folder=F)
+		box(f"Stall_Front_{i}b", hx + 64, right - 1.5, SY - 1.5, SY + 1.5, 15, 205, stall, folder=F)
+		box(f"Stall_Leg_{i}", hx - 3, hx, SY - 3, SY + 3, 0, 15, metal, folder=F)
+		put(_pick(sh, TOILET), (left + right) / 2, Y1 - 26, 0, -90, f"Stall_Toilet_{i}", folder=F)
+	box("Stall_Top", L0, R1 + 1.5, SY - 2, SY + 2, 205, 208, metal, folder=F)
 
 	# 샤워 부스 2 (x 1000..1200, y 580..720): 타일 칸막이 + 커튼 + 샤워기 + 배수구
 	BY0 = 580.0
