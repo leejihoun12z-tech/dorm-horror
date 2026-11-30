@@ -242,6 +242,11 @@ def clean_surfaces():
 		by["Floor_Corridor"].static_mesh_component.set_material(0, unreal.load_asset(terr))
 	log(f"바닥: 방 {'laminate' if lam else '그대로'} · 복도 {'깨끗한 인조석' if eal.does_asset_exist(terr) else '그대로'}")
 	ceiling_bounce()
+	# 복도 옷걸이 막대(C_Rack) 그림자 끔: 바로 위 형광등이 막대 그림자를 벽에 떨어뜨리는데 그 자리엔 다른 빛이 거의 없어
+	# 새까만 띠로 남음(v1부터 · 형광등 빛 크기를 키워도 그대로, 막대를 숨기면 사라짐으로 확인, look §15-13-4)
+	for a in eas.get_all_level_actors():
+		if a.get_actor_label() == "C_Rack":
+			a.static_mesh_component.set_cast_shadow(False)
 
 
 # 천장은 아래를 봐서 바닥에서 튄 빛만 받음 → 밝은 장판·인조석에서 올라오는 반사를 흉내 낸 위쪽 보조광(그림자 없음)
