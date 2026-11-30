@@ -23,3 +23,6 @@ DormHorror/Content/Megaplant_Library/
 
 # 편집기 Python이 hq_renovate 등을 import할 때 생김
 __pycache__/
+
+# 확인용 임시 맵(모델 미리보기 등) — 커밋하지 않음(두 번 섞여 들어감)
+DormHorror/Content/Maps/Dev_*.umap
