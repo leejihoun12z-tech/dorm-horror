@@ -1,8 +1,8 @@
 """룩 기준 잡기(look §15-17): 게임 창(-game)에서 정해진 자리들을 조건별로 찍는다 — 사용자가 실제로 보는 화면.
 캡처(SceneCapture)는 Lumen 간접광·안개가 덜 나와 밝기를 재는 데 못 씀(look §15-12).
 실행: UnrealEditor.exe <uproject> /Game/Maps/HQ_Slice -game -windowed -ResX=1600 -ResY=900 -ExecCmds="py <이 파일>"
-환경 변수 DORM_LOOK_VARIANTS = "이름:설정,설정;이름:…"  설정 = mood=<day|night|liminal> · bias=<EV> · night · flash · sky=<배> · fluo=<배> · lamp=<배> · sun=<배> · room=<201호 안 빛 배> · toe=<톤 곡선 어두운 끝>
-결과: Saved/Screenshots/WindowsEditor/ScreenShot*.png(찍은 순서) + 로그 [DormLook] <번호> <변형> <자리>
+환경 변수 DORM_LOOK_VARIANTS = "이름:설정,설정;이름:…"  설정 = mood=<day|night|liminal> · cmd=<콘솔 명령, 여러 개는 |로> · bias=<EV> · night · flash · sky=<배> · fluo=<배> · lamp=<배> · sun=<배> · room=<201호 안 빛 배> · toe=<톤 곡선 어두운 끝> · gi=<간접광 배(후처리 indirect_lighting_intensity)> · settle=<찍기 전 기다릴 초(경로 추적은 길게)> · hide=<라벨 앞글자, 여러 개는 |로 — 그 빛·물건 숨김>
+결과: Saved/Screenshots/WindowsEditor/ScreenShot*.png(찍은 순서) + 로그 [DormLook] <번호> <변형> <자리> + [DormLookFps] <변형> <자리> <ms> <fps>(찍기 전 1.5초 평균 프레임)
 밝기 재기: python -I tools/look/look_metrics.py <스샷 폴더> <로그>
 """
 import builtins
@@ -60,6 +60,8 @@ def actors(world_obj, cls):
 def apply(c, opts):
 	"""변형 적용: 처음 값을 기억해 두고 배율로 곱함"""
 	o = st["orig"]
+	for cmd in [x for x in opts.get("cmd", "").split("|") if x.strip()]:
+		unreal.SystemLibrary.execute_console_command(c, cmd.strip())
 	if "mood" in opts:  # 분위기(빛 세트): day · night · liminal · auto (C++ ADormGameMode, look §15-18)
 		gm = unreal.GameplayStatics.get_game_mode(c)
 		if gm is not None and hasattr(gm, "set_mood_by_name"):
@@ -72,6 +74,11 @@ def apply(c, opts):
 		s = a.settings
 		if s.override_auto_exposure_bias:
 			s.auto_exposure_bias = float(opts.get("bias", o[a.get_name()]))
+			if "gi" in opts:  # Lumen 간접광 세기(SM6에서 Lumen이 실제로 돌기 시작해 다시 맞춤, look §15-20)
+				if "gi_" + a.get_name() not in o:
+					o["gi_" + a.get_name()] = s.indirect_lighting_intensity
+				s.override_indirect_lighting_intensity = True
+				s.indirect_lighting_intensity = float(opts["gi"])
 			if "toe" in opts:  # 톤 곡선 어두운 끝(높을수록 진함, 기본 0.55)
 				s.override_film_toe = True
 				s.film_toe = float(opts["toe"])
@@ -92,6 +99,14 @@ def apply(c, opts):
 			if night and key == "sky":
 				k = float(opts.get("sky", 0.04))
 			comp.set_intensity(o[nm] * k)
+	hide = [x for x in opts.get("hide", "").split("|") if x]
+	if hide:
+		for a in actors(c, unreal.Actor):
+			lb = a.get_actor_label() if hasattr(a, "get_actor_label") else a.get_name()
+			if any(lb.startswith(h) or a.get_name().startswith(h) for h in hide):
+				a.set_actor_hidden_in_game(True)
+				for lc in a.get_components_by_class(unreal.LightComponent):
+					lc.set_visibility(False)
 	pawn = unreal.GameplayStatics.get_player_pawn(c, 0)
 	if pawn is not None and hasattr(pawn, "set_flashlight"):
 		pawn.set_flashlight("flash" in opts)
@@ -124,8 +139,14 @@ def tick(dt):
 	if st["phase"] == "place":
 		pawn.set_actor_location(unreal.Vector(x, y, 100), False, True)
 		pawn.get_controller().set_control_rotation(unreal.Rotator(roll=0.0, pitch=pitch, yaw=yaw))
-		st["phase"], st["t"] = "shoot", 0.0
-	elif st["phase"] == "shoot" and st["t"] > SETTLE:
+		st["phase"], st["t"], st["fr"] = "shoot", 0.0, []
+	elif st["phase"] == "shoot" and st["t"] <= float(opts.get("settle", SETTLE)):
+		if st["t"] > float(opts.get("settle", SETTLE)) - 1.5:
+			st["fr"].append(dt)
+	elif st["phase"] == "shoot" and st["t"] > float(opts.get("settle", SETTLE)):
+		fr = st["fr"] or [dt]
+		ms = 1000.0 * sum(fr) / len(fr)
+		unreal.log(f"[DormLookFps] {vname} {name} {ms:.2f} {1000.0 / ms:.1f}")
 		unreal.SystemLibrary.execute_console_command(c, "shot")
 		log(f"{st['i']} {vname} {name}")
 		st["i"] += 1

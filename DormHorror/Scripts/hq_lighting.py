@@ -34,7 +34,7 @@ EMPTY = ("Card_", "G_", "Memo_", "Photo_", "BedPhoto_", "Decor_", "C_Boots", "C_
 	"Far_", "Out_", "Cherry_", "Ground", "Clouds", "SkyAtmosphere")
 LIM_K = 1.6               # 실내 빛 세기 배율(그림자 없는 복사본)
 LIM_TINT = (1.0, 0.95, 0.62)  # 바랜 형광 노랑(초록기 살짝)
-LIM_BIAS = 0.3            # 노출 보정(살짝 과노출)
+LIM_BIAS = -1.2           # 노출 보정 — 0.3은 Lumen 없던 SM5 기준(12-01 SM6에서 L* 88~93 하얗게 날아감 → -1.2, 살짝 과노출은 남김)
 
 
 def log(msg):

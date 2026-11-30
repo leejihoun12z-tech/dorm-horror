@@ -800,6 +800,9 @@ def main():
 		g = globals()
 		g["_special_mat_for_mood"] = hq_spaces._special_mat
 		hq_lighting.build(g)
+	if os.environ.get("DORM_HQ_QUALITY", "1") == "1":  # 반실사 품질 올리기: 모서리 깎기·접촉 그림자·벽 얼룩·Lumen 품질(hq_quality.py, look §15-20)
+		import hq_quality
+		hq_quality.apply(globals())
 	# 벽 붙이기·검사는 여기서 하지 않음: 막 놓은 스캔 모델은 모양 충돌이 몇 초 뒤에야 만들어져서, 바로 쏜 선이 벽을 통과함
 	# (look §15-16 원인 7) → 2단계 Scripts/finish_hq_slice.py(-ExecCmds, 몇 초 기다린 뒤 붙이기·저장·검사)
 	les.save_current_level()
