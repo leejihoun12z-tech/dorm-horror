@@ -592,6 +592,7 @@ def render_liminal(fs_exe, sf2, out_dir, base="v4"):
 		kinds.append(k)
 		prev = k
 		tt += r.uniform(4, 20) if k != "half" else r.uniform(7, 20)  # 반 속도는 3초쯤 걸려서 뒤를 띄움
+	ev[0] = 11.0  # [확정, 사용자 12-01] "첫 걸림을 11초쯤으로 하고 그대로 확정" — 나머지는 4판 그대로
 	sched = {k: [e for e, q in zip(ev, kinds) if q == k] for k in set(pool)}
 	r = np.random.default_rng(17)
 	rate = .85 * mv.cents(6 * mv.smooth_noise(r, n, .2) + 4 * np.sin(2 * np.pi * .5 * t) + 2 * np.sin(2 * np.pi * 6 * t))
