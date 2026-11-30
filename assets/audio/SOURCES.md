@@ -15,7 +15,7 @@
 음악 시안: `python -I tools/audio/make_music_variants.py <Morning Sky 폴더> DormHorror/Saved/AudioPreview/음악` (원본은 git 제외 `DormHorror/Saved/AudioSrc/morning_sky/`)
 
 낮 음악 후보 2차(사용자 "좀 신나는데 계속 듣기 좋을만한", 12-01, 아직 고르기 전 · 모두 OpenGameArt CC0 · 원본 git 제외 `DormHorror/Saved/AudioSrc/day_cand/`):
-1 Quaint Town(neonarkade, /content/quaint-town LOOPABLE.mp3) · 2 Loop Town(Fupi, /content/loop-town) · 3 Hot Springs Town(Kistol, /content/hot-springs-town) · 4 Cozy Puzzle In-Game 1(MintoDog, /content/cozy-puzzle-in-game-1) · 5 Happy Clappy Loop(OwlishMedia, /content/happy-clappy-loop) · 6 Bluebonnet looped(Kistol, /content/bluebonnet) · 7 School Day(KiluaBoy, /content/school-day-rain-sun-loop) · 8 Feel Good Island(Brandon75689, /content/feel-good-island)
+(사용자 "다 별로" → [폐기]) 1 Quaint Town(neonarkade, /content/quaint-town LOOPABLE.mp3) · 2 Loop Town(Fupi, /content/loop-town) · 3 Hot Springs Town(Kistol, /content/hot-springs-town) · 4 Cozy Puzzle In-Game 1(MintoDog, /content/cozy-puzzle-in-game-1) · 5 Happy Clappy Loop(OwlishMedia, /content/happy-clappy-loop) · 6 Bluebonnet looped(Kistol, /content/bluebonnet) · 7 School Day(KiluaBoy, /content/school-day-rain-sun-loop) · 8 Feel Good Island(Brandon75689, /content/feel-good-island)
 직접 만든 곡: `python -I tools/audio/compose_day_theme.py <fluidsynth.exe> <GeneralUser-GS.sf2> <출력>` — 악보는 우리 것(손으로 씀) · 연주 FluidSynth 2.6.3(LGPL) + GeneralUser GS 2.0.3(S. Christian Collins, "개인·상업 음악 제작에 제한 없이") · 둘 다 git 제외 `DormHorror/Saved/AudioTools/`
 
 발소리 자르기: `python -I tools/audio/slice_steps.py --hall <368834.wav> assets/audio` (원본은 git 제외 — 위 링크에서 다시 받음)
