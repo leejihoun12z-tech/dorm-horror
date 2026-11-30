@@ -57,3 +57,15 @@
 - sd-scripts의 아니마 학습 지원이 공식에 들어갔는지 · NovaAnimeIL·Hassaku 상업 표시.
 
 출처: 위 표의 링크 + Anima README · Qwen-Image-Edit-2511 https://huggingface.co/Qwen/Qwen-Image-Edit-2511 · Multiple-Angles LoRA https://huggingface.co/fal/Qwen-Image-Edit-2511-Multiple-Angles-LoRA · Role-Ref-KV https://huggingface.co/aladx/Anima-Role-Ref-KV · Control-Pose https://huggingface.co/Claquasse/Anima-Control-Pose · anima-ipadapter https://github.com/Wenaka2004/comfyui-anima-ipadapter · Next Scene https://huggingface.co/lovis93/next-scene-qwen-image-lora-2509 · AnyPose https://huggingface.co/serotoninboi/AnyPose · Emotica https://github.com/deepratna-awale/Emotica · FLUX 비상업 https://bfl.ai/legal/non-commercial-license-terms · 스카우트 `Projects/Scout/notes/daily/2026-11-22-recheck.md`·`2026-11-23.md`·`2026-11-25.md`·`2026-11-26.md`.
+
+## 6. 4면 시험 결과 (2026-12-01 사용자 「4면 시험」 → 「다양하게 시험해서 비교」, 정지 그림만 · 사람 고르기 전)
+기준 = 장산범 평가 무대(`main_base_20261130/jangsan_stage.png`) → `assets/art_src/dorm/four_views_20261201/_sheet.jpg` · 도구 `tools/dorm_comfy/gen_four_views.py [A|B|C|D]`. 새로 받은 것: `qwen-image-edit-2511-multiple-angles-lora.safetensors`(fal, 295MB, Apache-2.0, 사용자 허락 12-01).
+| 방법 | 결과 [Claude 눈 판단] | 속도(8GB) |
+|---|---|---|
+| A Qwen-Edit 2511 Q4 + Lightning 4단계 + 각도 LoRA 1.0 | 옆·뒤가 제대로 돎 · 옷·머리·체형 유지 · 그림체가 조금 매끈해짐 · 왼쪽 판은 검은 줄무늬가 안 보임(줄무늬가 반대쪽에 있어서 맞음) | 장당 약 70초 |
+| B Qwen-Edit 2511 + Lightning · 각도 LoRA 없이 지시 글 | A와 거의 같은 품질 · 옆모습은 얼굴이 살짝 더 보이는 3/4 쪽 · 뒷모습 깔끔 | 장당 약 70~110초 |
+| C A 위에 아니마 0.35 | 선이 우리 그림체 쪽으로 조금 돌아옴 · 대신 팔·손 겹침이 생기는 칸이 있음 | +40초 |
+| D 아니마 글만(참조 없음) | 옆·뒤로 돌긴 하지만 옷(치마 길이·탑 모양)·자세가 바뀌고 얼굴을 돌려 정면을 봄 → 4면 세트로 못 씀 · 1차는 글 버그로 세 장이 같게 나옴(`_reject/`) | 장당 약 30초 |
+- 결론(추천): **4면은 Qwen-Edit(A 또는 B)로 만들고, 필요하면 C처럼 아니마로 살짝 되돌림.** D(아니마 글만)는 같은 디자인을 못 지킴.
+- 방향 이름 주의: LoRA의 「left side view」 = 카메라가 캐릭터 왼쪽에 있음 → 그림에선 캐릭터가 오른쪽을 봄. 게임 빌보드 「왼/오」에 맞춰 이름을 바꿔 써야 함.
+- 남은 시험: 다른 캐릭터(머리 장식·비대칭이 많은 뒤통수 입·강시)에서도 유지되는지 · 3/4 각도(front-left quarter) · 아니마 0.25 등 되돌림 세기.
