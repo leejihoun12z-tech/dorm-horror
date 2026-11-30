@@ -116,6 +116,16 @@ def _two_sided(m):
 		return 0
 
 
+def _opaque(m):
+	"""반투명으로 들어온 인스턴스 재질을 불투명으로(기본 속성 덮어쓰기)"""
+	o = m.get_editor_property("base_property_overrides")
+	o.set_editor_property("override_blend_mode", True)
+	o.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE)
+	m.set_editor_property("base_property_overrides", o)
+	mel.update_material_instance(m)
+	eal.save_loaded_asset(m)
+
+
 def _set_all(a, mat):
 	for c in a.get_components_by_class(unreal.StaticMeshComponent):
 		for i in range(c.get_num_materials()):
@@ -230,7 +240,11 @@ def models(g, bump):
 		for a in acts:
 			for c in a.get_components_by_class(unreal.StaticMeshComponent):
 				for i in range(c.get_num_materials()):
-					n2 += _two_sided(c.get_material(i))
+					m = c.get_material(i)
+					n2 += _two_sided(m)
+					if m and m.get_name() == "M_cooler":  # 몸통이 glb에서 반투명(BLEND)으로 들어와 옆판 너머 벽이 비쳤음(사용자 12-01) → 불투명. 물통만 반투명
+						_opaque(m)
+						bump("정수기 몸통 불투명")
 		bump("정수기 모델")
 		bump(f"정수기 양면 재질 {n2}")
 	if locker:
