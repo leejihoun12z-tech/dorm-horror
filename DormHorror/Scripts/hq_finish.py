@@ -222,7 +222,7 @@ def second(g, bump, mi):
 	# 세면실 안쪽 북쪽 벽 = 복도 벽 모듈 뒷면 그대로라, 모듈 속 젖빛 창살 유리판(C_Transom_1000) 가장자리가 들쭉날쭉한 틈으로 흰 판처럼 보였음
 	# (덧댐만으로는 안 가려짐 — 게임 창 가까이 찍기·액터 위치로 확인) → 세면실 쪽에 회벽 판(징두리 위 100 cm부터)
 	if mi:
-		box("Wash_NorthIn", 1000.0, 1200.0, CW / 2 + 18.5, CW / 2 + 20.0, 100.0, CH, mi["MI_HQ_PlasterIvory"], folder="HQ/Wash")
+		box("Wash_NorthIn", 1000.0, 1200.0, CW / 2 + 11.0, CW / 2 + 20.0, 100.0, CH - 2.0, mi["MI_HQ_PlasterIvory"], folder="HQ/Wash")  # 1차 1.5 cm 판은 모듈 면과 7 cm 떠 있었음(자동 검사 FLOAT) → 벽 속까지 두껍게
 		bump("세면실 북벽 판")
 	import hq_decor
 	master = hq_decor._paper_master()
