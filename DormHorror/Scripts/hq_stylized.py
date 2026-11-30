@@ -242,6 +242,7 @@ def clean_surfaces():
 		by["Floor_Corridor"].static_mesh_component.set_material(0, unreal.load_asset(terr))
 	log(f"바닥: 방 {'laminate' if lam else '그대로'} · 복도 {'깨끗한 인조석' if eal.does_asset_exist(terr) else '그대로'}")
 	ceiling_bounce()
+	apply_day_baseline()
 	# 복도 옷걸이 막대(C_Rack) 그림자 끔: 바로 위 형광등이 막대 그림자를 벽에 떨어뜨리는데 그 자리엔 다른 빛이 거의 없어
 	# 새까만 띠로 남음(v1부터 · 형광등 빛 크기를 키워도 그대로, 막대를 숨기면 사라짐으로 확인, look §15-13-4)
 	for a in eas.get_all_level_actors():
@@ -284,3 +285,33 @@ def ceiling_bounce():
 		c.set_editor_property("inner_cone_angle", 30.0)
 		c.set_editor_property("outer_cone_angle", 75.0)
 	log(f"천장 반사 보조광 {len(BOUNCE)}개")
+
+
+
+# ---------- 낮 기준(SR_Day) — look §15-17 [작업값] ----------
+# 게임 창에서 다섯 자리를 찍어 CIE L*로 잰 값으로 정함(dev/look_shots.py + tools/look/look_metrics.py).
+# 목표: 밝은 실내 = 화면 중앙값 L* 50~60 · 공간끼리 차이 8 이하 · 거의 검정(L*<6) 3% 이하 · 어두운 쪽 1% 지점 L* 3 이상(진한 검정 금지)
+#       · 거의 흰색(L*>97) 2% 이하(창밖 제외)
+# 재 보니(11-30): 복도·세면실 55 · 201호 33(뭉개짐 14%) → 노출은 그대로(-0.3) 두고 201호 안 빛만 3배 + 톤 곡선 어두운 끝 0.55 → 0.4
+SR_DAY = {"exposure_bias": -0.3, "film_toe": 0.4, "room_light_k": 3.0}
+ROOM_201 = (400.0, 800.0, 120.0, 720.0)
+
+
+def apply_day_baseline():
+	acts = eas.get_all_level_actors()
+	n = 0
+	for a in acts:
+		if not isinstance(a, (unreal.PointLight, unreal.RectLight, unreal.SpotLight)):
+			continue
+		l = a.get_actor_location()
+		if ROOM_201[0] < l.x < ROOM_201[1] and ROOM_201[2] < l.y < ROOM_201[3]:
+			c = a.light_component
+			c.set_intensity(c.intensity * SR_DAY["room_light_k"])
+			n += 1
+	for a in acts:
+		if a.get_actor_label() == "PPV":
+			st = a.settings
+			_set(st, "auto_exposure_bias", SR_DAY["exposure_bias"])
+			_set(st, "film_toe", SR_DAY["film_toe"])
+			a.set_editor_property("settings", st)
+	log(f"낮 기준(SR_Day): 201호 빛 {n}개 ×{SR_DAY['room_light_k']} · 노출 {SR_DAY['exposure_bias']} · 톤 곡선 어두운 끝 {SR_DAY['film_toe']}")
