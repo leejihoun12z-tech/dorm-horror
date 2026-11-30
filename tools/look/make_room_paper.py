@@ -150,6 +150,17 @@ def name_tag(path, col, doodle):
 	im.save(path)
 
 
+def plate(path, text, sub):
+	"""문 위 표찰(옛 일본 학교 "一年" 명패 대신)"""
+	w, h = 480, 200
+	im = Image.new("RGB", (w, h), (238, 234, 224))
+	d = ImageDraw.Draw(im)
+	d.rectangle([6, 6, w - 7, h - 7], outline=(120, 96, 70), width=8)
+	d.text((40, 24), text, font=font(110, True), fill=(60, 52, 46))
+	d.text((44, 148), sub, font=font(28), fill=(110, 100, 90))
+	im.save(path)
+
+
 def polaroid(path, sky, ground):
 	w, h = 300, 360
 	im = Image.new("RGB", (w, h), (250, 250, 246))
@@ -172,6 +183,8 @@ def main():
 	timetable(os.path.join(out, "timetable.png"))
 	name_tag(os.path.join(out, "nametag_a.png"), (240, 170, 180), "heart")
 	name_tag(os.path.join(out, "nametag_b.png"), (160, 200, 220), "star")
+	plate(os.path.join(out, "plate_201.png"), "201", "2층 · 2인실")
+	plate(os.path.join(out, "plate_wash.png"), "세면실", "샤워 · 화장실 · 23시까지")
 	for i, (s, g) in enumerate((((170, 205, 235), (120, 170, 120)), ((240, 190, 170), (90, 120, 160)), ((200, 220, 240), (230, 210, 160)))):
 		polaroid(os.path.join(out, f"polaroid_{i}.png"), s, g)
 	print("ok", sorted(os.listdir(out)))

@@ -20,8 +20,8 @@ F = "HQ/Decor"
 # 벽 안쪽 면(방 201: 서 x 401 · 동 x 799 · 뒤 y 719 · 앞 y 147) — 면에서 0.4 cm 띄움
 # (그림 이름, 붙는 면, 가로 위치, 높이 가운데, 폭 cm, 기울기 도)
 WALL = (
-	("poster_fest", "E", 545, 178, 40, -2.0),
-	("poster_photo", "E", 618, 172, 34, 1.5),
+	("poster_fest", "E", 580, 178, 40, -2.0),   # 처음 y 545는 벽 기둥(y 520)에 걸침(사용자 11-30)
+	("poster_photo", "E", 655, 172, 34, 1.5),
 	("timetable", "E", 380, 205, 46, 0.0),
 	("poster_plant", "B", 705, 178, 38, 1.0),
 	("polaroid_0", "B", 628, 196, 10, -6.0),
@@ -29,8 +29,11 @@ WALL = (
 	("polaroid_2", "B", 630, 160, 10, -2.0),
 	("rules_sheet", "F", 640, 160, 21, 0.0),
 )
-# 문 바깥 이름표(201호 문, 복도 쪽 면 y≈119 · -y를 봄)
-DOOR_TAGS = (("nametag_a", 455, 150, 14), ("nametag_b", 545, 150, 14))
+# 문 옆 벽(복도 쪽 면 y≈119 · -y를 봄): 이름표 2(문짝에 붙이면 문을 열 때 따로 놂 → 문 오른쪽 벽) · 방 번호판 · 세면실 표찰
+# 이름표는 닫혀 있는 문짝(x 415..500, 복도 쪽 면 y≈120)에 — 문 옆 벽은 나무 창틀에 걸쳐 보였고,
+# 열린 짝(오른쪽, 벽 속으로 밀림) 자리에 붙였더니 입구에 떠 보였음(사용자 11-30)
+DOOR_TAGS = (("nametag_a", 438, 152, 14), ("nametag_b", 476, 152, 14), ("plate_201", 500, 228, 30), ("plate_wash", 900, 228, 34))
+TAG_Y = 119.2
 TAPE = (0.95, 0.78, 0.80)
 
 
@@ -128,7 +131,10 @@ def decorate(g):
 	for name, u, z, w in DOOR_TAGS:
 		mi, ratio = _paper_mi(name, os.path.join(src, f"{name}.png"), master)
 		if mi:
-			_stick(f"Decor_Door_{name}", mi, "Door", u, z, w, w * ratio, 0.0)
+			a = _stick(f"Decor_Door_{name}", mi, "Door", u, z, w, w * ratio, 0.0)
+			if name.startswith("nametag"):
+				l = a.get_actor_location()
+				a.set_actor_location(unreal.Vector(l.x, TAG_Y, l.z), False, False)
 			n += 1
 
 	# 선반 위·침대 밑

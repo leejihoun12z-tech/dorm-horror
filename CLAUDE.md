@@ -58,7 +58,7 @@
 - 방 뼈대 비교 맵: `-ExecutePythonScript=DormHorror/Scripts/build_room_variants.py` → `/Game/Maps/Room_Variants`(A 콘크리트·B 신축·C 우리 키트·D 카툰·E Interiors A, x 0~4000) · 카툰 키트 가져오기 `DORM_TOON_DIR=<풀어 둔 폴더> import_toon_kits.py`
 - 모듈 키트(카툰/현실 모양 두 벌) 만들기: `-ExecutePythonScript=DormHorror/Scripts/build_kit.py` → 건물 짓기 때 환경 변수 `DORM_KIT_STYLE=Toon|Real|none`(기본 Toon)
 - 스스로 플레이·찍기: `-ExecCmds="py DormHorror/Scripts/dev/shoot_play.py"` → `Saved/Screenshots/WindowsEditor/` (`shot showui` = UI 포함, `HighResShot`은 UI 빠짐) + 로그 `[DormShot]`.
-- 사용자 걸어 보기: `DormHorror/walk.bat` (편집기 없이 게임 창, 회색 상자) · `walk.bat HQ_Slice` = 고퀄 한 칸 + 캐릭터 카드.
+- 사용자 걸어 보기: `DormHorror/walk.bat` (편집기 없이 게임 창, 회색 상자) · `walk.bat HQ_Slice` = 고퀄 한 칸 + 캐릭터 카드. **게임 창이 열려 있으면 그 맵 짓기 저장이 조용히 실패함**(`Error moving file`) → 다시 짓기 전에 닫기 · 문·턱 통과 자동 시험 `-ExecCmds="py DormHorror/Scripts/dev/walk_test.py"`
 - 소스 파일에 한글이 있으면 UTF-8 BOM으로 저장(MSVC).
 - 편집기 Python 실행: `UnrealEditor.exe <uproject> -ExecCmds="py <스크립트> <인자>"` (편집기 열린 채). `-ExecutePythonScript`는 끝나면 편집기를 닫는다.
 - 열린 편집기에 명령 보내기: 엔진의 `remote_execution.py` (프로젝트 설정 `bRemoteExecution=True`).

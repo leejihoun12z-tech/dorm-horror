@@ -171,7 +171,7 @@ def girl_props(desk_top, side_top):
 	put(ext("potted_plant_02"), 706, 693, 0, 0, "G_Plant")
 	put(ext("book_encyclopedia_set_01"), 772, 660, 107, -90, "G_Books", s=0.9)
 	# 복도: 공중전화(벽, 앞면 확인 필요)·장화·쓰레기봉투
-	put(ext("korean_public_payphone_01"), 120, CW / 2 - 16, 105, 180, "C_Payphone", folder="HQ")
+	put(ext("korean_public_payphone_01"), 55, CW / 2 - 16, 105, 180, "C_Payphone", folder="HQ")  # 처음 x 120은 옷걸이 막대가 관통
 	put(ext("rubber_boots"), 345, CW / 2 - 18, 0, 90, "C_Boots", skip=("dirt",), folder="HQ")
 	put(ext("trashbag"), 1160, 40, 0, 30, "C_Trashbag", folder="HQ")
 
@@ -334,6 +334,19 @@ def make_color_mat(name, rgb, rough):
 
 
 # ---------- 건물 ----------
+def open_sliding(acts):
+	"""미닫이 문(door_wooden_old_02) 한 짝을 다른 짝 앞으로 밀어 열고, 문틀·문짝 충돌을 끔.
+	처음엔 닫혀 있고 문틀 충돌이 입구까지 막아 방에 못 들어갔음(사용자 11-30 "방에 어떻게 들어가")"""
+	for a in acts:
+		c = a.static_mesh_component
+		if "TIER1_001_MatID_2" in c.static_mesh.get_name():
+			l = a.get_actor_location()
+			a.set_actor_location(unreal.Vector(l.x + 86, l.y - 3, l.z), False, False)
+		c.set_collision_profile_name("NoCollision")  # set_collision_enabled만으로는 저장 뒤 프로필(BlockAll)로 돌아가 문턱에서 막혔음
+		c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+	return acts
+
+
 def wall_run(kind_at, x0, y, yaw, n):
 	"""+X로 n개 모듈. yaw 0 = 앞면 +Y, yaw 180 = 앞면 -Y(원점이 오른쪽 끝)."""
 	for i in range(n):
@@ -354,9 +367,10 @@ def build(floor_mat, plaster):
 	wall_run(lambda i: "window_wood_modular" if i % 2 == 0 else "wall_wooden_modular_01", 0, -CW / 2, 0, 6)
 	# 복도 북쪽(방 쪽) = 벽, 앞면 -Y. 모듈 2(x 400..600) = 미닫이 문
 	wall_run(lambda i: None if i == 2 else "wall_wooden_modular_02", 0, CW / 2, 180, 6)
-	place(mq("door_wooden_old_02"), 600, CW / 2, 0, 180, "Door_201")
-	box("Door_201_Lintel", 400, 600, CW / 2 - 8, CW / 2 + 8, 201, CH + 20, plaster)
-	place(mq("sign_wooden_old"), 590, CW / 2 - 12, 215, 180, "Sign_201")
+	open_sliding(place(mq("door_wooden_old_02"), 600, CW / 2, 0, 180, "Door_201"))
+	# 문 위 덩어리: 벽 복도 쪽 면(y≈119)에 맞춤 — 처음(±8)은 복도로 7 cm 튀어나왔음(사용자 걸어 보기 11-30)
+	box("Door_201_Lintel", 400, 600, CW / 2 - 0.5, CW / 2 + 16, 201, CH + 20, plaster)
+	# 옛 "一年" 일본 학교 명패(sign_wooden_old)는 뺌 → 방 번호판은 hq_decor가 붙임
 	# 복도 끝(동·서) = 창 모듈, 옆 틈은 벽 모듈로 겹쳐 막음
 	for x, yaw in ((0, -90), (1200, 90)):
 		sgn = 1 if yaw == -90 else -1
@@ -422,11 +436,12 @@ def furnish():
 	place(f("Cushion/SM_FloorCushion_01"), 600, 560, 0, 0, "Cushion")
 	place(f("Light/SM_Tablelamp_01"), 640, 650, 72, 0, "Lamp")
 	# 복도: 신발장 대신 낡은 선반 · 난로 · 의자 · 칠판(게시판 대용)
-	place(mq("shelf_wooden_old"), 900, CW / 2 - 25, 0, 180, "C_Shelf")
-	place(mq("stove_metal_old"), 1050, -CW / 2 + 40, 0, 0, "C_Stove")
+	# 자리 [작업값] — 사용자 걸어 보기(11-30)로 옮김: 장은 세면실 문 앞을 막아 서쪽으로, 난로는 정수기에 붙어 창 밑으로
+	place(mq("shelf_wooden_old"), 110, CW / 2 - 25, 0, 180, "C_Shelf")
+	place(mq("stove_metal_old"), 900, -CW / 2 + 40, 0, 0, "C_Stove")
 	place(mq("chair_wooden_old_02"), 300, -CW / 2 + 35, 0, 20, "C_Chair")
-	place(mq("blackboard_wooden_old"), 1000, CW / 2 - 6, 120, 180, "C_Board")
-	place(mq("rack_wooden_old_01"), 200, CW / 2 - 6, 170, 180, "C_Rack")
+	# 칠판(C_Board)은 뺌: 교실 물건이고, 세면실 문 옆으로 옮겼더니 문틀과 겹침(사용자 11-30)
+	place(mq("rack_wooden_old_01"), 190, CW / 2 - 6, 170, 180, "C_Rack")  # 공중전화(x 55)와 안 겹치게
 	# 2차(무료 1순위): 설비·데칼·창밖 (look-exploration §15-2)
 	cam = ext("security_camera_01")
 	if cam:
@@ -479,9 +494,15 @@ def furnish():
 	fe = ext("sf_fire_extinguisher")
 	if fe:
 		place(fe, 1110, CW / 2 - 18, 25, 180, "C_Extinguisher", scale=(0.25, 0.25, 0.25))
-	ep = ext("sf_electrical_panel")
-	if ep:
-		place(ep, 320, CW / 2 - 6, 160, 90, "C_ElecPanel")
+	# 분전함: Sketchfab 모델은 문이 열린 채라 벽에서 튀어나와 보임(사용자 11-30) → 닫힌 철 상자를 직접
+	pm = make_color_mat("M_HQ_PanelMetal", (0.70, 0.71, 0.70), 0.45)
+	ps = make_color_mat("M_HQ_Drain", (0.08, 0.08, 0.09), 0.5)
+	pw = make_color_mat("M_HQ_Warn", (0.95, 0.78, 0.15), 0.6)
+	y1 = CW / 2 - 0.5
+	box("C_ElecPanel", 300, 340, y1 - 11, y1, 135, 187, pm)
+	box("C_ElecPanel_Seam", 300.5, 339.5, y1 - 11.3, y1 - 11, 138.5, 139, ps)
+	box("C_ElecPanel_Lock", 333, 336, y1 - 12, y1 - 11, 158, 166, ps)
+	box("C_ElecPanel_Warn", 316, 324, y1 - 11.4, y1 - 11, 170, 178, pw)
 	wd = ext("sf_water_dispenser")
 	if wd:
 		place(wd, 1140, -CW / 2 + 55, 0, 90, "C_WaterDisp")

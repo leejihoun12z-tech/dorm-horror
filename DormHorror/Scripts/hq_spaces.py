@@ -117,23 +117,10 @@ def washroom(g):
 	frosted = _special_mat("M_HQ_Frosted", (0.92, 0.95, 0.97), 0.3, emissive=1.2)
 	F = "HQ/Wash"
 
-	# 복도 칠판(x 1000)·낮은 장(x 900)이 새 문 앞을 막음 → 칠판은 동쪽 끝 칸으로, 장은 서쪽(옷걸이 밑)으로
-	for a in _by("C_Board"):
-		l = a.get_actor_location()
-		a.set_actor_location(unreal.Vector(1110, l.y, l.z), False, False)
-	for a in _by("C_Shelf"):
-		l = a.get_actor_location()
-		a.set_actor_location(unreal.Vector(110, l.y, l.z), False, False)
 	# 문: 복도 북쪽 벽 모듈 4번(x 800..1000) 자리 → 미닫이 문(한 짝 열어 둠)
 	eas.destroy_actors([a for a in _by("W_wall_wooden_modular_02_4")])
-	door = place(mq("door_wooden_old_02"), 1000, CW / 2, 0, 180, "Door_Wash", folder=F)
-	for a in door:
-		if "TIER1_001_MatID_2" in a.static_mesh_component.static_mesh.get_name():
-			l = a.get_actor_location()
-			a.set_actor_location(unreal.Vector(l.x + 86, l.y - 3, l.z), False, False)  # 왼쪽 짝을 오른쪽 짝 앞으로 밀어 엶
-			a.static_mesh_component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
-	box("Door_Wash_Lintel", 800, 1000, CW / 2 - 8, CW / 2 + 8, 201, CH + 20, plaster, folder=F)
-	place(mq("sign_wooden_old"), 990, CW / 2 - 12, 215, 180, "Sign_Wash", folder=F)
+	g["open_sliding"](place(mq("door_wooden_old_02"), 1000, CW / 2, 0, 180, "Door_Wash", folder=F))
+	box("Door_Wash_Lintel", 800, 1000, CW / 2 - 0.5, CW / 2 + 16, 201, CH + 20, plaster, folder=F)  # 벽 면에 맞춤 · 명패는 hq_decor
 
 	# 바닥·천장·바깥 벽(뒤 y 720 · 동 x 1200)
 	box("Wash_Floor", X0, X1, Y0, Y1, 0, 0.6, floor, folder=F)
@@ -294,7 +281,8 @@ def entrance(g):
 	for r in range(rows):
 		for c in range(cols):
 			x = SX0 + (c + 0.5) * cw
-			box(f"Shoe_Tag_{r}_{c}", x - 7, x + 7, sy0 - 0.6, sy0, LOW + (r + 1) * rh - 7, LOW + (r + 1) * rh - 2, paper, folder=F)
+			tag = box(f"Shoe_Tag_{r}_{c}", x - 7, x + 7, sy0 - 0.6, sy0, LOW + (r + 1) * rh - 7, LOW + (r + 1) * rh - 2, paper, folder=F)
+			tag.static_mesh_component.set_cast_shadow(False)  # 그림자가 칸 안쪽에 검은 네모로 떨어졌음(사용자 11-30)
 	slip = ext("sf_fuzzy_slippers")
 	for i, (r, c) in enumerate(((0, 1), (1, 4), (2, 6), (0, 7))):  # 실내화 몇 켤레
 		if slip:
