@@ -27,10 +27,12 @@ WINDOW_GLOW = 1.5         # 201호 창 안쪽 창빛(그림자 없음)          
 # ---- 리미널 [작업값] ----
 # 사람·생활 흔적은 리미널에서 사라짐(낮·밤 태그만 붙임 → 리미널에선 숨김): "아는 방인데 텅 빔"이 가장 이상함(사용자 12-01 "리미널 더 이상하게")
 EMPTY = ("Card_", "G_", "Memo_", "Photo_", "BedPhoto_", "Decor_", "C_Boots", "C_Slippers", "C_Trashbag", "C_Notice",
-	"Shoe_Slippers", "Entry_Umbrella", "Entry_WetBoots", "Wash_Soap", "Wash_Bucket", "Bulb_", "Wire_", "Mat_")
+	"Shoe_Slippers", "Entry_Umbrella", "Entry_WetBoots", "Wash_Soap", "Wash_Bucket", "Bulb_", "Wire_", "Mat_",
+	# 4차(사용자 12-01 "또 너무 평범해짐"): 창밖도 지움 → 창·유리문 너머 = 끝없는 누런 빛(안개). 평범한 건물·나무가 보이면 이상함이 깨짐
+	"Far_", "Out_", "Cherry_", "Ground", "Clouds", "SkyAtmosphere")
 LIM_K = 1.6               # 실내 빛 세기 배율(그림자 없는 복사본)
 LIM_TINT = (1.0, 0.95, 0.62)  # 바랜 형광 노랑(초록기 살짝)
-LIM_BIAS = -0.3           # 노출 보정(살짝 과노출)
+LIM_BIAS = 0.3            # 노출 보정(살짝 과노출)
 
 
 def log(msg):
@@ -242,12 +244,14 @@ def liminal(g):
 	# 2차(더 이상하게): 한 가지 누런 색으로 몰기 · 사람·생활 흔적 사라짐(EMPTY)
 	# 3차(사용자 12-01 "너무 뿌예져서 눈 아파"): 뿌옇게 하는 것 5개(안개 0.08·검정 들어 올림·먼 곳 흐림·블룸 2·색 번짐 2.5)를 겹쳐 대비가 거의 없었음
 	#   → 먼 곳 흐림·검정 들어 올림 뺌, 안개·블룸·색 번짐 크게 줄임. 이상함은 "텅 빈 방 + 누런 단색 + 그림자 없음"으로
-	_set(s, "color_saturation", unreal.Vector4(0.65, 0.65, 0.65, 1.0))
-	_set(s, "color_contrast", unreal.Vector4(0.95, 0.95, 0.95, 1.0))
-	_set(s, "color_gain", unreal.Vector4(1.08, 1.0, 0.62, 1.0))
-	_set(s, "film_grain_intensity", 0.25)
+	# 4차(사용자 "또 너무 평범해짐"): 흐림 없이 이상하게 — 누런 한 색으로 더 몰기 · 노출 올려 흰 벽이 살짝 날아감 · 빛나는 곳(형광등·창)만 번짐(문턱값)
+	_set(s, "color_saturation", unreal.Vector4(0.50, 0.50, 0.50, 1.0))
+	_set(s, "color_contrast", unreal.Vector4(1.0, 1.0, 1.0, 1.0))
+	_set(s, "color_gain", unreal.Vector4(1.06, 1.02, 0.55, 1.0))
+	_set(s, "film_grain_intensity", 0.3)
 	_set(s, "scene_fringe_intensity", 0.6)   # 색 번짐(싼 캠코더) — 가장자리만 살짝
-	_set(s, "bloom_intensity", 0.7)
+	_set(s, "bloom_intensity", 1.5)
+	_set(s, "bloom_threshold", 1.2)          # 화면 전체가 아니라 아주 밝은 곳(형광등·창 너머 빛)만 번짐
 	_set(s, "vignette_intensity", 0.4)
 	_set(s, "film_toe", 0.45)
 	pv.set_editor_property("settings", s)
