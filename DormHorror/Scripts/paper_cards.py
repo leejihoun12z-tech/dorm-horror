@@ -85,6 +85,11 @@ def make_material(sample_tex):
 	m.set_editor_property("two_sided", True)
 	m.set_editor_property("tangent_space_normal", False)
 	m.set_editor_property("opacity_mask_clip_value", 0.5)
+	# 반응형 AA: TSR이 이전 프레임을 덜 섞음 — 카드가 걷거나 둘러볼 때 그림이 뭉개지던 것(사용자 11-30)
+	try:
+		m.set_editor_property("enable_responsive_aa", True)
+	except Exception as e:  # noqa: BLE001
+		log(f"반응형 AA 못 켬: {e}")
 
 	tex = _node(m, unreal.MaterialExpressionTextureSampleParameter2D, -700, -300)
 	tex.set_editor_property("parameter_name", "Card")

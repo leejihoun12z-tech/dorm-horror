@@ -127,17 +127,8 @@ def soften(g):
 			pleats("Curtain_R", (x1 - 38, y), (x1 + 12, y), 95, 260, fab["peach"], n=8, depth=5)
 
 	# 2) 아래층 침대 커튼 — 꽃무늬 커튼 모델(Sketchfab "Curtain Fabric with Organic Pattern", 원래 무늬 그대로). 없으면 분홍 물결 판
+	# 침대 커튼·막대는 뺌: 막대가 침대 틀에서 떨어져 허공에 뜨고 커튼이 걸레처럼 늘어짐(사용자 11-30)
 	bunk = by("Bunk_W")
-	floral = [m for m in ext("sf_curtain_floral") if m.get_name() == "Object_2"]
-	if bunk:
-		lo, hi = bounds([a for a in bunk if a.get_actor_label() == "Bunk_W"])
-		x = hi[0] + 2
-		slab("BedCurtain_Rod", (x, (lo[1] + hi[1]) / 2, 128), (1.5, hi[1] - lo[1], 1.5), 0, rod)
-		if floral:
-			put(floral, x + 8, lo[1] + 46, 38, 90, "BedCurtain_Floral", h=88, folder="HQ/Soft")  # 처음(22, h 105)은 밑단이 바닥에 구겨짐(사용자 11-30)
-		else:
-			pleats("BedCurtain", (x, lo[1] + 4), (x, lo[1] + 95), 24, 127, fab["rose"], n=7, depth=5)
-			pleats("BedCurtain_Bunch", (x, hi[1] - 28), (x, hi[1] - 6), 24, 127, fab["rose"], n=4, depth=9)
 
 	# 2-1) 아래층 침대 발치에 누빔 이불(Sketchfab "Pillow & Quilt"의 이불만) — 접은 수건은 위층으로
 	quilt = [m for m in ext("sf_pillow_quilt") if m.get_name() == "Object_3"]

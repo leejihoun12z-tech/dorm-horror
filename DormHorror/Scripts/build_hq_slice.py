@@ -217,8 +217,8 @@ def girl_props(desk_top, side_top):
 	put(ext("sf_comb_brush"), 617, 618, 70, 35, "G_Comb", s=0.001)
 	put(ext("sf_hair_dryer"), 552, 662, 70, 150, "G_Dryer", s=0.11)
 	# 동쪽 책상: 노트북·탁상 달력·연필꽂이·노트·커피 컵, 바닥에 멀티탭·배낭·가방
-	put(ext("sf_laptop"), 742, 368, desk_top, -90, "G_Laptop", s=0.011)
-	put(ext("sf_desk_calendar"), 775, 336, desk_top, -110, "G_Calendar", s=2.5)
+	put(ext("sf_laptop"), 742, 368, desk_top, 90, "G_Laptop", s=0.011)  # 화면이 벽 쪽 · 자판이 의자 쪽(처음 -90은 반대, 사용자 11-30)
+	put(ext("sf_desk_calendar"), 775, 336, desk_top, 70, "G_Calendar", s=2.5)  # 앞면이 의자 쪽
 	put(ext("stationery"), 772, 405, desk_top, 0, "G_Pens")
 	put(ext("office_notebook_leather_old_01"), 735, 412, desk_top, 70, "G_Notebook")
 	put(ext("travel_coffee_cup"), 760, 392, desk_top, 0, "G_Cup")
@@ -757,6 +757,12 @@ def main():
 			sys.path.insert(0, here)
 		import paper_cards
 		paper_cards.place_cards()
+	import sys
+	here = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.path.join(unreal.Paths.project_dir(), "Scripts")
+	if here not in sys.path:
+		sys.path.insert(0, here)
+	import wall_snap  # 벽에 붙는 물건·책상을 실제 벽면에(사용자 11-30) — 모든 물건을 놓은 뒤
+	wall_snap.snap_all()
 	les.save_current_level()
 	log(f"레벨 저장 {MAP}: 액터 {len(eas.get_all_level_actors())}개")
 
