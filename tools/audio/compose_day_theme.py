@@ -1,5 +1,6 @@
 """낮 음악 직접 만들기 — 악보를 코드로 쓰고 실제 악기 소리 모음(사운드폰트)으로 연주한다. 컨셉 §7-1
-python -I tools/audio/compose_day_theme.py <fluidsynth.exe> <GeneralUser-GS.sf2> <출력 폴더> [편곡 이름 …]
+python -I tools/audio/compose_day_theme.py <fluidsynth.exe> <GeneralUser-GS.sf2> <출력 폴더> [편곡 이름 …]   (낮 편곡 시안)
+python -I tools/audio/compose_day_theme.py <fluidsynth.exe> <GeneralUser-GS.sf2> <출력 폴더> set v4         (낮 · 밤 1~5 · 리미널 한 벌)
 
   - 곡: "기숙사 낮"(가제) F장조 · A(8) A'(8) B(8) A''(8) = 32마디 반복 · 화음 진행은 모든 편곡이 같음
   - 편곡(ARR): v1 = 시험 1(마림바·글로켄 — 사용자 "유치함") · v2~v5 = 시험 2(12-01 "유치한 느낌 빼서 몇 개 더")
@@ -134,7 +135,32 @@ INST = dict(
 	rhodes=(4, 88, 55, 46), ep2=(5, 80, 45, 44), nylon=(24, 104, 50, 74), vibes=(11, 92, 60, 78),
 	piano=(0, 100, 45, 60), steel=(25, 80, 40, 40), cleangtr=(27, 66, 40, 88),
 	finger=(33, 100, 15, 64), upright=(32, 110, 20, 64), strings=(48, 58, 70, 64), slowstr=(49, 62, 70, 64),
+	piano2=(0, 84, 60, 74), nylon2=(24, 90, 60, 50), trem=(44, 70, 80, 64),
 )
+
+# ---------- 밤: 낮 곡(v4 어쿠스틱)을 악보에서 단계마다 망가뜨림 [후보, 12-01] ----------
+# 1 느리고 비어 있음(드럼 없음·기타 뜯기) + 가끔 틀린 음 · 2 같은 곡이 단조로 · 3 + 어긋난 겹침·박자 늦음·불협 깔림
+# 4 + 음이 빠지거나 걸려 되풀이·낮은 떨림 현 · 5 + 음마다 음높이가 흔들림·옥타브가 튐 (뒤에 오디오 처리 night_dsp가 더해짐)
+NIGHT_FX = {
+	1: dict(bpm=84, comp=("nylon", "arp"), pad="all", fx=dict(wrong=.03, rubato=25, detune=-6)),
+	2: dict(bpm=76, comp=("nylon", "arp"), pad="all", fx=dict(minor=True, wrong=.05, rubato=40, detune=-10)),
+	3: dict(bpm=70, comp=("nylon", "sparse"), pad="all", fx=dict(minor=True, wrong=.08, rubato=70, detune=-14,
+	                                                              double=("piano2", 38, 0, .55), cluster=True)),
+	4: dict(bpm=63, comp=("nylon", "sparse"), pad="all", fx=dict(minor=True, wrong=.12, rubato=110, detune=-20, drop=.18,
+	                                                              stuck=.08, double=("piano2", 55, -12, .6), cluster=True, trem=True)),
+	5: dict(bpm=56, comp=("nylon2", "sparse"), pad="all", fx=dict(minor=True, wrong=.18, rubato=160, drop=.3, stuck=.12,
+	                                                               bendrand=60, octjump=.15, double=("piano2", 70, -12, .7), cluster=True, trem=True)),
+}
+MINOR = {9: 8, 2: 1, 4: 3}  # F장조 → F단조(가·라·마 반음 내림): F→Fm, Am7→Abmaj7, C7→Cm7, Dm7→Dbmaj7 …
+
+
+def night_arr(stage, base="v4"):
+	a = dict(ARR[base])
+	n = NIGHT_FX[stage]
+	a.update(title=f"밤{stage}단계", bpm=n["bpm"], swing=0, comp=(n["comp"][0], n["comp"][1], False),
+	         drums=(8, "none"), pad=("slowstr", n["pad"]), fx=n["fx"], bass=("finger", "night"),
+	         lead={k: [("piano", 0)] for k in ("A", "B", "A3")})
+	return a
 
 
 # ---------- MIDI 쓰기 ----------
@@ -164,6 +190,7 @@ class Song:
 		self.chan = {}
 		self.tracks = {}
 		self.kit = arr["drums"][0]
+		self.fx = arr.get("fx", {})
 
 	def ch(self, inst):
 		if inst not in self.chan:
@@ -187,10 +214,19 @@ class Song:
 			self.tracks.setdefault("drums", [])
 		else:
 			c = self.ch(inst)
+		if self.fx.get("minor") and inst != "drums":
+			pitch = pitch - (pitch % 12) + MINOR.get(pitch % 12, pitch % 12)
 		v = int(np.clip(vel + rng.normal(0, 6), 1, 127))
 		a = self.tick(beat) + int(delay_ms / 1000 * self.bpm / 60 * PPQ)
 		b = max(a + 10, int((beat + dur) * PPQ) - 12)
 		self.tracks["drums" if inst == "drums" else inst] += [(a, bytes([0x90 | c, pitch, v])), (b, bytes([0x80 | c, pitch, 0]))]
+
+	def bend(self, inst, beat, cents, delay_ms=0.0):
+		"""음높이 밀기(기본 범위 ±2반음)"""
+		c = self.ch(inst)
+		v = int(np.clip(8192 + cents / 200 * 8192, 0, 16383))
+		t = max(self.tick(beat, jitter=False) + int(delay_ms / 1000 * self.bpm / 60 * PPQ) - 2, 0)
+		self.tracks[inst].append((t, bytes([0xE0 | c, v & 0x7F, v >> 7])))
 
 	def write(self, path):
 		head = [(0, b"\xff\x51\x03" + (60_000_000 // self.bpm).to_bytes(3, "big"))]
@@ -244,7 +280,16 @@ def compose(song, start_bar):
 			span = BAR / len(parts)
 			b0 = bar0 + j * span
 			# 반주
-			if comp_style == "strum":
+			if comp_style in ("arp", "sparse"):  # 밤: 기타 뜯기(아르페지오) / 한 번 쓸고 울리게
+				vo = sorted(set([bass_pitch(r) + 12] + voicing(r, iv, 57) + [voicing(r, iv, 67)[0]]))
+				if comp_style == "arp":
+					for k in range(int(span * 2)):
+						seq = vo + vo[-2:0:-1]  # 오르내림
+						song.note(comp_inst, b0 + k * .5, 1.5, seq[k % len(seq)], 50)
+				else:
+					for k, n in enumerate(vo):
+						song.note(comp_inst, b0, span, n, 46, delay_ms=40 * k)
+			elif comp_style == "strum":
 				vo = sorted(set([bass_pitch(r) + 12] + voicing(r, iv, 57) + [voicing(r, iv, 67)[0]]))  # 기타처럼 넓게
 				for off, d, v, direc in COMP["strum"]:
 					if off < span:
@@ -279,6 +324,11 @@ def compose(song, start_bar):
 				for off, d, n, v in pat:
 					if off < span:
 						song.note(bass_inst, b0 + off, d, n, v)
+			elif bass_style == "night":  # 밤: 뿌리 하나만 길게
+				song.note(bass_inst, b0, span, low, 70)
+				if song.fx.get("trem"):  # 낮은 떨림 현: 뿌리 + 반음 위(불협)
+					song.note("trem", b0, span, low + 12, 44)
+					song.note("trem", b0, span, low + 13, 34)
 			else:  # two: 뿌리·5도 두 박자 느낌
 				if span == 4:
 					song.note(bass_inst, b0, 1.5, low, 90)
@@ -290,14 +340,44 @@ def compose(song, start_bar):
 					song.note(bass_inst, b0 + 1, 1, fifth, 72)
 			# 깔림
 			pad = arr.get("pad")
-			if pad and sec in ("B", "A3") and (sec in pad[1]):
-				for n in voicing(r, jv, 67):
-					song.note(pad[0], b0, span, n, 46 if sec == "B" else 38)
+			if pad and (pad[1] == "all" or (sec in ("B", "A3") and sec in pad[1])):
+				vo = voicing(r, jv, 67)
+				if song.fx.get("cluster"):
+					vo = vo + [vo[0] + 1]  # 반음 부딪침
+				for n in vo:
+					song.note(pad[0], b0, span, n, 46 if sec == "B" else (38 if pad[1] != "all" else 34))
 		drums(song, arr["drums"][1], bar0, sec, i)
 		for (b, d, n) in mel[i]:
 			for inst, octv in arr["lead"][sec if sec != "A2" else "A"]:
 				v = 92 if octv == 0 else 56
-				song.note(inst, bar0 + b, d, n + octv, v)
+				lead_note(song, inst, bar0 + b, d, n + octv, v)
+
+
+def lead_note(song, inst, beat, dur, pitch, vel):
+	"""밤 효과: 틀린 음·빠짐·걸림·늦음·음높이 흔들림·옥타브 튐·어긋난 겹침(낮엔 그대로)"""
+	fx = song.fx
+	if not fx:
+		song.note(inst, beat, dur, pitch, vel)
+		return
+	if rng.random() < fx.get("drop", 0):
+		return
+	if rng.random() < fx.get("wrong", 0):
+		pitch += rng.choice([-1, 1])
+	if rng.random() < fx.get("octjump", 0):
+		pitch += rng.choice([-12, 12])
+	late = abs(rng.normal(0, fx.get("rubato", 0)))
+	cents = fx.get("detune", 0) + (rng.uniform(-1, 1) * fx.get("bendrand", 0))
+	if cents:
+		song.bend(inst, beat, cents, late)
+	if rng.random() < fx.get("stuck", 0) and dur >= 1:
+		for k in range(3):  # 같은 음이 걸려 되풀이
+			song.note(inst, beat + k * .5, .45, pitch, vel - 10 * k, delay_ms=late)
+	else:
+		song.note(inst, beat, dur, pitch, vel, delay_ms=late)
+	if fx.get("double"):
+		d_inst, d_c, d_oct, d_v = fx["double"]
+		song.bend(d_inst, beat, d_c, late + 30)
+		song.note(d_inst, beat, dur, pitch + d_oct, int(vel * d_v), delay_ms=late + 30)
 
 
 def drums(song, style, bar0, sec, i):
@@ -348,15 +428,15 @@ def drums(song, style, bar0, sec, i):
 		n("drums", bar0 + 3.5, .25, 38, 66)
 
 
-def render(fs_exe, sf2, out_dir, key):
-	arr = ARR[key]
+def render(fs_exe, sf2, out_dir, arr, stem, preview=None):
+	"""3바퀴 연주 → 가운데 바퀴 = 끊김 없는 반복. 반환 (반복, sr)"""
 	song = Song(arr)
 	n_bars = len(FORM)
 	for k in range(3):
 		compose(song, k * n_bars)
-	mid = os.path.join(out_dir, f"day_{key}.mid")
+	mid = os.path.join(out_dir, f"{stem}.mid")
 	song.write(mid)
-	raw = os.path.join(out_dir, f"day_{key}_raw.wav")
+	raw = os.path.join(out_dir, f"{stem}_raw.wav")
 	cmd = [os.path.abspath(fs_exe), "-ni", "-q", "-g", "0.5", "-r", "44100", "-C", "0",
 	       "-o", "synth.reverb.room-size=0.5", "-o", "synth.reverb.level=0.7", "-o", "synth.reverb.width=0.9",
 	       "-F", raw, sf2, mid]
@@ -368,23 +448,81 @@ def render(fs_exe, sf2, out_dir, key):
 	X = int(sr * 0.06)
 	t = np.linspace(0, np.pi / 2, X)[:, None]
 	loop[-X:] = loop[-X:] * np.cos(t) + x[L - X:L] * np.sin(t)
-	loop = loop / (np.sqrt((loop ** 2).mean()) + 1e-9) * 10 ** (-20 / 20)
-	p = np.abs(loop).max()
-	if p > 0.95:
-		loop = np.tanh(loop / 0.95) * 0.95
-	sf.write(os.path.join(out_dir, f"day_{key}_loop.wav"), loop, sr, subtype="PCM_16")
-	half = loop[: L // 2].copy()
-	n = int(sr * 4)
-	half[-n:] *= np.linspace(1, 0, n)[:, None] ** 2
-	sf.write(os.path.join(out_dir, f"낮직접만든곡_{arr['title']}.wav"), np.concatenate([loop, half]), sr, subtype="PCM_16")
+	loop = norm(loop)
+	sf.write(os.path.join(out_dir, f"{stem}_loop.wav"), loop, sr, subtype="PCM_16")
+	if preview:
+		half = loop[: L // 2].copy()
+		n = int(sr * 4)
+		half[-n:] *= np.linspace(1, 0, n)[:, None] ** 2
+		sf.write(os.path.join(out_dir, preview), np.concatenate([loop, half]), sr, subtype="PCM_16")
 	seam = np.abs(np.diff(np.concatenate([loop[-50:], loop[:50]]).mean(1)))[45:55].max()
-	print(f"{key} {arr['title']}: 한 바퀴 {L / sr:.1f}초 · 이음매 튐 {seam:.3f}")
+	print(f"{stem} {arr['title']}: 한 바퀴 {L / sr:.1f}초 · 이음매 튐 {seam:.3f}")
+	return loop, sr
+
+
+def norm(y, db=-20.0):
+	y = y / (np.sqrt((y ** 2).mean()) + 1e-9) * 10 ** (db / 20)
+	p = np.abs(y).max()
+	return np.tanh(y / 0.95) * 0.95 if p > 0.95 else y
+
+
+# 밤 오디오 처리(make_music_variants 부품): 흔들림(센트)·갑자기 늘어짐(초마다, 깊이)·뒤집힘·되풀이·끊김(초마다)·바닥 울림·거칠게
+NIGHT_DSP = {
+	1: dict(wow=0, drag=None, rev=None, stut=None, drop=None, drone=0, crush=False, hi=6000, verb=(1.6, .2)),
+	2: dict(wow=6, drag=None, rev=None, stut=None, drop=None, drone=0, crush=False, hi=5000, verb=(2.2, .28)),
+	3: dict(wow=14, drag=(22, .75), rev=None, stut=None, drop=None, drone=.1, crush=False, hi=4200, verb=(3.0, .35)),
+	4: dict(wow=24, drag=(13, .6), rev=(17,), stut=None, drop=(23,), drone=.22, crush=False, hi=3500, verb=(3.8, .42)),
+	5: dict(wow=40, drag=(8, .45), rev=(10,), stut=(12,), drop=(15,), drone=.4, crush=True, hi=3000, verb=(5.0, .5)),
+}
+
+
+def night_dsp(mv, x, stage, secs, seed):
+	p = NIGHT_DSP[stage]
+	r = np.random.default_rng(seed)
+	n = int(secs * mv.SR)
+	x = np.tile(x, (int(np.ceil(n * 1.6 / len(x))) + 1, 1))  # 늘어짐 때문에 넉넉히
+	t = np.arange(n) / mv.SR
+	rate = mv.cents(p["wow"] * (.65 * mv.smooth_noise(r, n, .15) + .35 * np.sin(2 * np.pi * .37 * t)))
+	if p["drag"]:
+		rate = mv.add_drags(rate, r, mv.event_times(r, secs, p["drag"][0], .35), p["drag"][1])
+	y = mv.varispeed(x, rate)[:n]
+	if p["drone"]:
+		y = y + mv.song_drone(x[: len(x) // 2], n, .25, p["drone"])
+	if p["rev"]:
+		y = mv.reverse_bits(y, r, mv.event_times(r, secs, p["rev"][0], .4, 10))
+	if p["stut"]:
+		y = mv.stutters(y, r, mv.event_times(r, secs, p["stut"][0], .4, 14))
+	if p["crush"]:
+		y = .65 * y + .35 * mv.crush(y, 9, 4)
+	y = mv.bp(y, 80, p["hi"])
+	y = mv.reverb(r, y, *p["verb"], hi=p["hi"])
+	if p["drop"]:
+		y = mv.dropouts(y, r, mv.event_times(r, secs, p["drop"][0], .4, 18))
+	return mv.fade(norm(y, -21), .05, 4)
+
+
+def render_set(fs_exe, sf2, out_dir, base="v4"):
+	"""고른 낮 편곡 하나로 낮 · 밤 1~5 · 리미널 한 벌"""
+	sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+	import make_music_variants as mv
+	day, sr = render(fs_exe, sf2, out_dir, ARR[base], f"day_{base}", f"1_낮_{ARR[base]['title']}.wav")
+	for st in range(1, 6):
+		loop, _ = render(fs_exe, sf2, out_dir, night_arr(st, base), f"night{st}_{base}")
+		secs = min(len(loop) / sr, 95)
+		y = night_dsp(mv, loop, st, secs, 200 + st)
+		sf.write(os.path.join(out_dir, f"2_밤{st}단계.wav"), y, sr, subtype="PCM_16")
+	y, drags, bursts = mv.liminal(np.tile(day, (2, 1)), 90, 7)
+	sf.write(os.path.join(out_dir, "3_리미널_로파이.wav"), y, sr, subtype="PCM_16")
+	print("리미널 늘어짐(초):", [round(v, 1) for v in drags], "지직(초):", [round(v, 1) for v in bursts])
 
 
 def main(fs_exe, sf2, out_dir, *keys):
 	os.makedirs(out_dir, exist_ok=True)
+	if keys and keys[0] == "set":
+		render_set(fs_exe, sf2, out_dir, *(keys[1:] or ["v4"]))
+		return
 	for key in keys or ARR:
-		render(fs_exe, sf2, out_dir, key)
+		render(fs_exe, sf2, out_dir, ARR[key], f"day_{key}", f"낮직접만든곡_{ARR[key]['title']}.wav")
 
 
 if __name__ == "__main__":
