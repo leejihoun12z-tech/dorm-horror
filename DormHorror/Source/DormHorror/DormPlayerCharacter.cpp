@@ -134,31 +134,53 @@ void ADormPlayerCharacter::Tick(float DeltaSeconds)
 	UpdateSteps(DeltaSeconds);
 	const float Target = bIsCrouched ? CrouchEyeHeight : EyeHeight;
 	EyeZ = FMath::FInterpTo(EyeZ, Target, DeltaSeconds, EyeInterpSpeed);
-	Camera->SetRelativeLocation(FVector(0.f, 0.f, EyeZ));
+	Camera->SetRelativeLocation(FVector(0.f, 0.f, EyeZ) + HeadBobOffset());
 	UpdateFocus();
 }
 
 void ADormPlayerCharacter::UpdateSteps(float DeltaSeconds)
 {
+	// 걸음 박자 하나로 화면 흔들림과 발소리를 같이 움직임(사용자 12-01: "화면이 자연스럽게 움직이고 그 발걸음에 맞춰 소리")
+	// 박자 0 = 발이 바닥에 닿는 순간 = 화면이 가장 낮음 = 발소리
 	const UCharacterMovementComponent* M = GetCharacterMovement();
-	if (!M || !M->IsMovingOnGround())
-	{
-		return;
-	}
+	const bool bGround = M && M->IsMovingOnGround();
 	const float Speed = GetVelocity().Size2D();
 	const float Stride = bIsCrouched ? StrideCrouch : StrideWalk;
-	if (Speed < 20.f)
+	const bool bWalking = bGround && Speed > 20.f;
+	if (bWalking)
 	{
-		// 멈추면 다음 첫 발이 금방 나오게(반걸음 남겨 둠)
-		StepDist = FMath::Max(StepDist, Stride * 0.5f);
-		return;
+		StepPhase += Speed * DeltaSeconds / FMath::Max(Stride, 1.f);
+		if (StepPhase >= 1.f)
+		{
+			StepPhase -= FMath::FloorToFloat(StepPhase);
+			++StepCount;
+			PlayStep(bIsCrouched ? CrouchStepVolume : StepVolume);
+		}
 	}
-	StepDist += Speed * DeltaSeconds;
-	if (StepDist >= Stride)
+	// 흔들림 세기: 걷는 빠르기에 비례, 서거나 공중이면 0으로 부드럽게
+	const float MaxSpeed = M ? M->GetMaxSpeed() : 260.f;
+	const float WantWeight = bWalking ? FMath::Clamp(Speed / FMath::Max(MaxSpeed, 1.f), 0.f, 1.f) : 0.f;
+	BobWeight = FMath::FInterpTo(BobWeight, WantWeight, DeltaSeconds, 6.f);
+	if (!bWalking && BobWeight < 0.03f)
 	{
-		StepDist -= Stride;
-		PlayStep(bIsCrouched ? CrouchStepVolume : StepVolume);
+		// 다 멈추면 박자를 "발 들린 중간"으로 — 다시 걸으면 반걸음 뒤 첫 발소리
+		StepPhase = 0.5f;
 	}
+}
+
+FVector ADormPlayerCharacter::HeadBobOffset() const
+{
+	if (!bHeadBob || BobWeight <= 0.f)
+	{
+		return FVector::ZeroVector;
+	}
+	const float K = BobWeight * HeadBobScale * (bIsCrouched ? 0.6f : 1.f);
+	// 위아래: 발이 닿을 때(박자 0) 가장 낮고 한가운데(0.5)에서 가장 높음
+	const float Z = -BobHeight * 0.5f * FMath::Cos(2.f * PI * StepPhase);
+	// 좌우: 디딘 발 쪽으로 — 두 걸음에 한 번 왕복
+	const float Side = (StepCount % 2 == 0) ? 1.f : -1.f;
+	const float Y = Side * BobSway * FMath::Sin(PI * StepPhase);
+	return FVector(0.f, Y * K, Z * K);
 }
 
 void ADormPlayerCharacter::PlayStep(float Volume)
@@ -180,6 +202,7 @@ void ADormPlayerCharacter::PlayStep(float Volume)
 		I = (I + 1) % Set.Num(); // 같은 소리 두 번 연속 안 나게
 	}
 	LastStep = I;
+	UE_LOG(LogTemp, Log, TEXT("[DormStep] %.3f"), GetWorld()->GetTimeSeconds());
 	if (USoundBase* Snd = Set[I].LoadSynchronous())
 	{
 		const FVector Foot = bHit ? Hit.ImpactPoint : End;
@@ -191,7 +214,7 @@ void ADormPlayerCharacter::Landed(const FHitResult& Hit)
 {
 	Super::Landed(Hit);
 	PlayStep(StepVolume * 1.2f); // 점프 뒤 착지
-	StepDist = 0.f;
+	StepPhase = 0.f;
 }
 
 void ADormPlayerCharacter::UpdateFocus()

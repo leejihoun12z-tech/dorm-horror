@@ -117,6 +117,21 @@ protected:
 	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Sound")
 	float StepVolume = 0.8f;
 
+	/** 걸을 때 화면 흔들림(발걸음 박자) — 끄기·세기는 설정(멀미 대비) [작업값] */
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Move")
+	bool bHeadBob = true;
+
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Move", meta = (ClampMin = "0"))
+	float HeadBobScale = 1.f;
+
+	/** 위아래 흔들림 폭(cm, 가장 낮은 곳~높은 곳). 발이 닿는 순간이 가장 낮음 = 그때 발소리 */
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Move")
+	float BobHeight = 2.4f;
+
+	/** 좌우 흔들림 폭(cm, 한쪽). 두 걸음에 한 번 왕복 */
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Move")
+	float BobSway = 1.2f;
+
 	/** 숙여 걸으면 조용히 */
 	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Sound")
 	float CrouchStepVolume = 0.4f;
@@ -129,11 +144,15 @@ private:
 	void UpdateFocus();
 	void UpdateSteps(float DeltaSeconds);
 	void PlayStep(float Volume);
+	FVector HeadBobOffset() const;
 
 	UPROPERTY(Transient)
 	TObjectPtr<ADormInteractable> Focus;
 
 	float EyeZ = 64.f;
-	float StepDist = 0.f;
+	/** 걸음 박자 0~1(0 = 발이 닿는 순간) · 몇 번째 걸음(좌우 번갈아) · 흔들림 세기(서면 0, 걸으면 1로 부드럽게) */
+	float StepPhase = 0.5f;
+	int32 StepCount = 0;
+	float BobWeight = 0.f;
 	int32 LastStep = -1;
 };
