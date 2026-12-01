@@ -9,6 +9,20 @@ class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class UTexture2D;
 
+/** 대화 한 줄(12-02 사용자 「빌보드 그대로 대화로 · 카메라가 줌되면서」): 표정 이름 + 글 */
+USTRUCT(BlueprintType)
+struct FDormTalkLine
+{
+	GENERATED_BODY()
+
+	/** Faces 이름(neutral · smile · laugh …). None = 평소 얼굴 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Talk")
+	FName Expression;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Talk", meta = (MultiLine = "true"))
+	FText Text;
+};
+
 /**
  * 종이인형 카드(캐릭터 빌보드, tech-plan §5-5-5).
  * 늘 나를 보는 것은 재질(M_PaperCard, 세로축 빌보드)이 하고, 이 액터는 움직임만 맡는다:
@@ -90,6 +104,28 @@ public:
 	/** 지금 평소 얼굴 이름(neutral/smile) */
 	UFUNCTION(BlueprintPure, Category = "Card|Face")
 	FName RestingFace() const;
+
+	/** 대화창에 뜨는 이름 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card|Talk")
+	FText DisplayName;
+
+	/** 대화(시험 [작업값]) — 비우면 말 걸기 안 됨. 정식 대화 데이터가 생기면 표로 옮김 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card|Talk")
+	TArray<FDormTalkLine> TalkLines;
+
+	/** 이 거리(cm) 안에서 카드를 보고 E = 말 걸기 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card|Talk")
+	float TalkRange = 320.f;
+
+	UFUNCTION(BlueprintPure, Category = "Card|Talk")
+	bool CanTalk() const { return TalkLines.Num() > 0 && !bHiddenCard && FoldT < 0.f; }
+
+	/** 대화 시작·끝(플레이어가 부름): 대화 중엔 걷기를 멈추고 플레이어 쪽을 봄 */
+	void BeginTalk();
+	void EndTalk();
+	/** 대사 한 줄 보여 줄 때: 표정 바꾸고 살짝 들썩 */
+	void SayLine(int32 Index);
+	bool IsTalking() const { return bTalking; }
 
 	/** 방향 그림이 바뀌는 경계(도). 앞 = ±ViewHalfAngle, 뒤 = 180 ± (180 - ViewHalfAngle) 밖 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card|Views")
@@ -202,6 +238,7 @@ private:
 	bool bPlaying = false;
 	float FaceYaw = 0.f;
 	bool bGreeted = false;
+	bool bTalking = false;
 	/** 몸이 향한 방향(도, 월드 yaw). 시작 = 액터 회전 · 걸으면 걷는 쪽 · 가까이 오면 플레이어 쪽 */
 	float BodyYaw = 0.f;
 	int32 ViewIndex = 0;

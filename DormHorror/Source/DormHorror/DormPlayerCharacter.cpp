@@ -1,6 +1,9 @@
 ﻿#include "DormPlayerCharacter.h"
 #include "DormInteractable.h"
 #include "DormGameMode.h"
+#include "DormPaperCard.h"
+#include "EngineUtils.h"
+#include "Engine/GameViewportClient.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SpotLightComponent.h"
@@ -51,6 +54,7 @@ void ADormPlayerCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	EyeZ = EyeHeight;
+	BaseFov = Camera->FieldOfView;
 	// 걷기 빠르기는 설정값(DefaultGame.ini)으로 — 생성자 값은 설정을 읽기 전이라 여기서 넣음
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 	GetCharacterMovement()->MaxWalkSpeedCrouched = CrouchWalkSpeed;
@@ -74,7 +78,7 @@ void ADormPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInpu
 	}
 	if (UInputAction* A = JumpAction.LoadSynchronous())
 	{
-		Input->BindAction(A, ETriggerEvent::Started, this, &ACharacter::Jump);
+		Input->BindAction(A, ETriggerEvent::Started, this, &ADormPlayerCharacter::JumpPressed);
 		Input->BindAction(A, ETriggerEvent::Completed, this, &ACharacter::StopJumping);
 	}
 	if (UInputAction* A = CrouchAction.LoadSynchronous())
@@ -94,6 +98,10 @@ void ADormPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInpu
 
 void ADormPlayerCharacter::Move(const FInputActionValue& Value)
 {
+	if (IsTalking())
+	{
+		return;
+	}
 	const FVector2D V = Value.Get<FVector2D>();
 	AddMovementInput(GetActorForwardVector(), V.Y);
 	AddMovementInput(GetActorRightVector(), V.X);
@@ -101,13 +109,31 @@ void ADormPlayerCharacter::Move(const FInputActionValue& Value)
 
 void ADormPlayerCharacter::Look(const FInputActionValue& Value)
 {
+	if (IsTalking())
+	{
+		return;
+	}
 	const FVector2D V = Value.Get<FVector2D>();
 	AddControllerYawInput(V.X * LookScale);
 	AddControllerPitchInput(V.Y * LookScale);
 }
 
+void ADormPlayerCharacter::JumpPressed()
+{
+	if (IsTalking())
+	{
+		AdvanceTalk();   // 대화 중 스페이스 = 넘기기
+		return;
+	}
+	Jump();
+}
+
 void ADormPlayerCharacter::CrouchStart()
 {
+	if (IsTalking())
+	{
+		return;
+	}
 	Crouch();
 }
 
@@ -135,8 +161,21 @@ void ADormPlayerCharacter::Tick(float DeltaSeconds)
 	UpdateSteps(DeltaSeconds);
 	const float Target = bIsCrouched ? CrouchEyeHeight : EyeHeight;
 	EyeZ = FMath::FInterpTo(EyeZ, Target, DeltaSeconds, EyeInterpSpeed);
-	Camera->SetRelativeLocation(FVector(0.f, 0.f, EyeZ) + HeadBobOffset());
-	UpdateFocus();
+	if (!IsTalking())
+	{
+		Camera->SetRelativeLocation(FVector(0.f, 0.f, EyeZ) + HeadBobOffset());
+	}
+	UpdateTalk(DeltaSeconds);
+	if (IsTalking())
+	{
+		Focus = nullptr;
+		TalkCandidate = nullptr;
+	}
+	else
+	{
+		UpdateFocus();
+		TalkCandidate = Focus ? nullptr : FindTalkCandidate();
+	}
 }
 
 void ADormPlayerCharacter::UpdateSteps(float DeltaSeconds)
@@ -236,10 +275,242 @@ void ADormPlayerCharacter::UpdateFocus()
 
 void ADormPlayerCharacter::Interact()
 {
+	if (IsTalking())
+	{
+		AdvanceTalk();
+		return;
+	}
 	if (Focus)
 	{
 		Focus->Interact(this);
+		return;
 	}
+	if (TalkCandidate)
+	{
+		StartTalk(TalkCandidate);
+	}
+}
+
+// ---------------------------------------------------------------- 대화 (12-02 사용자 「빌보드 그대로 대화로 · 자연스럽게 카메라가 줌되면서」)
+
+namespace
+{
+	float SmoothStep01(float T)
+	{
+		T = FMath::Clamp(T, 0.f, 1.f);
+		return T * T * T * (T * (T * 6.f - 15.f) + 10.f);   // 출발·도착 둘 다 부드럽게
+	}
+
+	float ViewAspect(const UWorld* World)
+	{
+		FVector2D Size(16.f, 9.f);
+		if (World && World->GetGameViewport())
+		{
+			World->GetGameViewport()->GetViewportSize(Size);
+		}
+		return Size.Y > 1.f ? Size.X / Size.Y : 16.f / 9.f;
+	}
+}
+
+ADormPaperCard* ADormPlayerCharacter::FindTalkCandidate() const
+{
+	const FVector Eye = Camera->GetComponentLocation();
+	const FVector Fwd = Camera->GetForwardVector();
+	ADormPaperCard* Best = nullptr;
+	float BestDot = 0.85f;   // 시야 가운데 약 ±30° 안
+	for (TActorIterator<ADormPaperCard> It(GetWorld()); It; ++It)
+	{
+		ADormPaperCard* C = *It;
+		if (!C->CanTalk() || FVector::Dist2D(C->GetActorLocation(), GetActorLocation()) > C->TalkRange)
+		{
+			continue;
+		}
+		const FVector Mid = C->GetActorLocation() + FVector(0.f, 0.f, C->HeightCm * 0.65f);
+		const float Dot = FVector::DotProduct(Fwd, (Mid - Eye).GetSafeNormal());
+		if (Dot <= BestDot)
+		{
+			continue;
+		}
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(DormTalkSight), false, this);
+		Q.AddIgnoredActor(C);
+		FHitResult Hit;
+		if (GetWorld()->LineTraceSingleByChannel(Hit, Eye, Mid, ECC_Visibility, Q))
+		{
+			continue;   // 벽 너머
+		}
+		Best = C;
+		BestDot = Dot;
+	}
+	return Best;
+}
+
+bool ADormPlayerCharacter::StartTalk(ADormPaperCard* Card)
+{
+	if (!Card || !Card->CanTalk() || IsTalking())
+	{
+		return false;
+	}
+	TalkCard = Card;
+	TalkLine = 0;
+	TalkReveal = 0.f;
+	bTalkLeaving = false;
+	// 지금 보이는 카메라 자세에서 출발
+	TalkFromLoc = Camera->GetComponentLocation();
+	TalkFromRot = Camera->GetComponentQuat();
+	TalkFromFov = Camera->FieldOfView;
+	TalkBlend = 0.f;
+	if (bIsCrouched)
+	{
+		UnCrouch();
+	}
+	GetCharacterMovement()->StopMovementImmediately();
+
+	// 대화 구도: 카드 키의 TalkFrameBottom ~ TalkFrameTop을 화면 세로에 맞춤 · 카메라는 카드와 플레이어를 잇는 줄 위
+	const float H = Card->HeightCm;
+	const FVector Feet = Card->GetActorLocation();
+	const float Zc = Feet.Z + H * 0.5f * (TalkFrameTop + TalkFrameBottom);
+	const float Half = H * 0.5f * (TalkFrameTop - TalkFrameBottom);
+	FVector Dir = GetActorLocation() - Feet;
+	Dir.Z = 0.f;
+	if (!Dir.Normalize())
+	{
+		Dir = -Camera->GetForwardVector().GetSafeNormal2D();
+	}
+	const float Aspect = ViewAspect(GetWorld());
+	const float HalfV = FMath::Atan(FMath::Tan(FMath::DegreesToRadians(TalkFov * 0.5f)) / Aspect);
+	float Dist = Half / FMath::Tan(HalfV);
+	// 가까이 서 있으면 뒤로 물러나지 않고(벽 뚫기 방지) 그 자리에서 시야각을 넓혀 같은 구도로
+	const float Here = FVector::Dist2D(Camera->GetComponentLocation(), Feet);
+	Dist = FMath::Min(Dist, FMath::Max(Here, 90.f));
+	const FVector Center(Feet.X, Feet.Y, Zc);
+	{
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(DormTalkCam), false, this);
+		Q.AddIgnoredActor(Card);
+		FHitResult Hit;
+		if (GetWorld()->LineTraceSingleByChannel(Hit, Center, Center + Dir * Dist, ECC_Visibility, Q))
+		{
+			Dist = FMath::Max(Hit.Distance - 15.f, 60.f);
+		}
+	}
+	const float NeedHalfV = FMath::Atan(Half / Dist);
+	TalkFovNow = FMath::Clamp(FMath::RadiansToDegrees(2.f * FMath::Atan(FMath::Tan(NeedHalfV) * Aspect)), 20.f, 90.f);
+	TalkLoc = Center + Dir * Dist;
+	TalkRot = (-Dir).Rotation().Quaternion();
+
+	// 대화가 끝나 돌아올 때 카드를 보고 있게: 시선을 미리 카드 쪽으로(카메라는 위 자세에서 부드럽게 출발)
+	if (AController* C = GetController())
+	{
+		const FVector Eye = GetActorLocation() + FVector(0.f, 0.f, EyeHeight);
+		FRotator Look = (Center - Eye).Rotation();
+		Look.Pitch = FMath::Clamp(Look.Pitch, -25.f, 15.f);
+		Look.Roll = 0.f;
+		C->SetControlRotation(Look);
+	}
+	Camera->bUsePawnControlRotation = false;
+	Card->BeginTalk();
+	Card->SayLine(0);
+	UE_LOG(LogTemp, Log, TEXT("[DormTalk] start %s dist %.0f fov %.1f"), *Card->GetName(), Dist, TalkFovNow);
+	return true;
+}
+
+void ADormPlayerCharacter::AdvanceTalk()
+{
+	if (!TalkCard || bTalkLeaving)
+	{
+		return;
+	}
+	if (TalkBlend < 1.f)
+	{
+		TalkBlend = 1.f;   // 줌 중에 누르면 바로 대화 자세로
+		return;
+	}
+	if (!IsTalkLineDone())
+	{
+		TalkReveal = 1.e6f;
+		return;
+	}
+	if (TalkLine + 1 < TalkCard->TalkLines.Num())
+	{
+		++TalkLine;
+		TalkReveal = 0.f;
+		TalkCard->SayLine(TalkLine);
+		return;
+	}
+	EndTalk();
+}
+
+void ADormPlayerCharacter::EndTalk()
+{
+	bTalkLeaving = true;
+	if (TalkCard)
+	{
+		TalkCard->EndTalk();
+	}
+	UE_LOG(LogTemp, Log, TEXT("[DormTalk] end"));
+}
+
+void ADormPlayerCharacter::UpdateTalk(float DeltaSeconds)
+{
+	if (!TalkCard)
+	{
+		return;
+	}
+	if (!bTalkLeaving)
+	{
+		TalkBlend = FMath::Min(1.f, TalkBlend + DeltaSeconds / FMath::Max(TalkInSeconds, 0.05f));
+		if (TalkBlend >= 1.f)
+		{
+			TalkReveal += DeltaSeconds * TalkCharsPerSecond;
+		}
+		const float A = SmoothStep01(TalkBlend);
+		Camera->SetWorldLocationAndRotation(FMath::Lerp(TalkFromLoc, TalkLoc, A), FQuat::Slerp(TalkFromRot, TalkRot, A));
+		Camera->SetFieldOfView(FMath::Lerp(TalkFromFov, TalkFovNow, A));
+		return;
+	}
+	// 돌아오기: 대화 자세 → 지금 평소 눈(눈높이·시선은 매 틱 다시 셈)
+	TalkBlend = FMath::Max(0.f, TalkBlend - DeltaSeconds / FMath::Max(TalkOutSeconds, 0.05f));
+	const float A = SmoothStep01(TalkBlend);
+	const FVector Eye = GetCapsuleComponent()->GetComponentLocation() + FVector(0.f, 0.f, EyeZ);
+	const FQuat EyeRot = GetControlRotation().Quaternion();
+	Camera->SetWorldLocationAndRotation(FMath::Lerp(Eye, TalkLoc, A), FQuat::Slerp(EyeRot, TalkRot, A));
+	Camera->SetFieldOfView(FMath::Lerp(BaseFov, TalkFovNow, A));
+	if (TalkBlend <= 0.f)
+	{
+		TalkCard = nullptr;
+		bTalkLeaving = false;
+		Camera->bUsePawnControlRotation = true;
+		Camera->SetRelativeLocation(FVector(0.f, 0.f, EyeZ));
+		Camera->SetFieldOfView(BaseFov);
+	}
+}
+
+bool ADormPlayerCharacter::IsTalkBoxShown() const
+{
+	return TalkCard && !bTalkLeaving && TalkBlend >= 1.f;
+}
+
+FText ADormPlayerCharacter::GetTalkName() const
+{
+	return TalkCard ? TalkCard->DisplayName : FText::GetEmpty();
+}
+
+FText ADormPlayerCharacter::GetTalkShownText() const
+{
+	if (!TalkCard || !TalkCard->TalkLines.IsValidIndex(TalkLine))
+	{
+		return FText::GetEmpty();
+	}
+	const FString Full = TalkCard->TalkLines[TalkLine].Text.ToString();
+	return FText::FromString(Full.Left(FMath::FloorToInt(TalkReveal)));
+}
+
+bool ADormPlayerCharacter::IsTalkLineDone() const
+{
+	if (!TalkCard || !TalkCard->TalkLines.IsValidIndex(TalkLine))
+	{
+		return true;
+	}
+	return TalkReveal >= TalkCard->TalkLines[TalkLine].Text.ToString().Len();
 }
 
 void ADormPlayerCharacter::ToggleFlashlight()

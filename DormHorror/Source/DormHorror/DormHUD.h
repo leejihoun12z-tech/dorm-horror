@@ -20,6 +20,13 @@ private:
 	FText GetStatusText() const;
 	FText GetPromptText() const;
 	FText GetMessageText() const;
+	/** 대화(12-02): 대화창 · 이름 · 글 · 넘김 표시 / 대화 중엔 위 글·가운데 점·안내를 숨김 */
+	EVisibility GetTalkBoxVisibility() const;
+	EVisibility GetWorldUiVisibility() const;
+	EVisibility GetTalkNextVisibility() const;
+	FText GetTalkName() const;
+	FText GetTalkText() const;
+	const class ADormPlayerCharacter* Player() const;
 
 	TSharedPtr<SWidget> Root;
 };

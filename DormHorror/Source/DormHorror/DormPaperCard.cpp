@@ -221,6 +221,27 @@ void ADormPaperCard::SetAffinity(int32 Value)
 	RefreshFace();
 }
 
+void ADormPaperCard::BeginTalk()
+{
+	bTalking = true;
+	DemoT = 0.f;
+}
+
+void ADormPaperCard::EndTalk()
+{
+	bTalking = false;
+	SetExpression(NAME_None);
+}
+
+void ADormPaperCard::SayLine(int32 Index)
+{
+	if (TalkLines.IsValidIndex(Index))
+	{
+		SetExpression(TalkLines[Index].Expression);
+		Bump();
+	}
+}
+
 FVector ADormPaperCard::PointWorld(int32 Index) const
 {
 	return Index == 0 ? Home : Home + PatrolPoints[Index - 1];
@@ -310,7 +331,7 @@ void ADormPaperCard::Tick(float DeltaSeconds)
 			SetExpression(NAME_None);
 		}
 	}
-	if (bDemoFaces && Faces.Num() > 0 && !bHiddenCard)
+	if (bDemoFaces && Faces.Num() > 0 && !bHiddenCard && !bTalking)
 	{
 		if (D < GreetDistance)
 		{
@@ -336,7 +357,7 @@ void ADormPaperCard::Tick(float DeltaSeconds)
 	bool bMoving = false;
 	FVector Pos = GetActorLocation();
 	Pos.Z = Home.Z;
-	if (PatrolPoints.Num() > 0 && !bHiddenCard)
+	if (PatrolPoints.Num() > 0 && !bHiddenCard && !bTalking)
 	{
 		if (PauseLeft > 0.f)
 		{
@@ -406,7 +427,7 @@ void ADormPaperCard::Tick(float DeltaSeconds)
 			if (ToViewer.SizeSquared() > 1.f)
 			{
 				const float ViewerYaw = ToViewer.Rotation().Yaw;
-				if (bTurnToViewer && !bMoving && !bHiddenCard && D < GreetDistance)
+				if (bTurnToViewer && !bMoving && !bHiddenCard && (D < GreetDistance || bTalking))
 				{
 					BodyYaw = FMath::FixedTurn(BodyYaw, ViewerYaw, TurnSpeed * DeltaSeconds);
 				}

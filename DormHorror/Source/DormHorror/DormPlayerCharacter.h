@@ -10,6 +10,7 @@ class UInputAction;
 class USoundBase;
 class USoundAttenuation;
 class ADormInteractable;
+class ADormPaperCard;
 struct FInputActionValue;
 
 /** 사감 1인칭: 걷기·시선·점프·숙이기(누르는 동안)·손전등·E 상호작용. 키 연결은 IMC_Dorm 자산에. */
@@ -41,6 +42,28 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Dorm")
 	ADormInteractable* GetFocus() const { return Focus; }
+
+	/** 대화(12-02 사용자 「빌보드 그대로 대화로 · 자연스럽게 카메라가 줌되면서」):
+	 *  카드를 보고 E → 카메라가 카드 앞으로 다가가며 좁혀져(허벅지 위 구도) 대화창 → E·스페이스로 넘김 → 끝나면 제자리로 */
+	UFUNCTION(BlueprintCallable, Category = "Dorm|Talk")
+	bool StartTalk(ADormPaperCard* Card);
+
+	/** 글이 다 안 나왔으면 다 보여 주고, 다 나왔으면 다음 줄(마지막이면 끝) */
+	UFUNCTION(BlueprintCallable, Category = "Dorm|Talk")
+	void AdvanceTalk();
+
+	UFUNCTION(BlueprintPure, Category = "Dorm|Talk")
+	bool IsTalking() const { return TalkCard != nullptr; }
+
+	/** 지금 E를 누르면 말 걸 카드(없으면 null) */
+	UFUNCTION(BlueprintPure, Category = "Dorm|Talk")
+	ADormPaperCard* GetTalkCandidate() const { return TalkCandidate; }
+
+	/** 대화창을 띄울 때인지(줌이 거의 끝난 뒤) */
+	bool IsTalkBoxShown() const;
+	FText GetTalkName() const;
+	FText GetTalkShownText() const;
+	bool IsTalkLineDone() const;
 
 protected:
 	virtual void BeginPlay() override;
@@ -148,18 +171,61 @@ protected:
 	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Sound")
 	float FlashOffPitch = 0.9f;
 
+	/** 대화 카메라: 가로 시야각(도) · 다가가는/돌아오는 시간(초) · 보여 줄 범위(카드 키 비율: 위 = 머리 위 여백, 아래 = 허벅지) [작업값] */
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Talk")
+	float TalkFov = 46.f;
+
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Talk")
+	float TalkInSeconds = 0.75f;
+
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Talk")
+	float TalkOutSeconds = 0.55f;
+
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Talk")
+	float TalkFrameTop = 1.03f;
+
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Talk")
+	float TalkFrameBottom = 0.36f;
+
+	/** 글자 나오는 빠르기(글자/초) */
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Talk")
+	float TalkCharsPerSecond = 28.f;
+
 private:
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);
 	void CrouchStart();
 	void CrouchStop();
 	void UpdateFocus();
+	void JumpPressed();
+	void UpdateTalk(float DeltaSeconds);
+	ADormPaperCard* FindTalkCandidate() const;
+	void EndTalk();
 	void UpdateSteps(float DeltaSeconds);
 	void PlayStep(float Volume);
 	FVector HeadBobOffset() const;
 
 	UPROPERTY(Transient)
 	TObjectPtr<ADormInteractable> Focus;
+
+	UPROPERTY(Transient)
+	TObjectPtr<ADormPaperCard> TalkCard;
+
+	UPROPERTY(Transient)
+	TObjectPtr<ADormPaperCard> TalkCandidate;
+
+	/** 대화 카메라: 0 = 평소 눈 · 1 = 카드 앞. 들어갈 땐 시작 자세 → 카드 앞, 나올 땐 카드 앞 → 지금 평소 눈 */
+	float TalkBlend = 0.f;
+	bool bTalkLeaving = false;
+	int32 TalkLine = 0;
+	float TalkReveal = 0.f;
+	FVector TalkFromLoc = FVector::ZeroVector;
+	FQuat TalkFromRot = FQuat::Identity;
+	float TalkFromFov = 80.f;
+	FVector TalkLoc = FVector::ZeroVector;
+	FQuat TalkRot = FQuat::Identity;
+	float TalkFovNow = 46.f;
+	float BaseFov = 80.f;
 
 	float EyeZ = 64.f;
 	/** 걸음 박자 0~1(0 = 발이 닿는 순간) · 몇 번째 걸음(좌우 번갈아) · 흔들림 세기(서면 0, 걸으면 1로 부드럽게) */

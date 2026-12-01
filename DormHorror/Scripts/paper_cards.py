@@ -33,7 +33,18 @@ CAST = (
 VIEWS = ("front", "vleft", "vright", "back")   # C++ ADormPaperCard.Views 순서 (0 앞 · 1 오른쪽에서 봄 · 2 왼쪽에서 봄 · 3 뒤)
 # 표정 카드(12-02 「엔진 연결」, art-production-plan §4): card_<key>_face_<표정>.png → ADormPaperCard.Faces
 FACES = ("neutral", "smile", "laugh", "laugh_burst", "shy", "surprised", "angry", "sad", "flustered", "scared")
-DEMO_FACES = True   # 걸어 보기 확인용: 가까이 가면 표정을 차례로 돌려 보여 줌 [작업값] — 대화 시스템이 생기면 False
+DEMO_FACES = False   # 걸어 보기 확인용 표정 돌리기 — 12-02 대화(말 걸기)가 생겨서 끔
+
+# 대화(12-02 사용자 「빌보드 그대로 대화로 · 자연스럽게 카메라가 줌되면서」): 카드 이름 → (대화창 이름, ((표정, 글), …))
+# 시험 대사 [작업값] — main6-cards 말버릇·명대사·호칭(처음 단계)에서. 한 줄 = 한 문장. 정식 대화 데이터가 생기면 표로 옮김
+TALK = {
+	"hachi": ("팔척", (("smile", "어머, 사감님~ 순찰 중이세요?"), ("laugh", "괜찮아, 괜찮아~ 천천히 다녀요."), ("shy", "사감님은… 올려다보는 거 안 무서워요?"))),
+	"jangsan": ("장산범", (("neutral", "…저기요. 무슨 일이세요?"), ("angry", "연습 가는 길이라 바빠요."), ("flustered", "…아니, 쳐다보지 마세요."), ("shy", "다음엔 미리 말하고 와요."))),
+	"backmouth": ("후타바", (("smile", "드세요, 저는 배불러서요."), ("sad", "…다른 애들한테도 잘해 주세요."))),
+	"potoo": ("쏙독새", (("neutral", "사감 선생님, 도서관에선 조용히요."), ("flustered", "이 책에선 여기서 손을 잡는다고 돼 있는데요."))),
+	"angler": ("루미", (("laugh", "사감 쌤! 야식 먹을래요?"), ("scared", "불… 끄지 마요. 딱 오늘만."))),
+	"jiangshi": ("강시", (("smile", "사감 오빠~ 놀러 왔어?"), ("flustered", "…자, 잠깐. 이건 계획에 없었는데."))),
+}
 
 # 걸어 다니는 카드: 카드 이름 → 액터 기준 점들(cm). 집 → 점 → … → 집 [작업값]
 WALK = {
@@ -223,6 +234,16 @@ def place_cards(card_dir=None):
 			if key in faces:
 				a.set_editor_property("faces", {unreal.Name(e): t for e, t in faces[key].items()})
 				a.set_editor_property("demo_faces", DEMO_FACES)
+			if key in TALK and hasattr(unreal, "DormTalkLine"):
+				name, lines = TALK[key]
+				a.set_editor_property("display_name", name)
+				ls = []
+				for e, t in lines:
+					l = unreal.DormTalkLine()
+					l.set_editor_property("expression", unreal.Name(e))
+					l.set_editor_property("text", t)
+					ls.append(l)
+				a.set_editor_property("talk_lines", ls)
 			a.set_actor_location(unreal.Vector(x, y, 0.0), False, False)  # set_editor_property가 구성(OnConstruction)을 다시 부름 · 위치도 한 번 더
 			a.set_actor_rotation(unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw), False)   # 몸 방향(4면 고르기 기준)
 		else:  # 빌드 전: 움직이지 않는 판
