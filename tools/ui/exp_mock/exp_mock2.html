@@ -272,6 +272,7 @@
   if (S.st) { document.getElementById('sd').innerHTML = S.st[0] + '<b>' + S.st[1] + '</b>'; document.getElementById('so').textContent = S.st[2]; }
   else document.getElementById('status').remove();
   document.getElementById('tag').textContent = S.tag;
+  if (new URLSearchParams(location.search).get('clean')) document.querySelectorAll('.tag,.status,.tiny').forEach(e => e.remove());
 </script>
 </body>
 </html>

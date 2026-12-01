@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>UI 한 벌 v1 — 새 장면</title>
+<!-- 글꼴 SIL OFL: Pretendard · Nanum Pen Script -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=block">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  /* 사용: set_mock.html?v=1..4 — ui-plan §4-3 "UI 한 벌"에서 기존 시안에 없는 장면만
+     1 낮 걷기(폰 넣음) · 2 낮 폰 꺼냄(Tab) · 3 짧은 말(공간 말풍선 + 보고 고르기) · 4 밤 순찰(점검표 + 방향 자막 + 폰 알림) */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1600px; height: 900px; overflow: hidden; background: #000; font-family: 'Pretendard'; }
+  #stage { position: relative; width: 1600px; height: 900px; overflow: hidden; }
+  .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .v { display: none; position: absolute; inset: 0; }
+  .tag { position: absolute; right: 30px; top: 26px; font: 600 16px 'Pretendard'; color: #fff; background: rgba(0,0,0,.6); padding: 6px 14px; border-radius: 8px; z-index: 50; }
+  .glass { background: rgba(255,255,255,.76); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,.9); box-shadow: 0 12px 30px rgba(30,20,50,.22); color: #2b2730; }
+  .dark { background: rgba(8,10,16,.58); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.14); color: #e8e6e3; }
+  .pill { border-radius: 999px; }
+  .name { display: inline-block; background: #8c76c7; color: #fff; font: 600 20px 'Pretendard'; padding: 5px 18px; border-radius: 999px; }
+  .ab { text-shadow: -1.2px 0 rgba(255,40,70,.55), 1.2px 0 rgba(0,210,255,.45), 0 0 8px rgba(0,0,0,.7); }
+  .scan { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(rgba(0,0,0,.18) 0 1px, transparent 1px 3px); }
+  .dot { position: absolute; left: 800px; top: 450px; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 4px rgba(0,0,0,.8); }
+  .prompt { position: absolute; left: 50%; top: 520px; transform: translateX(-50%); display: flex; gap: 12px; align-items: center; font: 500 22px 'Pretendard'; color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.7); white-space: nowrap; }
+  .key { min-width: 38px; height: 38px; padding: 0 10px; border-radius: 19px; border: 1.5px solid rgba(255,255,255,.9); display: grid; place-items: center; font: 600 17px 'Pretendard'; }
+  .keys { position: absolute; left: 40px; bottom: 34px; z-index: 5; display: flex; gap: 22px; font: 500 16px 'Pretendard'; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
+  .keys span { display: flex; gap: 8px; align-items: center; } .keys .key { min-width: 30px; height: 28px; font-size: 13px; border-radius: 8px; }
+
+  /* 휴대폰 (공용) */
+  .phone { position: absolute; border-radius: 46px; background: #111; padding: 14px; box-shadow: 0 30px 60px rgba(0,0,0,.55), inset 0 0 0 2px #333; }
+  .scr { width: 100%; height: 100%; border-radius: 34px; background: linear-gradient(#f6f3fb, #ece8f4); overflow: hidden; position: relative; padding: 16px 18px; }
+  .night .scr { background: linear-gradient(#1b1a22, #121118); }
+  .sb { display: flex; justify-content: space-between; font: 600 14px 'Pretendard'; color: #2b2730; }
+  .night .sb { color: #d9d4e4; }
+  .clk { margin-top: 14px; font: 300 52px/1 'Pretendard'; color: #2b2730; } .day2 { font: 500 15px 'Pretendard'; color: #6c6478; margin-top: 4px; }
+  .card { margin-top: 12px; background: #fff; border-radius: 16px; padding: 12px 14px; box-shadow: 0 2px 8px rgba(40,30,70,.08); }
+  .card h4 { font: 600 14px 'Pretendard'; color: #8c76c7; margin-bottom: 6px; }
+  .card li { list-style: none; font: 500 15px/1.75 'Pretendard'; color: #2b2730; } .card li::before { content: "○ "; color: #8c76c7; }
+  .card li.d { color: #9a93a6; text-decoration: line-through; } .card li.d::before { content: "● "; }
+  .msg { display: flex; gap: 8px; margin-top: 8px; font: 500 14px/1.45 'Pretendard'; color: #2b2730; }
+  .msg .av { width: 26px; height: 26px; border-radius: 50%; background: #d9cdf3; flex: none; display: grid; place-items: center; font: 600 10px 'Pretendard'; color: #5c4a8c; }
+  .msg .bu { background: #f1edf8; padding: 6px 10px; border-radius: 4px 12px 12px 12px; } .msg .who { font: 600 11px 'Pretendard'; color: #8a8296; display: block; }
+  .msg.unk .av { background: #222; color: #888; } .msg.unk .bu { background: #2a2a2e; color: #ddd; }
+  .tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: 62px; background: rgba(255,255,255,.92); display: flex; justify-content: space-around; align-items: center; font: 600 13px 'Pretendard'; color: #9a93a6; border-top: 1px solid #e4def0; }
+  .tabbar b { color: #8c76c7; }
+  /* 알림 한 줄 (폰을 넣었을 때) */
+  .peek { position: absolute; right: 60px; bottom: 0; width: 360px; height: 96px; border-radius: 34px 34px 0 0; background: #111; padding: 12px 12px 0; box-shadow: 0 -10px 30px rgba(0,0,0,.35); }
+  .peek .ban { background: rgba(255,255,255,.94); border-radius: 18px; padding: 10px 14px; font: 500 14px/1.4 'Pretendard'; color: #2b2730; display: flex; gap: 10px; align-items: center; }
+  .peek .ban b { display: block; font: 600 12px 'Pretendard'; color: #8c76c7; }
+  .peek .k { position: absolute; left: -64px; top: 30px; }
+  .night .peek .ban { background: #1e1d25; color: #e8e6e3; box-shadow: 0 0 30px rgba(200,200,255,.25); }
+  .night .peek .ban b { color: #d06060; }
+  .night .peek { box-shadow: 0 -10px 60px rgba(180,190,255,.18); }
+
+  /* 2 폰 꺼냄 */
+  .v2 .phone { left: 150px; top: 95px; width: 400px; height: 780px; transform: rotate(4deg); }
+  .v2 .shade { position: absolute; inset: 0; background: radial-gradient(ellipse at 22% 60%, rgba(0,0,0,.0), rgba(0,0,0,.25)); }
+
+  /* 3 짧은 말 + 보고 고르기 */
+  .balloon { position: absolute; left: 820px; top: 40px; width: 400px; padding: 18px 24px 18px; border-radius: 22px; transform: perspective(900px) rotateY(-10deg) rotateZ(-1deg); }
+  .balloon::after { content: ""; position: absolute; right: -26px; top: 70px; border-left: 30px solid rgba(255,255,255,.82); border-top: 14px solid transparent; border-bottom: 14px solid transparent; }
+  .balloon .t { font: 500 24px/1.5 'Pretendard'; margin-top: 8px; }
+  .anchor { position: absolute; width: 14px; height: 14px; margin: -7px; border-radius: 50%; border: 2px solid #fff; background: rgba(140,118,199,.7); box-shadow: 0 0 8px rgba(0,0,0,.5); }
+  .line { position: absolute; height: 2px; background: rgba(255,255,255,.85); transform-origin: 0 50%; box-shadow: 0 0 4px rgba(0,0,0,.5); }
+  .opt { position: absolute; padding: 12px 22px; font: 500 22px 'Pretendard'; white-space: nowrap; }
+  .opt.sel { background: #8c76c7; color: #fff; border-color: #b9a8ec; transform: scale(1.06); }
+  .opt.dim { opacity: .62; }
+  .v3 .bottom { position: absolute; left: 50%; bottom: 50px; transform: translateX(-50%); display: flex; gap: 14px; }
+  .v3 .bottom div { padding: 12px 22px; font: 500 20px 'Pretendard'; opacity: .8; }
+  .v3 .hint { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); font: 500 15px 'Pretendard'; color: #fff; text-shadow: 0 1px 6px #000; white-space: nowrap; }
+
+  /* 4 밤 순찰 */
+  .check { position: absolute; right: 54px; top: 70px; width: 360px; padding: 20px 24px; border-radius: 16px; }
+  .check h3 { font: 600 19px 'Pretendard'; display: flex; justify-content: space-between; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,.18); margin-bottom: 6px; }
+  .check h3 em { font-style: normal; color: #d06060; }
+  .check li { list-style: none; display: flex; gap: 12px; font: 400 19px/38px 'Pretendard'; }
+  .check .box { width: 18px; height: 18px; border: 1.5px solid rgba(255,255,255,.7); border-radius: 5px; flex: none; transform: translateY(10px); }
+  .check li.done .box { background: rgba(255,255,255,.75); } .check li.done .t { opacity: .5; }
+  .edge { position: absolute; left: 0; top: 160px; width: 260px; height: 580px; background: radial-gradient(ellipse at 0% 50%, rgba(220,230,255,.3), transparent 70%); }
+  .dsub { position: absolute; left: 56px; top: 400px; padding: 14px 22px; border-radius: 14px; max-width: 420px; }
+  .dsub .w { font: 600 14px 'Pretendard'; color: #9fb0d8; letter-spacing: 1px; margin-bottom: 6px; } .dsub .t { font: 500 25px 'Pretendard'; }
+  .arrow { position: absolute; left: 20px; top: 418px; font: 600 26px 'Pretendard'; color: #e8e6e3; }
+  .ring { position: absolute; left: 730px; top: 380px; filter: drop-shadow(0 0 4px rgba(0,0,0,.8)); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <img class="bg" id="bg" alt="">
+
+  <!-- 1 낮 걷기 (폰 넣음) -->
+  <div class="v v1">
+    <div class="dot"></div>
+    <div class="prompt"><span class="key">E</span>노트북 보기</div>
+    <div class="peek"><span class="key k" style="color:#fff;text-shadow:0 1px 6px #000">Tab</span><div class="ban"><div><b>2층 단톡방 · 도우미</b>사감님 3층 세탁기 또 멈췄대요 ㅠ</div></div></div>
+    <div class="keys"><span><span class="key">Tab</span>휴대폰</span><span><span class="key">F</span>손전등</span><span><span class="key">Esc</span>게시판</span></div>
+  </div>
+
+  <!-- 2 낮 폰 꺼냄 -->
+  <div class="v v2">
+    <div class="shade"></div>
+    <div class="dot"></div>
+    <div class="phone"><div class="scr">
+      <div class="sb"><span>○○관 사감</span><span>▮▮▮ 82%</span></div>
+      <div class="clk">08:10</div>
+      <div class="day2">1일차 · 아침 근무</div>
+      <div class="card"><h4>오늘 할 일</h4><ul><li class="d">사감실 열쇠 받기</li><li>택배 선반 정리</li><li>외박 서명부 대조</li></ul></div>
+      <div class="card"><h4>2층 단톡방 · 14</h4>
+        <div class="msg"><span class="av">201</span><span class="bu"><span class="who">도우미</span>사감님 3층 세탁기 또 멈췄대요 ㅠ</span></div>
+        <div class="msg"><span class="av">207</span><span class="bu"><span class="who">207호</span>오늘 점호 몇 시예요?</span></div>
+      </div>
+      <div class="tabbar"><b>홈</b><span>할 일</span><span>단톡방</span><span>점검표</span><span>지도</span></div>
+    </div></div>
+    <div class="keys" style="left:auto;right:40px"><span><span class="key">Tab</span>넣기</span><span><span class="key">휠</span>탭 넘기기</span></div>
+  </div>
+
+  <!-- 3 짧은 말 -->
+  <div class="v v3">
+    <div class="glass balloon"><span class="name">도우미</span><div class="t">사감님, 이게 사감실 열쇠예요.<br>궁금한 거 있으면 물어보세요.</div></div>
+    <div class="bottom"><div class="glass pill">(그냥 간다)</div></div>
+    <div class="hint">보고 있는 것에 대해 말합니다 · 왼쪽 클릭으로 말하기</div>
+    <div class="dot"></div>
+  </div>
+
+  <!-- 4 밤 순찰 -->
+  <div class="v v4">
+    <div class="scan"></div>
+    <div class="edge"></div>
+    <svg class="ring" width="140" height="140" viewBox="-70 -70 140 140"><circle r="56" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="3"/><path d="M -48.5 28 A 56 56 0 0 1 -28 -48.5" fill="none" stroke="rgba(235,240,255,.9)" stroke-width="5" stroke-linecap="round"/></svg>
+    <div class="dot"></div>
+    <div class="arrow ab">◀</div>
+    <div class="dsub dark ab"><div class="w">왼쪽 뒤 · 가까이</div><div class="t">…사감님? 거기 계세요?</div></div>
+    <div class="check dark ab">
+      <h3><span>심야 순찰 점검표</span><span>2 / 5</span></h3>
+      <ul>
+        <li class="done"><span class="box"></span><span class="t">2층 소화기 제자리</span></li>
+        <li class="done"><span class="box"></span><span class="t">세면실 수도꼭지 잠김</span></li>
+        <li><span class="box"></span><span class="t">201~208호 문 잠김</span></li>
+        <li><span class="box"></span><span class="t">복도 끝 창문 닫힘</span></li>
+        <li><span class="box"></span><span class="t">계단참 거울 덮개</span></li>
+      </ul>
+    </div>
+    <div class="prompt ab" style="top:560px"><span class="key">E</span>소화기 확인하기</div>
+    <div class="peek"><span class="key k" style="color:#fff">Tab</span><div class="ban"><div><b>알 수 없음 · 01:20</b>사감님 오늘 몇 명 세실 거예요</div></div></div>
+  </div>
+
+  <div class="tag" id="tag"></div>
+</div>
+<script>
+  const v = +(new URLSearchParams(location.search).get('v') || 1);
+  const S = {
+    1: { bg: 'day_201.jpg', tag: '한 벌 ① 낮 걷기 — 폰 넣음' },
+    2: { bg: 'day_201.jpg', tag: '한 벌 ② Tab — 폰 꺼냄' },
+    3: { bg: 'day_201.jpg', tag: '한 벌 ③ 짧은 말 — 공간 말풍선 + 보고 고르기' },
+    4: { bg: 'night_hall.jpg', night: 1, tag: '한 벌 ⑤ 밤 순찰 — 점검표 + 방향 자막 + 폰 알림' },
+  }[v];
+  document.body.className = S.night ? 'night' : 'day';
+  document.getElementById('bg').src = '../tone_mock/bg/' + S.bg;
+  document.querySelector('.v' + v).style.display = 'block';
+  document.getElementById('tag').textContent = S.tag;
+  if (v === 3) {
+    const root = document.querySelector('.v3');
+    [[735, 330, 470, 210, '공부 열심히 하네.', 'sel'],
+     [655, 120, 250, 90, '게시판 메모는 누가 붙였어?', 'dim'],
+     [1275, 300, 950, 270, '열쇠 고마워. 잘 부탁할게.', 'dim']].forEach(([ax, ay, tx, ty, text, cls]) => {
+      const a = document.createElement('div'); a.className = 'anchor'; a.style.left = ax + 'px'; a.style.top = ay + 'px';
+      const o = document.createElement('div'); o.className = 'opt glass pill ' + cls; o.textContent = text; o.style.left = tx + 'px'; o.style.top = ty + 'px';
+      root.append(o, a);
+      const r = o.getBoundingClientRect();
+      const ex = tx + r.width / 2 < ax ? r.right - 8 : r.left + 8, ey = r.top + r.height / 2;
+      const l = document.createElement('div'); l.className = 'line';
+      const dx = ex - ax, dy = ey - ay; l.style.left = ax + 'px'; l.style.top = ay + 'px';
+      l.style.width = Math.hypot(dx, dy) + 'px'; l.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
+      if (cls === 'dim') l.style.opacity = .55;
+      root.insertBefore(l, o);
+    });
+  }
+  if (new URLSearchParams(location.search).get('clean')) document.querySelectorAll('.tag,.status,.tiny').forEach(e => e.remove());
+</script>
+</body>
+</html>
