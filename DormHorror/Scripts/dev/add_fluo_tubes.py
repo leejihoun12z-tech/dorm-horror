@@ -1,6 +1,6 @@
 """이미 지은 맵에 형광관만 덧붙임(다시 짓지 않음) — 고퀄 한 칸(HQ_Slice)은 다른 채팅이 카드·대화를 직접 손본 맵이라 통째로 다시 지으면 그 작업이 섞일 수 있어서.
 틀(fluorescent_ceiling_lamp 메시)마다 hq_lighting.fluo_tubes(낮·리미널 = 빛나는 관 · 밤 = 꺼진 관). 이미 관이 있으면 건너뜀.
-실행: UnrealEditor.exe <uproject> -ExecutePythonScript=DormHorror/Scripts/dev/add_fluo_tubes.py -unattended  (DORM_TUBE_MAPS="/Game/Maps/HQ_Slice,…")
+실행(Git Bash면 MSYS_NO_PATHCONV=1): UnrealEditor.exe <uproject> -ExecutePythonScript=DormHorror/Scripts/dev/add_fluo_tubes.py -unattended  (DORM_TUBE_MAPS="/Game/Maps/HQ_Slice,…")
 """
 import os
 import sys

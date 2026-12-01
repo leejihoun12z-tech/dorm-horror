@@ -17,6 +17,68 @@ def log(msg):
 	unreal.log(f"[DormOut] {msg}")
 
 
+# 계절 = 여름 [사용자 12-02 "여름으로"] — 바꾸려면 DORM_SEASON(지금은 summer만, 그 밖 = 원래 자산 색: 마른 잔디·가을 잎·앙상한 벚나무)
+import os  # noqa: E402
+SEASON = os.environ.get("DORM_SEASON", "summer")
+LEAF = {"MI_TreeLeaf_02": ((0.13, 0.27, 0.06), (0.05, 0.12, 0.02)), "MI_TreeLeaf_04": ((0.18, 0.33, 0.08), (0.06, 0.14, 0.03))}
+
+
+def _mi(name, parent, vecs=None, scalars=None):
+	"""재질 인스턴스(원본 자산은 건드리지 않음) — /Game/Ext/HQ/<name>"""
+	mel = unreal.MaterialEditingLibrary
+	path = f"/Game/Ext/HQ/{name}"
+	if eal.does_asset_exist(path):
+		mi = unreal.load_asset(path)
+	else:
+		mi = unreal.AssetToolsHelpers.get_asset_tools().create_asset(name, "/Game/Ext/HQ", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+	mi.set_editor_property("parent", parent)
+	for k, v in (vecs or {}).items():
+		mel.set_material_instance_vector_parameter_value(mi, k, unreal.LinearColor(*v, 1.0))
+	for k, v in (scalars or {}).items():
+		mel.set_material_instance_scalar_parameter_value(mi, k, v)
+	mel.update_material_instance(mi)
+	eal.save_loaded_asset(mi)
+	return mi
+
+
+def summer_grass():
+	"""여름 잔디 = 마른 잔디 재질(M_HQ_GrassDry)에서 값만: 채도 거의 그대로 · 풀빛 곱(옅은 곳 섞음)"""
+	base = unreal.load_asset("/Game/Ext/HQ/M_HQ_GrassDry")
+	if not base:
+		return None
+	return _mi("MI_Out_GrassSummer", base, {"DryTint": (0.98, 1.00, 0.70), "MoistTint": (0.86, 1.04, 0.66)}, {"DryAmount": 0.30})  # 처음(채도 0.12·초록 1.08)은 중정이 인조 잔디처럼 쨍했음
+
+
+def apply_season(actors):
+	"""여름: 나무(SM_Tree) 잎 = 짙은 초록(잎 재질 자리만 덮어씀) · 땅(Ground) = 여름 잔디. 돌려 주는 값 = 바꾼 수"""
+	if SEASON != "summer":
+		return 0
+	leaf = {}
+	for nm, (bc, ss) in LEAF.items():
+		par = unreal.load_asset(f"/Game/JapaneseStyleRoom/Materials/Tree/{nm}")
+		if par:
+			leaf[nm] = _mi(f"MI_Out_{nm}_Summer", par, {"Base Color": bc, "Subsurface Color": ss})
+	grass = summer_grass()
+	n = 0
+	for a in actors:
+		if not isinstance(a, unreal.StaticMeshActor):
+			continue
+		c = a.static_mesh_component
+		if a.get_actor_label() == "Ground" and grass:
+			c.set_material(0, grass)
+			n += 1
+			continue
+		sm = c.static_mesh
+		if not sm or not sm.get_name().startswith("SM_Tree_"):
+			continue
+		for i in range(c.get_num_materials()):
+			m = c.get_material(i)
+			if m and m.get_name() in leaf:
+				c.set_material(i, leaf[m.get_name()])
+				n += 1
+	return n
+
+
 def build(g, rx, ry, out, entry_x, zg=-12.0):
 	box, place, ext = g["box"], g["place"], g["ext"]
 	F = "Kit/Outside"
@@ -81,7 +143,12 @@ def build(g, rx, ry, out, entry_x, zg=-12.0):
 	if sh:
 		place(sh, (x0 + x1) / 2, y0 - 3600, zg, 0, "Out_SpeerHall", folder=F)
 	tree = "/Game/Megaplant_Library/Tree_Yoshino_Cherry/Tree_Yoshino_Cherry_01/Tree_Yoshino_Cherry_01_A"
-	if eal.does_asset_exist(tree):
+	if SEASON == "summer":  # 여름: 벚나무 모델(앙상한 가지)은 잎 색을 못 바꿔 초록 활엽수로
+		t2 = unreal.load_asset("/Game/JapaneseStyleRoom/Meshs/Plant/SM_Tree_02")
+		if t2:
+			for i, (x, y) in enumerate(((x0 + 300, y0 - 1500), (x1 - 500, y0 - 1800), (x0 - 1200, y1 + 900), (x1 + 900, y1 + 1100))):
+				place(t2, x, y, zg, 55.0 * i, f"Out_Cherry_{i}", scale=(1.2, 1.2, 1.2), folder=F)
+	elif eal.does_asset_exist(tree):
 		for i, (x, y) in enumerate(((x0 + 300, y0 - 1500), (x1 - 500, y0 - 1800), (x0 - 1200, y1 + 900), (x1 + 900, y1 + 1100))):
 			a = eas.spawn_actor_from_object(unreal.load_asset(tree), unreal.Vector(x, y, zg), unreal.Rotator(roll=0.0, pitch=0.0, yaw=55.0 * i))
 			a.set_actor_label(f"Out_Cherry_{i}")
@@ -171,4 +238,5 @@ def build(g, rx, ry, out, entry_x, zg=-12.0):
 		L._point(f"Night_StreetLamp{i}", (x, road_y0 - 120, zg + 440), 60.0, (1.0, 0.82, 0.55), 1600.0, shadows=False, src=10.0)
 		x += 1600
 		i += 1
-	log(f"바깥: 맞은편 정면 모듈 {n}칸 · 가로수 {k} · 가로등 {i}")
+	nseason = apply_season(eas.get_all_level_actors())
+	log(f"바깥: 맞은편 정면 모듈 {n}칸 · 가로수 {k} · 가로등 {i} · 계절 {SEASON}({nseason}곳)")
