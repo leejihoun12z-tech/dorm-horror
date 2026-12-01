@@ -102,10 +102,15 @@ def _by(prefix):
 
 
 # ---------------------------------------------------------------- 1) 세면·샤워·화장실
-def washroom(g):
-	box, place, put, mq, ext = g["box"], g["place"], g["put"], g["mq"], g["ext"]
+def washroom(g, X0=800.0, Y1=720.0, W=400.0, sfx="", make_door=True, F="HQ/Wash"):
+	"""세면·샤워·화장실 한 칸. 기본값 = 고퀄 한 칸 자리(x 800..1200 · y 120..720).
+	칸 키트(kit_cells.wash_cell)는 X0·Y1·W·sfx(라벨 끝)를 바꿔 부름 — 안쪽 배치는 칸 가장자리 기준(앞 = Y0, 뒤 = Y1, 서 = X0, 동 = X1)이라
+	칸 크기가 달라도 같은 모양: 서쪽 절반 = 화장실 칸 2 · 동쪽 절반 = 샤워 부스 2 · 동쪽 벽 세면대 3 (12-01)"""
+	box, place, put, ext = g["box"], g["place"], g["put"], g["ext"]
 	color, CW, CH = g["make_color_mat"], g["CW"], g["CH"]
-	X0, X1, Y0, Y1 = 800.0, 1200.0, CW / 2, 720.0
+	Y0 = CW / 2
+	X1 = X0 + W
+	R1 = X0 + 200.0  # 화장실 칸 | 샤워 부스 경계
 	plaster = color("M_HQ_Plaster", (0.80, 0.77, 0.70), 0.9)
 	paint = color("M_HQ_WetPaint", (0.90, 0.89, 0.85), 0.6)
 	tile = _tinted_surface("MI_HQ_TileMint", "Surfaces/clean_white_tiles/MI_clean_white_tiles", TILE_TINT) or paint
@@ -115,73 +120,74 @@ def washroom(g):
 	metal = color("M_HQ_StallMetal", METAL, 0.35)
 	dark = color("M_HQ_Drain", (0.08, 0.08, 0.09), 0.5)
 	frosted = _special_mat("M_HQ_Frosted", (0.92, 0.95, 0.97), 0.3, emissive=1.2)
-	F = "HQ/Wash"
 
-	# 문: 복도 북쪽 벽 모듈 4번(x 800..1000) 자리 → 미닫이 문(한 짝 열어 둠)
-	eas.destroy_actors([a for a in _by("W_wall_wooden_modular_02_4")])
-	g["sliding_door"]("Door_Wash", 800, 1000, folder=F)
-	box("Door_Wash_Lintel", 800, 1000, CW / 2 - 0.5, CW / 2 + 16, 208, CH + 20, plaster, folder=F)  # 벽 면에 맞춤 · 명패는 hq_decor
+	if make_door:  # 고퀄 한 칸: 복도 북쪽 벽 모듈 4번(x 800..1000) 자리 → 미닫이 문(한 짝 열어 둠). 칸 키트는 복도 칸이 문을 만듦
+		eas.destroy_actors([a for a in _by("W_wall_wooden_modular_02_4")])
+		g["sliding_door"]("Door_Wash", X0, X0 + 200, folder=F)
+		box("Door_Wash_Lintel", X0, X0 + 200, CW / 2 - 0.5, CW / 2 + 16, 208, CH + 20, plaster, folder=F)  # 벽 면에 맞춤 · 명패는 hq_decor
 
-	# 바닥·천장·바깥 벽(뒤 y 720 · 동 x 1200)
-	box("Wash_Floor", X0, X1, Y0, Y1, 0, 0.6, floor, folder=F)
-	box("Wash_Ceil", X0, X1, Y0, Y1, CH - 2, CH, paint, folder=F)
-	box("Wash_BackOut", X0 - 10, X1 + 12, Y1, Y1 + 12, 0, CH + 20, plaster, folder=F)
-	# 동쪽 벽: 높은 젖빛 창(y 250..450, z 190..260)
-	for lb, y0, y1, z0, z1 in (("S", Y0, 250, 0, CH), ("N", 450, Y1, 0, CH), ("Lo", 250, 450, 0, 190), ("Hi", 250, 450, 260, CH)):
-		box(f"Wash_EastOut_{lb}", X1, X1 + 12, y0, y1, z0, z1 + (20 if z1 == CH else 0), plaster, folder=F)
-	box("Wash_Window", X1 + 4, X1 + 8, 250, 450, 190, 260, frosted, folder=F)
-	box("Wash_WindowSill", X1 - 6, X1 + 1, 248, 452, 186, 190, paint, folder=F)
+	# 바닥·천장·바깥 벽(뒤 Y1 · 동 X1)
+	box(f"Wash_Floor{sfx}", X0, X1, Y0, Y1, 0, 0.6, floor, folder=F)
+	box(f"Wash_Ceil{sfx}", X0, X1, Y0, Y1, CH - 2, CH, paint, folder=F)
+	box(f"Wash_BackOut{sfx}", X0 - 10, X1 + 12, Y1, Y1 + 12, 0, CH + 20, plaster, folder=F)
+	# 동쪽 벽: 높은 젖빛 창(앞에서 130..330, z 190..260)
+	wa, wb = Y0 + 130, Y0 + 330
+	for lb, y0, y1, z0, z1 in (("S", Y0, wa, 0, CH), ("N", wb, Y1, 0, CH), ("Lo", wa, wb, 0, 190), ("Hi", wa, wb, 260, CH)):
+		box(f"Wash_EastOut_{lb}{sfx}", X1, X1 + 12, y0, y1, z0, z1 + (20 if z1 == CH else 0), plaster, folder=F)
+	box(f"Wash_Window{sfx}", X1 + 4, X1 + 8, wa, wb, 190, 260, frosted, folder=F)
+	box(f"Wash_WindowSill{sfx}", X1 - 6, X1 + 1, wa - 2, wb + 2, 186, 190, paint, folder=F)
 	# 안쪽 벽: 타일 징두리(0..150) + 칠(150..CH). 서쪽(201호 벽 뒤)·동쪽·뒤쪽
 	for lb, x0, x1, y0, y1 in (("W", X0 + 18, X0 + 20, Y0 + 8, Y1), ("E", X1 - 2, X1, Y0 + 8, Y1), ("B", X0 + 18, X1, Y1 - 2, Y1)):
-		box(f"Wash_Tile_{lb}", x0, x1, y0, y1, 0, 150, tile, folder=F)
-		box(f"Wash_Paint_{lb}", x0, x1, y0, y1, 150, CH, paint, folder=F)
-	box("Wash_TileCap_E", X1 - 4, X1, Y0 + 8, Y1, 149, 152, tile_w, folder=F)
+		box(f"Wash_Tile_{lb}{sfx}", x0, x1, y0, y1, 0, 150, tile, folder=F)
+		box(f"Wash_Paint_{lb}{sfx}", x0, x1, y0, y1, 150, CH, paint, folder=F)
+	box(f"Wash_TileCap_E{sfx}", X1 - 4, X1, Y0 + 8, Y1, 149, 152, tile_w, folder=F)
 
 	sh = ext("sf_shower_room_assets")
 	# 동쪽 벽 세면대 3 + 거울 + 비누(+x를 보는 모델 → yaw 180)
-	for i, y in enumerate((210, 300, 390)):
-		put(_pick(sh, SINK), X1 - 19, y, 0, 180, f"Wash_Sink_{i}", folder=F)
-		put(_pick(sh, MIRROR), X1 - 15, y, 142, 180, f"Wash_Mirror_{i}", folder=F)
-	put(_pick(sh, SOAP), X1 - 3, 345, 118, 180, "Wash_Soap", folder=F)
-	put(_pick(sh, DRYER), X1 - 11, 480, 135, 180, "Wash_Dryer", folder=F)
-	put(_pick(sh, BIN), X1 - 22, 160, 0, 180, "Wash_Bin", folder=F)
+	for i, y in enumerate((Y0 + 90, Y0 + 180, Y0 + 270)):
+		put(_pick(sh, SINK), X1 - 19, y, 0, 180, f"Wash_Sink_{i}{sfx}", folder=F)
+		put(_pick(sh, MIRROR), X1 - 15, y, 142, 180, f"Wash_Mirror_{i}{sfx}", folder=F)
+	put(_pick(sh, SOAP), X1 - 3, Y0 + 225, 118, 180, f"Wash_Soap{sfx}", folder=F)
+	put(_pick(sh, DRYER), X1 - 11, Y0 + 360, 135, 180, f"Wash_Dryer{sfx}", folder=F)
+	put(_pick(sh, BIN), X1 - 22, Y0 + 40, 0, 180, f"Wash_Bin{sfx}", folder=F)
 	bucket = ext("industrial_interiorconstruction_equipment_bucket_plastic_white")
 	if bucket:
-		put(bucket, 835, 520, 0, 20, "Wash_Bucket", h=34, folder=F)
+		put(bucket, X0 + 35, Y1 - 200, 0, 20, f"Wash_Bucket{sfx}", h=34, folder=F)
 
-	# 화장실 칸 2 (x 800..1000, y 560..720): 칸막이·앞판·문(왼쪽 칸 열림) + 변기(+x 모델 → yaw -90 = -y를 봄)
-	SY = 560.0
-	# 칸 = 서쪽 벽 타일(x 820)부터. 처음엔 앞판이 x 802에서 시작해 201호 벽 두께 안으로 들어가 방 쪽에 막대처럼 비침
-	L0, MID, R1 = X0 + 20, 910.0, 1000.0
+	# 화장실 칸 2 (서쪽 절반, 뒤에서 160): 칸막이·앞판·문(왼쪽 칸 열림) + 변기(+x 모델 → yaw -90 = -y를 봄)
+	SY = Y1 - 160.0
+	# 칸 = 서쪽 벽 타일(X0+20)부터. 처음엔 앞판이 X0+2에서 시작해 201호 벽 두께 안으로 들어가 방 쪽에 막대처럼 비침
+	L0, MID = X0 + 20, X0 + 110.0
 	for lb, x in (("Mid", MID), ("Side", R1)):
-		box(f"Stall_{lb}", x - 1.5, x + 1.5, SY, Y1 - 2, 15, 205, stall, folder=F)
+		box(f"Stall_{lb}{sfx}", x - 1.5, x + 1.5, SY, Y1 - 2, 15, 205, stall, folder=F)
 	for i, (left, right) in enumerate(((L0, MID), (MID, R1))):
 		hx = left + 8  # 문 경첩
-		box(f"Stall_Front_{i}a", left + (0 if i == 0 else 1.5), hx, SY - 1.5, SY + 1.5, 15, 205, stall, folder=F)
+		box(f"Stall_Front_{i}a{sfx}", left + (0 if i == 0 else 1.5), hx, SY - 1.5, SY + 1.5, 15, 205, stall, folder=F)
 		if i == 0:  # 열린 문: 안쪽으로 70° 돌림
 			d = eas.spawn_actor_from_object(g["CUBE"], unreal.Vector(hx + 32 * 0.342, SY + 32 * 0.94, 110), unreal.Rotator(roll=0.0, pitch=0.0, yaw=70.0))
 			d.set_actor_scale3d(unreal.Vector(0.64, 0.03, 1.90))
 			d.static_mesh_component.set_material(0, stall)
-			d.set_actor_label("Stall_Door_0")
+			d.set_actor_label(f"Stall_Door_0{sfx}")
 			d.set_folder_path(F)
 		else:
-			box("Stall_Door_1", hx, hx + 64, SY - 1.5, SY + 1.5, 15, 205, stall, folder=F)
-		box(f"Stall_Front_{i}b", hx + 64, right - 1.5, SY - 1.5, SY + 1.5, 15, 205, stall, folder=F)
-		box(f"Stall_Leg_{i}", hx - 3, hx, SY - 3, SY + 3, 0, 15, metal, folder=F)
+			box(f"Stall_Door_1{sfx}", hx, hx + 64, SY - 1.5, SY + 1.5, 15, 205, stall, folder=F)
+		box(f"Stall_Front_{i}b{sfx}", hx + 64, right - 1.5, SY - 1.5, SY + 1.5, 15, 205, stall, folder=F)
+		box(f"Stall_Leg_{i}{sfx}", hx - 3, hx, SY - 3, SY + 3, 0, 15, metal, folder=F)
 		# 변기: 흰 도기(Modern Bathroom) — 처음 쓴 샤워실 세트 변기는 검은 간이 변기(사용자 11-30)
 		toilet = [m for m in ext("sf_modern_bathroom") if m.get_name().startswith("Modern_Bathroom_Toilet_0")]
-		put(toilet or _pick(sh, TOILET), (left + right) / 2, Y1 - 31, 0, -90, f"Stall_Toilet_{i}", folder=F)
+		put(toilet or _pick(sh, TOILET), (left + right) / 2, Y1 - 31, 0, -90, f"Stall_Toilet_{i}{sfx}", folder=F)
 		roll = [m for m in ext("sf_modern_bathroom") if m.get_name().startswith("Modern_Bathroom_ToiletRoll_0")]
 		if roll:
-			put(roll, right - 12, Y1 - 75, 62, 180, f"Stall_ToiletRoll_{i}", folder=F)
-	box("Stall_Top", L0, R1 + 1.5, SY - 2, SY + 2, 205, 208, metal, folder=F)
+			put(roll, right - 12, Y1 - 75, 62, 180, f"Stall_ToiletRoll_{i}{sfx}", folder=F)
+	box(f"Stall_Top{sfx}", L0, R1 + 1.5, SY - 2, SY + 2, 205, 208, metal, folder=F)
 
-	# 샤워 부스 2 (x 1000..1200, y 580..720): 타일 칸막이 + 커튼 + 샤워기 + 배수구
-	BY0 = 580.0
-	box("Shower_Wall_Mid", 1098, 1102, BY0, Y1 - 2, 0, 200, tile_w, folder=F)
-	box("Shower_Wall_W", 1001.5, 1005, BY0, Y1 - 2, 0, 200, tile_w, folder=F)
-	box("Shower_Curb", 1005, X1 - 2, BY0 - 4, BY0, 0, 8, tile_w, folder=F)
-	box("Shower_Rail", 1005, X1 - 2, BY0 - 3, BY0 - 1, 200, 202, metal, folder=F)
+	# 샤워 부스 2 (동쪽 절반, 뒤에서 140): 타일 칸막이 + 커튼 + 샤워기 + 배수구
+	BY0 = Y1 - 140.0
+	SM = (R1 + X1) / 2
+	box(f"Shower_Wall_Mid{sfx}", SM - 2, SM + 2, BY0, Y1 - 2, 0, 200, tile_w, folder=F)
+	box(f"Shower_Wall_W{sfx}", R1 + 1.5, R1 + 5, BY0, Y1 - 2, 0, 200, tile_w, folder=F)
+	box(f"Shower_Curb{sfx}", R1 + 5, X1 - 2, BY0 - 4, BY0, 0, 8, tile_w, folder=F)
+	box(f"Shower_Rail{sfx}", R1 + 5, X1 - 2, BY0 - 3, BY0 - 1, 200, 202, metal, folder=F)
 	try:
 		import hq_soft as soft  # 주름 커튼(pleats)
 	except Exception as e:  # noqa: BLE001
@@ -190,35 +196,36 @@ def washroom(g):
 	# 커튼: 면 천 표면(연분홍) + 큰 물결 2번. 처음(단색·물결 3~5번)은 좁은 판마다 명암이 갈려 골함석처럼 보임
 	curtain = _tinted_surface("MI_HQ_ShowerFabric", "Surfaces/fabric_clothes_cotton_plain_weave_white/MI_fabric_clothes_cotton_plain_weave_white", (0.98, 0.90, 0.92), 60.0) or color("M_HQ_ShowerCurtain2", (0.93, 0.89, 0.90), 0.95)
 	shower = [m for m in ext("sf_modern_bathroom") if m.get_name().startswith("Modern_Bathroom_Shower_0")]
-	for i, x in enumerate((1050, 1150)):
+	booths = (R1 + (X1 - R1) * 0.25, R1 + (X1 - R1) * 0.75)
+	for i, x in enumerate(booths):
 		if soft:
-			soft.pleats(f"Shower_Curtain_{i}", (x - 44 + (30 if i == 0 else 0), BY0 - 2), (x + 44, BY0 - 2), 40, 198, curtain, n=2, depth=5.0, step=1.5)
+			soft.pleats(f"Shower_Curtain_{i}{sfx}", (x - 44 + (30 if i == 0 else 0), BY0 - 2), (x + 44, BY0 - 2), 40, 198, curtain, n=2, depth=5.0, step=1.5)
 		if shower:
-			put(shower, x, Y1 - 34, 0, -90, f"Shower_Head_{i}", h=205, folder=F)
-		dr = eas.spawn_actor_from_object(CYL, unreal.Vector(x, 640, 0.7))
+			put(shower, x, Y1 - 34, 0, -90, f"Shower_Head_{i}{sfx}", h=205, folder=F)
+		dr = eas.spawn_actor_from_object(CYL, unreal.Vector(x, Y1 - 80, 0.7))
 		dr.set_actor_scale3d(unreal.Vector(0.12, 0.12, 0.004))
 		dr.static_mesh_component.set_material(0, dark)
-		dr.set_actor_label(f"Shower_Drain_{i}")
+		dr.set_actor_label(f"Shower_Drain_{i}{sfx}")
 		dr.set_folder_path(F)
-	box("Wash_Drain", 1000, 1014, 440, 454, 0.6, 0.9, dark, folder=F)
+	box(f"Wash_Drain{sfx}", R1, R1 + 14, Y0 + 320, Y0 + 334, 0.6, 0.9, dark, folder=F)
 
 	# 빛: 천장 형광등 2 + 젖빛 창
 	fl = ext("fluorescent_ceiling_lamp")
 	fl = [m for m in fl if "vgyidebaw" in m.get_path_name()] or fl[:1]
-	for i, y in enumerate((300, 560)):
-		for a in place(fl, 1000, y, CH - 2, 90, f"Wash_Fluo_{i}", folder=F):
+	for i, y in enumerate((Y0 + 180, Y1 - 160)):
+		for a in place(fl, X0 + W / 2, y, CH - 2, 90, f"Wash_Fluo_{i}{sfx}", folder=F):
 			a.static_mesh_component.set_cast_shadow(False)
-		_light(f"Wash_Light_{i}", 1000, y, CH - 20, 110, 30, 9.0)
-	for i, x in enumerate((1050, 1150)):
-		pl = eas.spawn_actor_from_class(unreal.PointLight, unreal.Vector(x, 655, 230))
-		pl.set_actor_label(f"Shower_Light_{i}")
+		_light(f"Wash_Light_{i}{sfx}", X0 + W / 2, y, CH - 20, 110, 30, 9.0)
+	for i, x in enumerate(booths):
+		pl = eas.spawn_actor_from_class(unreal.PointLight, unreal.Vector(x, Y1 - 65, 230))
+		pl.set_actor_label(f"Shower_Light_{i}{sfx}")
 		pl.set_folder_path("HQ/Light")
 		c = pl.point_light_component
 		c.set_intensity(6.0)
 		c.set_attenuation_radius(160.0)
 		c.set_cast_shadows(False)
 		c.set_light_color(unreal.LinearColor(1.0, 0.95, 0.88, 1.0))
-	log("세면·샤워·화장실 칸")
+	log(f"세면·샤워·화장실 칸{sfx} x {X0:.0f}..{X1:.0f}")
 
 
 # ---------------------------------------------------------------- 2) 현관 홀

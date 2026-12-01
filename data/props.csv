@@ -39,3 +39,9 @@ double,Backpack,ext,sf_grey_backpack,,W-105,250,0,200,0.75,,,,,1,
 double,Slippers,ext,sf_fuzzy_slippers,,162,200,0,75,,,,,,1,
 double,Plant,ext,potted_plant_02,,60,D-56,0,0,,,,,,1,창가 왼쪽 구석
 double,Duck,ext,sf_duck_plush,,76,230,148,80,0.2,,,,,1,위층 침대
+lounge,Sofa,fur,Sofa/SM_Sofa_01,,W/2,D-55,0,0,,,y:max:D-25,,,,뒤 창 아래 소파(앞면 방향은 찍어서 확인)
+lounge,LowTable,fur,Tables/SM_Table_01_Low,,W/2,D-140,0,0,,,,,,,
+lounge,WaterCooler,ext,sf_water_cooler_d,,40,70,0,180,0.24,,x:min:22,,,,정수기 — 꼭지가 복도 쪽(-y)
+lounge,Extinguisher,ext,sf_fire_extinguisher,,W-30,40,0,-90,0.25,,x:max:W-22,,,,소화기 1 [점검 3]
+lounge,Board,ext,office_pinboard_felt_stained,,W-18,62,130,90,,,x:max:W-1,,,,층 게시판(동쪽 벽 앞 모듈 가운데 — D/2는 모듈 이음 기둥에 걸침)
+lounge,Magazines,ext,office_file_paper_stacked_01,,W/2+10,D-140,0,20,,,,LowTable,,1,탁자 위 잡지·종이

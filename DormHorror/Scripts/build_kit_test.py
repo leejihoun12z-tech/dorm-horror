@@ -1,4 +1,4 @@
-"""칸 키트 시험 맵 /Game/Maps/Kit_Test — 키트 함수(kit_cells.py)만으로 복도 3칸 + 방 2개(1인실·2인실)를 짓고
+"""칸 키트 시험 맵 /Game/Maps/Kit_Test — 키트 함수(kit_cells.py)만으로 복도 4칸 + 1인실·2인실·세면·샤워·화장실·층 휴게를 짓고
 고퀄 한 칸과 같은 마감(반실사 v2 재질·회벽·Lumen 품질)을 입힘. 배경 2단계 끝 기준: "지금 칸과 같은 품질인지 비교"(bg-roadmap).
 실행: UnrealEditor.exe DormHorror.uproject -ExecutePythonScript=<이 파일> -unattended  (환경 변수는 고퀄 한 칸 짓기와 같음: DORM_HQ_CLEAN_DIR·DORM_HQ_PLASTER_DIR·DORM_HQ_FLOOR_DIR·DORM_PH_DIR)
 - 고퀄 한 칸의 함수는 build_hq_slice.py를 맨 끝 main() 없이 읽어서 씀(원래 짓기는 그대로)
@@ -16,7 +16,7 @@ if HERE not in sys.path:
 
 MAP = "/Game/Maps/Kit_Test"
 X0 = 5000.0
-LAYOUT = (("K1", "single"), ("K2", "double"), ("K3", None))  # 복도 칸(방 종류, None = 방 없는 칸, 폭 300)
+LAYOUT = (("K1", "single"), ("K2", "double"), ("K3", "wash"), ("K4", "lounge"))  # 복도 칸(방 종류, None = 방 없는 칸, 폭 300)
 
 # 고퀄 한 칸의 함수들(맨 끝 main() 줄만 빼고 실행)
 src = open(os.path.join(HERE, "build_hq_slice.py"), encoding="utf-8").read()
@@ -55,8 +55,10 @@ def main():
 	for label, kind in LAYOUT:
 		W = kit_cells.WIDTH.get(kind, 300.0)
 		cells.append((label, x, W, kind))
-		kit_cells.corridor_cell(g, x, W, kind is not None, label)
-		if kind:
+		kit_cells.corridor_cell(g, x, W, kind not in (None, "lounge"), label, open_front=(kind == "lounge"))
+		if kind == "wash":
+			kit_cells.wash_cell(g, x, label)
+		elif kind:
 			kit_cells.room_cell(g, x, kind, label, rows)
 		x += W
 	x1 = x

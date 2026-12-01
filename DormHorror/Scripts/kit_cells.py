@@ -13,7 +13,8 @@ import unreal
 
 eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 D = 550.0                                  # 방 깊이
-WIDTH = {"single": 300.0, "double": 420.0}
+WIDTH = {"single": 300.0, "double": 420.0, "wash": 420.0, "lounge": 300.0}
+DEPTH = {"single": D, "double": D, "wash": D, "lounge": 300.0}  # 층 휴게 = 복도로 열린 얕은 칸(building-layout §19-3)
 FRONT_T = 18.0                             # 복도–방 벽 두께(앞벽 안쪽 면까지)
 FUR = "/Game/JapaneseFurniture_Modern/Assets"
 
@@ -22,8 +23,8 @@ def log(msg):
 	unreal.log(f"[DormKit] {msg}")
 
 
-def _ev(expr, W):
-	return float(eval(str(expr), {"__builtins__": {}}, {"W": W, "D": D})) if str(expr).strip() else 0.0
+def _ev(expr, W, Dd=D):
+	return float(eval(str(expr), {"__builtins__": {}}, {"W": W, "D": Dd})) if str(expr).strip() else 0.0
 
 
 def _bounds(acts):
@@ -54,8 +55,8 @@ def _fluo(g, x, label, folder):
 	c.set_attenuation_radius(900.0)
 
 
-def corridor_cell(g, x0, W, door, label):
-	"""복도 한 칸: 남쪽(중정) 창 + 벽 · 북쪽(방) 문 + 벽(또는 벽 둘) · 천장 판 · 형광등 1"""
+def corridor_cell(g, x0, W, door, label, open_front=False):
+	"""복도 한 칸: 남쪽(중정) 창 + 벽 · 북쪽(방) 문 + 벽(또는 벽 둘, open_front = 통째로 열림 — 층 휴게) · 천장 판 · 형광등 1"""
 	CW, CH, MOD = g["CW"], g["CH"], g["MOD"]
 	place, mq, box = g["place"], g["mq"], g["box"]
 	s = W / (2 * MOD)
@@ -63,7 +64,11 @@ def corridor_cell(g, x0, W, door, label):
 	for i, k in enumerate(("window_wood_modular", "wall_wooden_modular_01")):
 		place(mq(k), x0 + s * MOD * i, -CW / 2, 0, 0, f"W_{label}_S{i}", scale=(s, 1, 1), folder=folder)
 	transom = g["make_color_mat"]("M_HQ_TransomGlass", (0.84, 0.88, 0.89), 0.2)
-	for i in range(2):
+	if open_front:  # 층 휴게: 북쪽 벽 없이 위 들보 + 양옆 기둥(벽 두께만큼)
+		box(f"Lounge_{label}_Lintel", x0, x0 + W, CW / 2 - 0.5, CW / 2 + 16, 232, CH + 20, g["plaster"], folder)
+		for k, (a, b) in enumerate(((x0, x0 + 8), (x0 + W - 8, x0 + W))):
+			box(f"Lounge_{label}_Post{k}", a, b, CW / 2 - 0.5, CW / 2 + 16, 0, 232, g["plaster"], folder)
+	for i in range(2 if not open_front else 0):
 		a, b = x0 + s * MOD * i, x0 + s * MOD * (i + 1)
 		if i == 0 and door:
 			g["sliding_door"](f"Door_{label}", a, b, folder=folder)
@@ -77,25 +82,27 @@ def corridor_cell(g, x0, W, door, label):
 
 
 def room_cell(g, x0, kind, label, rows):
-	"""방 한 칸: 앞벽 안쪽 면 · 옆벽 · 뒤 창 + 벽 · 천장 · 천장등 · 가구(props.csv)"""
+	"""방 한 칸: 앞벽 안쪽 면 · 옆벽 · 뒤 창 + 벽 · 천장 · 천장등 · 가구(props.csv). 층 휴게(lounge)는 앞이 열려 앞벽 안쪽 면 없음"""
 	CW, CH, MOD = g["CW"], g["CH"], g["MOD"]
 	place, mq = g["place"], g["mq"]
-	W = WIDTH[kind]
-	s, sy = W / (2 * MOD), D / (3 * MOD)
+	W, Dd = WIDTH[kind], DEPTH[kind]
+	nside = 3 if Dd > 400 else 2
+	s, sy = W / (2 * MOD), Dd / (nside * MOD)
 	y0 = CW / 2
 	folder = f"Kit/{label}"
-	place(mq("wall_wooden_modular_02"), x0 + s * MOD, y0 + FRONT_T, 0, 0, f"R_{label}_Front_in", scale=(s, 1, 1), folder=folder)
-	for k in range(3):
+	if kind != "lounge":
+		place(mq("wall_wooden_modular_02"), x0 + s * MOD, y0 + FRONT_T, 0, 0, f"R_{label}_Front_in", scale=(s, 1, 1), folder=folder)
+	for k in range(nside):
 		place(mq("wall_wooden_modular_01"), x0, y0 + sy * MOD * (k + 1), 0, -90, f"R_{label}_West_{k}", scale=(sy, 1, 1), folder=folder)
 		place(mq("wall_wooden_modular_01"), x0 + W, y0 + sy * MOD * k, 0, 90, f"R_{label}_East_{k}", scale=(sy, 1, 1), folder=folder)
-	place(mq("window_wood_modular"), x0 + s * MOD, y0 + D, 0, 180, f"R_{label}_Back_win", scale=(s, 1, 1), folder=folder)
-	place(mq("wall_wooden_modular_01"), x0 + 2 * s * MOD, y0 + D, 0, 180, f"R_{label}_Back_wall", scale=(s, 1, 1), folder=folder)
+	place(mq("window_wood_modular"), x0 + s * MOD, y0 + Dd, 0, 180, f"R_{label}_Back_win", scale=(s, 1, 1), folder=folder)
+	place(mq("wall_wooden_modular_01"), x0 + 2 * s * MOD, y0 + Dd, 0, 180, f"R_{label}_Back_wall", scale=(s, 1, 1), folder=folder)
 	for i in range(2):
 		for j in range(2):
-			place(mq("ceiling_wooden_old_01")[:1], x0 + s * MOD * i, y0 + D / 2 * j, CH + 8, 0, f"R_{label}_Ceil_{i}{j}", scale=(s, D / 800.0, 1), folder=folder)
+			place(mq("ceiling_wooden_old_01")[:1], x0 + s * MOD * i, y0 + Dd / 2 * j, CH + 8, 0, f"R_{label}_Ceil_{i}{j}", scale=(s, Dd / 800.0, 1), folder=folder)
 	# 천장등(고퀄 한 칸 201호의 낮 실제 세기 ≈ 8 × 3 × 0.77)
 	lamp = unreal.load_asset(f"{FUR}/Light/SM_CeilingLight_01")
-	cx, cy = x0 + W / 2, y0 + D / 2
+	cx, cy = x0 + W / 2, y0 + Dd / 2
 	la = place(lamp, cx, cy, CH - 25, 0, f"{label}_Lamp", folder=folder)
 	top = _bounds(la)[1][2]
 	for a in la:  # 천장에 붙임(처음엔 천장 31 cm 아래 허공에 떠 있었음 — 검사 FLOAT)
@@ -110,6 +117,21 @@ def room_cell(g, x0, kind, label, rows):
 	c.set_editor_property("source_radius", 12.0)
 	c.set_attenuation_radius(800.0)
 	furnish(g, x0, kind, label, rows)
+
+
+def wash_cell(g, x0, label):
+	"""세면·샤워·화장실 한 칸 — 고퀄 한 칸과 같은 함수(hq_spaces.washroom)를 칸 자리로 부름 + 앞벽 안쪽 타일·칠(고퀄 한 칸의 Wash_NorthIn 같은 것)"""
+	import hq_spaces
+	CW, CH = g["CW"], g["CH"]
+	W, Dd = WIDTH["wash"], DEPTH["wash"]
+	F = f"Kit/{label}"
+	# 안쪽 동쪽 벽을 14 cm 당김: 옆 칸(방·휴게)의 스캔 옆벽 모듈이 이쪽으로 약 10 cm 튀어나와 세면대·거울이 벽에 박혔음(검사)
+	hq_spaces.washroom(g, X0=x0, Y1=CW / 2 + Dd, W=W - 14, sfx=f"_{label}", make_door=False, F=F)
+	tile = hq_spaces._tinted_surface("MI_HQ_TileMint", "Surfaces/clean_white_tiles/MI_clean_white_tiles", hq_spaces.TILE_TINT)
+	paint = g["make_color_mat"]("M_HQ_WetPaint", (0.90, 0.89, 0.85), 0.6)
+	a, b = x0 + W / 2, x0 + W - 16  # 문(왼쪽 절반) 옆 벽 — 안쪽에 젖빛 창살(C_Transom)이 비쳤던 자리
+	g["box"](f"Wash_Tile_F_{label}", a, b, CW / 2 + FRONT_T, CW / 2 + FRONT_T + 2, 0, 150, tile or paint, folder=F)
+	g["box"](f"Wash_Paint_F_{label}", a, b, CW / 2 + FRONT_T, CW / 2 + FRONT_T + 2, 150, CH, paint, folder=F)
 
 
 def _meshes(g, src, asset):
@@ -152,7 +174,7 @@ def _life(acts):
 
 
 def furnish(g, x0, kind, label, rows):
-	W = WIDTH[kind]
+	W, Dd = WIDTH[kind], DEPTH[kind]
 	fy = g["CW"] / 2 + FRONT_T
 	placed = {}
 	n = 0
@@ -160,8 +182,8 @@ def furnish(g, x0, kind, label, rows):
 		if r["cell"] != kind:
 			continue
 		lb = f"{label}_{r['label']}"
-		X, Y = x0 + _ev(r["x"], W), fy + _ev(r["y"], W)
-		yaw = _ev(r["yaw"], W)
+		X, Y = x0 + _ev(r["x"], W, Dd), fy + _ev(r["y"], W, Dd)
+		yaw = _ev(r["yaw"], W, Dd)
 		if r["src"] == "bunk":  # 고퀄 한 칸과 같은 2층 침대 조각(원점이 -6,-107에 모여 있어 yaw 90이면 +107,-6만큼 밀림)
 			dorm = g["ext"](r["asset"])
 			bunk = [m for m in dorm if m.get_name() in {f"Object_{k}" for k in (6, 8, 10, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38)}]
@@ -181,7 +203,7 @@ def furnish(g, x0, kind, label, rows):
 		if not ms:
 			log(f"없음 {r['src']}:{r['asset']} {r['parts']}")
 			continue
-		z = _ev(r["z"], W)
+		z = _ev(r["z"], W, Dd)
 		if r["on"]:
 			base = placed.get(r["on"])
 			if base:
@@ -195,7 +217,7 @@ def furnish(g, x0, kind, label, rows):
 			for part in r["snap"].split(";"):
 				ax, side, expr = part.split(":", 2)
 				i = "xyz".index(ax)
-				v = _ev(expr, W) + (x0 if ax == "x" else fy if ax == "y" else 0.0)
+				v = _ev(expr, W, Dd) + (x0 if ax == "x" else fy if ax == "y" else 0.0)
 				d[i] = (v - lo[i]) if side == "min" else (v - hi[i])
 			for a in acts:
 				a.set_actor_location(a.get_actor_location() + unreal.Vector(*d), False, False)
@@ -214,7 +236,7 @@ def soft(g, x0, kind, label):
 	"""창 커튼(살구 천, 양쪽 묶음) + 줄무늬 러그 — hq_soft와 같은 재료, 칸 좌표로"""
 	import hq_renovate as R
 	import hq_soft
-	W = WIDTH[kind]
+	W, Dd = WIDTH[kind], DEPTH[kind]
 	CW = g["CW"]
 	folder = f"Kit/{label}"
 	win = [a for a in eas.get_all_level_actors() if a.get_actor_label() == f"R_{label}_Back_win"]
@@ -223,14 +245,16 @@ def soft(g, x0, kind, label):
 	wc = [m for m in g["ext"]("sf_window_curtains") if m.get_name().startswith("Curtain_")]
 	if win:
 		lo, hi = _bounds(win)
-		y = CW / 2 + D - 22  # 뒤벽 안쪽 면 바로 앞(고퀄 한 칸 698 = 720 − 22)
+		y = CW / 2 + Dd - 22  # 뒤벽 안쪽 면 바로 앞(고퀄 한 칸 698 = 720 − 22)
 		xa, xb = lo[0] + 5, hi[0] - 5
 		hq_soft.slab(f"{label}_Curtain_Rod", ((xa + xb) / 2, y, 262), (xb - xa + 30, 2.5, 2.5), 0, rod, folder=folder)
 		if len(wc) >= 2 and fab_src:
 			peach = R.mi("MI_HQ_Fabric_Peach", fab_src, None, {"Tint": (0.92, 0.66, 0.52)})
-			for m, x, nm in ((wc[0], xa + 24, "L"), (wc[1], xb - 24, "R")):  # 14(고퀄 한 칸)는 늘린 창 모듈 기둥에 박힘(검사)
+			for m, x, nm in ((wc[0], xa + 28, "L"), (wc[1], xb - 28, "R")):  # 14(고퀄 한 칸)는 늘린 창 모듈 기둥에 박힘(검사) · 24는 휴게 칸 창에서 4 cm
 				for a in g["put"]([m], x, y - 6, 92, -90, f"{label}_Curtain_{nm}", h=170, folder=folder):
 					a.static_mesh_component.set_material(0, peach)
+	if kind not in ("single", "double"):
+		return
 	flat = R.make_flat_master()
 	rug = R.mi("MI_HQ_RugStripe", flat, {"GX": 1000, "GY": 14, "LW": 4.5, "Var": 0.0, "Rough": 0.95}, {"Col": COLORS["cream"], "Col2": COLORS["rose"]})
 	fy = CW / 2 + FRONT_T
@@ -255,12 +279,28 @@ def moods(g, cells, area):
 			n += 1
 	made = L.night_global(g)
 	mat = hq_spaces._special_mat("M_HQ_FootLamp", (1.0, 0.78, 0.50), 0.4, emissive=6.0)
+	wash_done = False
 	for label, x0, W, kind in cells:
+		if kind == "wash":  # 밤 = 세면실에 하나 남은 형광등(고퀄 한 칸 Night_WashLamp와 같은 값·이름 → 깜빡임·웅웅 소리가 붙음)
+			rl = L._spawn(unreal.RectLight, "Night_WashLamp" if not wash_done else f"Night_WashLamp_{label}", (x0 + W / 2, CW / 2 + 180, g["CH"] - 20), unreal.Rotator(roll=0.0, pitch=-90.0, yaw=0.0))
+			rc = rl.rect_light_component
+			rc.set_mobility(unreal.ComponentMobility.MOVABLE)
+			rc.set_intensity(L.WASH_NIGHT)
+			rc.set_light_color(unreal.LinearColor(0.86, 0.95, 1.0, 1.0))
+			rc.set_editor_property("source_width", 110.0)
+			rc.set_editor_property("source_height", 30.0)
+			rc.set_editor_property("barn_door_angle", 80.0)
+			rc.set_attenuation_radius(700.0)
+			L._tags(rl, add=(L.NIGHT, "Flicker"))
+			made.append(rl)
+			wash_done = True
+		if kind == "lounge":  # 앞벽이 없어 발밑등 자리 없음
+			continue
 		x, y = x0 + W * 0.75, CW / 2 + 1.5  # 방 쪽 벽 면에 붙임(처음 −2.5는 4 cm 떠 있었음 — 검사), 문(왼쪽 절반) 옆
 		g["box"](f"FootLamp_{label}", x - 8, x + 8, y - 1.2, y + 0.5, 26, 33, mat, folder=L.F_NIGHT)
 		made.append(L._point(f"Night_FootLight_{label}", (x, y - 8, 30), L.FOOT_CD, (1.0, 0.74, 0.45), 380.0, src=3.0))
-		if kind:  # 창으로 드는 푸른 밤빛(그림자 없음) — 고퀄 한 칸 201호 창빛과 같은 값
-			wg = L._spawn(unreal.RectLight, f"Night_WindowGlow_{label}", (x0 + W * 0.25, CW / 2 + D - 20, 165), unreal.Rotator(roll=0.0, pitch=-20.0, yaw=-90.0))
+		if kind in ("single", "double", "lounge"):  # 뒤 창으로 드는 푸른 밤빛(그림자 없음) — 고퀄 한 칸 201호 창빛과 같은 값
+			wg = L._spawn(unreal.RectLight, f"Night_WindowGlow_{label}", (x0 + W * 0.25, CW / 2 + DEPTH[kind] - 20, 165), unreal.Rotator(roll=0.0, pitch=-20.0, yaw=-90.0))
 			wc = wg.rect_light_component
 			wc.set_mobility(unreal.ComponentMobility.MOVABLE)
 			wc.set_intensity(L.WINDOW_GLOW)
