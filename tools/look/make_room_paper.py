@@ -166,7 +166,7 @@ def plate(path, text, sub):
 	im = Image.new("RGB", (w, h), (238, 234, 224))
 	d = ImageDraw.Draw(im)
 	d.rectangle([6, 6, w - 7, h - 7], outline=(120, 96, 70), width=8)
-	d.text((40, 24), text, font=font(110, True), fill=(60, 52, 46))
+	d.text((40, 24 if len(text) <= 3 else 34), text, font=font(110 if len(text) <= 3 else 92, True), fill=(60, 52, 46))  # 네 글자(비상계단)는 테두리에 닿아 줄임
 	d.text((44, 148), sub, font=font(28), fill=(110, 100, 90))
 	im.save(path)
 
@@ -289,6 +289,10 @@ def main():
 		polaroid(os.path.join(out, f"polaroid_{i}.png"), s_, g_)
 	plate(os.path.join(out, "plate_toilet.png"), "화장실", "세면 · 칸 4")
 	plate(os.path.join(out, "plate_shower.png"), "샤워실", "06:00 ~ 24:00")
+	plate(os.path.join(out, "plate_lounge.png"), "휴게실", "05:00 ~ 24:00")  # 2층 전체(12-02) — 잠긴 칸 명패
+	plate(os.path.join(out, "plate_storage.png"), "창고", "관계자 외 출입 금지")
+	plate(os.path.join(out, "plate_exit.png"), "비상계단", "평소 잠김")
+	plate(os.path.join(out, "plate_closet.png"), "청소실", "청소 도구")
 	cols = ((240, 170, 180), (160, 200, 220), (190, 210, 160), (230, 190, 140), (200, 180, 230), (150, 200, 190))
 	doodles = ("heart", "star", "flower", "moon")
 	rng = random.Random(216)

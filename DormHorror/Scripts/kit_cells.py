@@ -26,6 +26,8 @@ def door_span(x0, W, dw=None):
 
 
 WOVR = {}  # 칸 라벨 → 폭(층 짓기에서 모서리 칸처럼 표준 폭이 아닌 칸) — 없으면 WIDTH[종류]
+DOORW = {}  # 칸 라벨 → 문 폭(없으면 칸 절반) — 넓은 칸(휴게 7.9 m·비상계단)은 문을 좁게
+OPEN = set()  # 앞이 트인 칸(front_wall "open") — 방 쪽 앞벽 안쪽 면을 안 붙임
 
 
 def _w(label, kind):
@@ -101,7 +103,9 @@ def front_wall(g, x0, W, label, mode="door", dw=None):
 	place, mq, box = g["place"], g["mq"], g["box"]
 	folder = f"Kit/{label}"
 	transom = g["make_color_mat"]("M_HQ_TransomGlass", (0.84, 0.88, 0.89), 0.2)
-	if mode == "open":  # 층 휴게: 북쪽 벽 없이 위 들보 + 양옆 기둥(벽 두께만큼)
+	dw = dw or DOORW.get(label)
+	if mode == "open":
+		OPEN.add(label)  # 층 휴게: 북쪽 벽 없이 위 들보 + 양옆 기둥(벽 두께만큼)
 		box(f"Lounge_{label}_Lintel", x0, x0 + W, CW / 2 - 0.5, CW / 2 + 16, 232, CH + 20, g["plaster"], folder)
 		for k, (a, b) in enumerate(((x0, x0 + 8), (x0 + W - 8, x0 + W))):
 			box(f"Lounge_{label}_Post{k}", a, b, CW / 2 - 0.5, CW / 2 + 16, 0, 232, g["plaster"], folder)
@@ -134,8 +138,8 @@ def room_cell(g, x0, kind, label, rows):
 	s, sy = W / (2 * MOD), Dd / (nside * MOD)
 	y0 = CW / 2
 	folder = f"Kit/{label}"
-	if kind != "lounge":
-		db = door_span(x0, W)[1]  # 문 오른쪽부터 칸 끝까지
+	if label not in OPEN:  # 앞이 트인 휴게(칸 키트 시험 맵)만 빼고 — 2층 전체 휴게는 벽 + 문(사용자 12-02 "뻥 뚫려 있어서 이상해")
+		db = door_span(x0, W, DOORW.get(label))[1]  # 문 오른쪽부터 칸 끝까지
 		place(mq("wall_wooden_modular_02"), db, y0 + FRONT_T, 0, 0, f"R_{label}_Front_in", scale=((x0 + W - db) / MOD, 1, 1), folder=folder)
 	for k in range(nside):
 		place(mq("wall_wooden_modular_01"), x0, y0 + sy * MOD * (k + 1), 0, -90, f"R_{label}_West_{k}", scale=(sy, 1, 1), folder=folder)
@@ -175,7 +179,7 @@ def wash_cell(g, x0, label, kind="wash"):
 		layout={"wash": "mixed", "toilet": "toilets", "shower": "showers"}[kind])
 	tile = hq_spaces._tinted_surface("MI_HQ_TileMint", "Surfaces/clean_white_tiles/MI_clean_white_tiles", hq_spaces.TILE_TINT)
 	paint = g["make_color_mat"]("M_HQ_WetPaint", (0.90, 0.89, 0.85), 0.6)
-	a, b = door_span(x0, W)[1], x0 + W - 16  # 문 옆 벽 — 안쪽에 젖빛 창살(C_Transom)이 비쳤던 자리
+	a, b = door_span(x0, W, DOORW.get(label))[1], x0 + W - 16  # 문 옆 벽 — 안쪽에 젖빛 창살(C_Transom)이 비쳤던 자리
 	g["box"](f"Wash_Tile_F_{label}", a, b, CW / 2 + FRONT_T, CW / 2 + FRONT_T + 2, 0, 150, tile or paint, folder=F)
 	g["box"](f"Wash_Paint_F_{label}", a, b, CW / 2 + FRONT_T, CW / 2 + FRONT_T + 2, 150, CH, paint, folder=F)
 

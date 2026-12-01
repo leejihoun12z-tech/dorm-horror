@@ -80,6 +80,8 @@ def tick(dt):
 		try:
 			for lb, kind, lx, W in [c for w in F2.WINGS for c in w[2]]:
 				kit_cells.WOVR[lb] = W
+			kit_cells.DOORW.update(F2.DOOR_W)
+			kit_decor.PLATES.update(F2.PLATES)
 			kit_decor.decorate(F2.cells_stage(), CW, kit_cells.D)
 			place_wings()
 			les.save_current_level()

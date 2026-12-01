@@ -18,6 +18,7 @@ POSTERS = ("poster_fest", "poster_photo", "poster_plant", "poster_concert", "pos
 SHEETS = ("timetable", "rules_sheet")
 POLAROIDS = tuple(f"polaroid_{i}" for i in range(6))
 ROOMS = range(201, 217)
+PLATES = {}  # 칸 라벨 → 문 위 명패 그림(층 짓기에서 잠긴 칸: 창고·비상계단·청소실)
 
 
 def log(msg):
@@ -31,7 +32,7 @@ def _src_dir():
 def prepare():
 	import hq_decor
 	master = hq_decor._paper_master()
-	names = list(POSTERS + SHEETS + POLAROIDS) + ["plate_wash", "plate_toilet", "plate_shower"] + [f"roomplate_{n}" for n in ROOMS] + [f"nametag_{n}_{k}" for n in ROOMS for k in range(2)]
+	names = list(POSTERS + SHEETS + POLAROIDS) + ["plate_wash", "plate_toilet", "plate_shower", "plate_lounge", "plate_storage", "plate_exit", "plate_closet"] + [f"roomplate_{n}" for n in ROOMS] + [f"nametag_{n}_{k}" for n in ROOMS for k in range(2)]
 	n = 0
 	for nm in names:
 		png = os.path.join(_src_dir(), f"{nm}.png")
@@ -97,7 +98,8 @@ FACE = {"E": ((1, 0), (0, 1)), "W": ((-1, 0), (0, -1)), "B": ((0, 1), (-1, 0)), 
 
 def decorate(cells, CW, D):
 	import hq_lighting as L
-	from kit_cells import DEPTH, FRONT_T, WIDTH, door_span
+	from kit_cells import DEPTH, DOORW, FRONT_T, WIDTH, door_span
+	doors = {a.get_actor_label()[5:-5] for a in eas.get_all_level_actors() if a.get_actor_label().startswith("Door_") and a.get_actor_label().endswith("_Pier")}  # 문이 있는 칸
 	world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
 	for a in eas.get_all_level_actors():
 		if a.get_actor_label().startswith("Dec_"):
@@ -156,7 +158,7 @@ def decorate(cells, CW, D):
 					L._tags(p, add=(L.DAY, L.NIGHT))  # 생활 흔적 — 리미널에서 사라짐
 					made += 1
 			# 문(앞 짝 복도 쪽 면) 이름표 2 · 문 위 들보 방 번호판
-			da, db = door_span(x0, W)
+			da, db = door_span(x0, W, DOORW.get(label))
 			leaf = (db - da - 14) / 2 + 2
 			for k, fx in enumerate((0.30, 0.74)):
 				mi, ratio = _mi(f"nametag_{room_no}_{k}")
@@ -168,10 +170,10 @@ def decorate(cells, CW, D):
 				_plane(f"Dec_{label}_Plate", ((da + db) / 2, CW / 2 - 0.9, 228), (0, -1), 30.0, 30.0 * ratio, mi)
 				made += 1
 			room_no += 1
-		elif kind in ("wash", "toilet", "shower"):
-			mi, ratio = _mi({"wash": "plate_wash", "toilet": "plate_toilet", "shower": "plate_shower"}[kind])
+		elif kind in ("wash", "toilet", "shower") or label in PLATES or (kind == "lounge" and label in doors):
+			mi, ratio = _mi(PLATES.get(label) or {"wash": "plate_wash", "toilet": "plate_toilet", "shower": "plate_shower", "lounge": "plate_lounge"}[kind])
 			if mi:
-				_plane(f"Dec_{label}_Plate", (sum(door_span(x0, W)) / 2, CW / 2 - 0.9, 228), (0, -1), 34.0, 34.0 * ratio, mi)
+				_plane(f"Dec_{label}_Plate", (sum(door_span(x0, W, DOORW.get(label))) / 2, CW / 2 - 0.9, 228), (0, -1), 34.0, 34.0 * ratio, mi)
 				made += 1
 	log(f"벽 꾸미기 {made}장 · 자리 못 찾음 {miss}")
 	snap_walls(world, cells)
@@ -244,7 +246,8 @@ def door_trims(world, cells, CW, CH=300.0):
 	"""문 안쪽 마감(사용자 12-01 "방 안에서 볼 때 문이 벽에 붙었다고 해야 하나, 벽을 뚫은 건지 이상해 보여"):
 	문 쪽(칸 왼쪽 절반)엔 방 쪽 벽 모듈이 없어 문 위가 들보 면(복도 쪽에 가까움)이고, 옆 벽(모듈) 면은 더 방 쪽이라 면이 어긋나 구멍처럼 보였음
 	→ 옆 벽 안쪽 면을 재서 ① 문 위를 그 면까지 채움 ② 문틀 기둥·머리를 그 면까지 늘림(안쌔기) ③ 그 면에 문선(나무 테두리)"""
-	from kit_cells import WET, door_span
+	from kit_cells import DOORW, WET, door_span
+	doors = {a.get_actor_label()[5:-5] for a in eas.get_all_level_actors() if a.get_actor_label().startswith("Door_") and a.get_actor_label().endswith("_Pier")}
 	plaster = unreal.load_asset("/Game/Ext/HQ/MI_HQ_PlasterIvory") or unreal.load_asset("/Game/Ext/HQ/M_HQ_Plaster")
 	paint = unreal.load_asset("/Game/Ext/HQ/MI_HQ_PlasterIvory") or unreal.load_asset("/Game/Ext/HQ/M_HQ_WetPaint")
 	wood = unreal.load_asset("/Game/JapaneseFurniture_Modern/Materials/Wood/MI_Wood")
@@ -253,9 +256,9 @@ def door_trims(world, cells, CW, CH=300.0):
 			eas.destroy_actor(a)
 	n = 0
 	for label, x0, W, kind in cells:
-		if kind not in ("single", "double") + WET:
+		if kind not in ("single", "double") + WET and not (kind == "lounge" and label in doors):  # 휴게는 문이 있을 때만(2층 전체)
 			continue
-		a, b = door_span(x0, W)  # 미닫이 문 = 칸 왼쪽 절반(옆 벽에서 DOOR_IN 띄움)
+		a, b = door_span(x0, W, DOORW.get(label))  # 미닫이 문 = 칸 왼쪽 절반(옆 벽에서 DOOR_IN 띄움)
 		t = _trace(world, (b + 25, CW / 2 + 150, 150), (0, -1))
 		if t is None or t[9] is None:
 			continue
