@@ -188,7 +188,11 @@ def main():
 		log(f"{f}층 {wn} 날개: 칸 {len(cells)}")
 	# 중정(1층 땅 높이) · 땅 · 시작 자리(사감실 안, 문을 봄)
 	F2.court(g, z=-12.0)
-	box("Ground", CENTER[0] - 6000, CENTER[0] + 6000, CENTER[1] - 6000, CENTER[1] + 6000, -60, -12, g["make_grass_mat"]() or floor_mat, "Kit/World")
+	# 땅 = 2 km 사방(먼 언덕까지 이어지게 — 처음 ±60 m는 끝이 지평선 아래로 끊겨 사막처럼 보였음) + 바깥(5단계, outside.py)
+	box("Ground", CENTER[0] - 100000, CENTER[0] + 100000, CENTER[1] - 100000, CENTER[1] + 100000, -60, -12, g["make_grass_mat"]() or floor_mat, "Kit/World")
+	if os.environ.get("DORM_OUTSIDE", "1") == "1":
+		import outside
+		outside.build(g, RX, RY, OUT, 790.0 + 150.0)
 	for a in eas.get_all_level_actors():
 		if a.get_actor_label() == "PlayerStart":
 			a.set_actor_location(unreal.Vector(RX + 1450, RY - (CWD / 2 + RD) + 300, 100), False, False)

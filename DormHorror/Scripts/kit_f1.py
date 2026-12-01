@@ -74,7 +74,8 @@ def entry_extras(g, x0, label, W):
 	yb = CW / 2 + 550  # 뒤(바깥)벽 선
 	a, b = x0 + W / 2 - 80, x0 + W / 2 + 80
 	steel = _m(g, "M_F1_DoorSteel", (0.32, 0.33, 0.34), 0.35, 1.0)
-	glass = g["make_color_mat"]("M_F1_EntryGlass", (0.55, 0.62, 0.64), 0.05)
+	import hq_finish
+	glass = hq_finish._mat("M_F1_EntryGlassT", (0.62, 0.70, 0.72), 0.05, opacity=0.22)  # 비치는 유리(밖 길·맞은편 동이 보임) — 불투명 회색은 흰 판처럼 막혀 보였음(5단계)
 	plaster = g["plaster"]
 	box(f"R_{label}_Entry_Lintel", a, b, yb - 16, yb + 2, 230, CH + 20, plaster, F)
 	for k, (p0, p1) in enumerate(((a, a + 6), (b - 6, b), (x0 + W / 2 - 2, x0 + W / 2 + 2))):
