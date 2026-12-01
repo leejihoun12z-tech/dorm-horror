@@ -105,6 +105,106 @@ def entry_extras(g, x0, label, W):
 			box(f"{label}_MailTag{r}{c}", xm - 26.5, xm - 26, y + 9, y + 18, z + 4, z + 9, _m(g, "M_F1_MailTag", (0.92, 0.90, 0.84), 0.8), F)
 	# 우산꽂이(문 옆)
 	_cyl(g, f"{label}_Umbrella", b + 25, yb - 30, 0, 50, 13, _m(g, "M_F1_UmbrellaBin", (0.30, 0.34, 0.38), 0.4, 0.8), F)
+	merge_group(label, [f"{label}_Mail"], "Mail", F)
+
+
+SHELF_LEVELS = (0.27, 0.52, 0.77)  # 철제 선반(steel_frame_shelves_01) 판 높이 비율 — 매점 상품으로 맞춰 봄
+
+
+def _bounds_of(label):
+	"""라벨이 label인(또는 label_로 시작하는) 액터들의 경계 — 가구 표로 놓은 모델 자리를 재려고"""
+	lo, hi = [1e9] * 3, [-1e9] * 3
+	ok = False
+	for a in eas.get_all_level_actors():
+		lb = a.get_actor_label()
+		if lb == label or lb.startswith(label + "_"):
+			o, e = a.get_actor_bounds(False)
+			for i, (c, h) in enumerate(((o.x, e.x), (o.y, e.y), (o.z, e.z))):
+				lo[i] = min(lo[i], c - h)
+				hi[i] = max(hi[i], c + h)
+			ok = True
+	return (lo, hi) if ok else (None, None)
+
+
+def _rotate(acts, cx, cy, yaw):
+	"""액터 묶음을 (cx, cy) 축으로 yaw만큼 돌림(만든 방향 +x → 원하는 방향)"""
+	a_ = math.radians(yaw)
+	for a in acts:
+		l = a.get_actor_location()
+		dx, dy = l.x - cx, l.y - cy
+		a.set_actor_location(unreal.Vector(cx + dx * math.cos(a_) - dy * math.sin(a_), cy + dx * math.sin(a_) + dy * math.cos(a_), l.z), False, False)
+		r = a.get_actor_rotation()
+		a.set_actor_rotation(unreal.Rotator(roll=r.roll, pitch=r.pitch, yaw=r.yaw + yaw), False)
+
+
+def _goods(g, label, F, shelves, seed):
+	"""진열대(철제 선반 모델) 판마다 상품(색 상자 — 과자·라면·생필품). 선반 실제 경계에서 판 높이·긴 쪽을 잼 → 선반을 옮겨도 안 뜸
+	(처음엔 고정 좌표라 선반을 옮기자 상품이 허공에 떴음 — 사용자 12-02)"""
+	box = g["box"]
+	rng = random.Random(seed)
+	pal = ((0.85, 0.20, 0.18), (0.95, 0.75, 0.15), (0.20, 0.45, 0.80), (0.95, 0.95, 0.92), (0.30, 0.65, 0.35), (0.90, 0.45, 0.65), (0.55, 0.35, 0.20))
+	mats = [_m(g, f"M_F1_Goods{k}", c, 0.55) for k, c in enumerate(pal)]
+	n = 0
+	for sh in shelves:
+		lo, hi = _bounds_of(sh)
+		if lo is None:
+			continue
+		along_x = (hi[0] - lo[0]) >= (hi[1] - lo[1])
+		a0, a1 = (lo[0], hi[0]) if along_x else (lo[1], hi[1])
+		b0, b1 = (lo[1], hi[1]) if along_x else (lo[0], hi[0])
+		bc = (b0 + b1) / 2
+		for lv in SHELF_LEVELS:
+			z = lo[2] + (hi[2] - lo[2]) * lv + 1.0
+			t = a0 + 4
+			while t < a1 - 10:
+				w = rng.uniform(7, 15)
+				d = min(rng.uniform(9, 16), (b1 - b0) - 8)
+				hh = rng.uniform(9, (hi[2] - lo[2]) * 0.18)
+				if t + w > a1 - 4:
+					break
+				if along_x:
+					box(f"{label}_Goods{n}", t, t + w, bc - d / 2, bc + d / 2, z, z + hh, mats[rng.randrange(len(mats))], F)
+				else:
+					box(f"{label}_Goods{n}", bc - d / 2, bc + d / 2, t, t + w, z, z + hh, mats[rng.randrange(len(mats))], F)
+				t += w + rng.uniform(0.6, 2.5)
+				n += 1
+	return n
+
+
+def merge_group(label, prefixes, name, F):
+	"""작은 물건(상품·책·열쇠·택배 …)을 칸마다 한 덩어리로 합침 — 하나하나 따로면 물체 수가 늘어 휴게실 20 fps까지 떨어졌음(12-02).
+	충돌은 합친 모양 그대로(Complex as Simple) — 매대에 막히고 통로는 지나감. 합친 메시 = /Game/Kit/Merged/SM_<라벨>_<이름>"""
+	eal = unreal.EditorAssetLibrary
+	acts = [a for a in eas.get_all_level_actors() if isinstance(a, unreal.StaticMeshActor) and a.get_actor_label().startswith(tuple(prefixes))]
+	if len(acts) < 2:
+		return None
+	path = f"/Game/Kit/Merged/SM_{label}_{name}"
+	if eal.does_asset_exist(path):
+		eal.delete_asset(path)
+	sub = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+	o = unreal.MergeStaticMeshActorsOptions()
+	o.set_editor_property("base_package_name", path)
+	o.set_editor_property("destroy_source_actors", True)
+	o.set_editor_property("spawn_merged_actor", True)
+	o.set_editor_property("new_actor_label", f"{label}_Merged_{name}")
+	ms = o.get_editor_property("mesh_merging_settings")
+	ms.set_editor_property("merge_materials", False)
+	ms.set_editor_property("merge_physics_data", True)
+	ms.set_editor_property("generate_light_map_uv", False)
+	o.set_editor_property("mesh_merging_settings", ms)
+	sub.merge_static_mesh_actors(acts, o)
+	out = None
+	for a in eas.get_all_level_actors():
+		if a.get_actor_label() == f"{label}_Merged_{name}":
+			out = a
+			a.set_folder_path(F)
+			sm = a.static_mesh_component.static_mesh
+			bs = sm.get_editor_property("body_setup")
+			if bs:
+				bs.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+			eal.save_loaded_asset(sm)
+	log(f"{label}: {name} {len(acts)}개 → 한 덩어리" + ("" if out else " (실패)"))
+	return out
 
 
 # ---------------- 사감실 ----------------
@@ -134,17 +234,28 @@ def office_extras(g, x0, label, W):
 	# 밤 = 책상 스탠드 하나 켜 둠(사감실 = 순찰 출발·복귀점, 밤에도 불 켜진 안전지대 — 처음엔 밤에 완전히 깜깜했음)
 	import hq_lighting as L
 	L._point(f"Night_DeskLamp_{label}", (x0 + 55, fy + 385, 125), 12.0, (1.0, 0.78, 0.52), 650.0, src=3.0)
-	# 택배 보관 선반(props Shelf1·2 = 철제 선반 높이 200, 동쪽 벽 · 판 높이 ≈ 0.27·0.52·0.77 × 200) 위 상자
+	# 택배 보관 선반(props Shelf1·2) 위 상자 — 선반 실제 자리(경계)에서 판 높이를 재서 올림 + 테이프·송장(처음엔 민짜 큰 상자)
 	parcel = _m(g, "M_F1_Parcel", (0.62, 0.47, 0.30), 0.9)
+	tape = _m(g, "M_F1_Tape", (0.80, 0.72, 0.52), 0.6)
+	labelm = _m(g, "M_F1_Label", (0.93, 0.93, 0.90), 0.7)
 	rng = random.Random(15)
 	n = 0
-	for cy in (fy + 130, fy + 245):
-		for z in (54, 104, 154):
-			y = cy - 44
-			while y < cy + 38:
-				w, d, h = rng.uniform(22, 34), rng.uniform(24, 36), rng.uniform(12, 30)
+	for sh in (f"{label}_Shelf1", f"{label}_Shelf2"):
+		lo, hi = _bounds_of(sh)
+		if lo is None:
+			continue
+		for lv in SHELF_LEVELS:
+			z = lo[2] + (hi[2] - lo[2]) * lv + 1.0
+			y = lo[1] + 4
+			while y < hi[1] - 26:
+				w, d, h = rng.uniform(20, 32), rng.uniform(22, min(34, hi[0] - lo[0] - 6)), rng.uniform(12, 26)
+				if y + w > hi[1] - 4:
+					break
 				if rng.random() < 0.8:
-					box(f"{label}_ShelfParcel{n}", x0 + W - 12 - 6 - d, x0 + W - 12 - 6, y, y + w, z + 1.5, z + 1.5 + h, parcel, F)
+					xa = lo[0] + 3
+					box(f"{label}_ShelfParcel{n}", xa, xa + d, y, y + w, z, z + h, parcel, F)
+					box(f"{label}_ShelfParcelTape{n}", xa - 0.2, xa + d + 0.2, y + w / 2 - 2.5, y + w / 2 + 2.5, z + h - 0.1, z + h + 0.25, tape, F)
+					box(f"{label}_ShelfParcelLabel{n}", xa - 0.3, xa, y + 4, y + min(w - 4, 14), z + 4, z + min(h - 2, 12), labelm, F)  # 송장(방 쪽 면)
 					n += 1
 				y += w + 3
 	# 바닥 택배 더미(선반 옆)
@@ -154,11 +265,14 @@ def office_extras(g, x0, label, W):
 		xa, yb0 = x0 + W - 150 + dx, fy + 20 + dy  # 앞벽 동쪽 구석(처음 선반 옆은 간이침대와 겹쳤음)
 		box(f"{label}_ParcelP{k}", xa, xa + w, yb0, yb0 + d, z, z + h, parcel, F)
 		box(f"{label}_ParcelPTape{k}", xa + w / 2 - 3, xa + w / 2 + 3, yb0 - 0.2, yb0 + d + 0.2, z + h - 0.1, z + h + 0.2, tape, F)
+	merge_group(label, [f"{label}_Key"], "Keys", F)
+	merge_group(label, [f"{label}_ShelfParcel", f"{label}_ParcelP"], "Parcels", F)
 
 
 # ---------------- 세탁실 ----------------
 def laundry_extras(g, x0, label, W):
-	"""통돌이 세탁기 6(뒤 창 아래, 위 뚜껑 + 뒤 조작판) · 앞문 건조기 2(동쪽 벽) · 세제 통 · 분실물 상자"""
+	"""세탁실(building-layout §29 배치도): 뒤 창 아래 통돌이 4 · 동쪽 벽 드럼 세탁기 + 건조기(위) 2벌 · 가운데 접이식 탁자 + 바구니 ·
+	서쪽 벽 세탁 카드 충전기 · 앞 동쪽 구석 분실물 상자 · 세제 선반 위 세제 통. 스위치 함·게시판·선반·바구니 하나는 props.csv"""
 	box, CW = g["box"], g["CW"]
 	F = f"Kit/{label}"
 	fy = CW / 2 + 18
@@ -167,53 +281,150 @@ def laundry_extras(g, x0, label, W):
 	dark = _m(g, "M_F1_AppGlass", (0.06, 0.07, 0.08), 0.08)
 	chrome = _m(g, "M_F1_Chrome", (0.75, 0.76, 0.78), 0.15, 1.0)
 	disp = _glow("M_F1_AppDisplay", (0.30, 0.95, 0.60), 2.5)
-	yb = fy + 532 - 10  # 뒤벽 안쪽(징두리 앞)
-	for i in range(6):
-		cx = x0 + 120 + i * 68
+	cyl = unreal.load_asset("/Engine/BasicShapes/Cylinder.Cylinder")
+	yb = fy + 532 - 12  # 뒤벽 안쪽(징두리 앞)
+	for i in range(4):  # 통돌이(위 뚜껑 + 뒤 조작판 + 카드 대는 곳)
+		cx = x0 + 236 + i * 68
 		a, b = cx - 31, cx + 31
 		box(f"{label}_Washer{i}", a, b, yb - 64, yb, 0, 88, white, F)
 		box(f"{label}_Washer{i}_Base", a + 1, b - 1, yb - 63, yb - 1, 0, 6, panel, F)
 		box(f"{label}_Washer{i}_Lid", a + 3, b - 3, yb - 60, yb - 18, 88, 90, white, F)
 		box(f"{label}_Washer{i}_LidGlass", a + 9, b - 9, yb - 54, yb - 24, 90, 90.6, dark, F)
-		box(f"{label}_Washer{i}_Back", a, b, yb - 16, yb, 88, 104, panel, F)  # 뒤 조작판(통돌이)
+		box(f"{label}_Washer{i}_Back", a, b, yb - 16, yb, 88, 104, panel, F)
 		box(f"{label}_Washer{i}_Display", cx - 7, cx + 7, yb - 16.4, yb - 16, 96, 101, disp, F)
 		_cyl(g, f"{label}_Washer{i}_Knob", cx + 18, 98, yb - 19, yb - 16, 3.0, chrome, F, axis="y")
-		box(f"{label}_Washer{i}_Coin", cx - 24, cx - 14, yb - 16.4, yb - 16, 93, 99, chrome, F)  # 동전 넣는 곳(기숙사 세탁실)
-	for i in range(2):  # 건조기: 동쪽 벽, 앞(−x) 둥근 문
-		cy = fy + 170 + i * 72
-		xa = x0 + W - 12 - 66
-		box(f"{label}_Dryer{i}", xa, xa + 66, cy - 33, cy + 33, 0, 92, white, F)
-		box(f"{label}_Dryer{i}_Panel", xa - 0.5, xa, cy - 33, cy + 33, 76, 90, panel, F)
-		box(f"{label}_Dryer{i}_Display", xa - 0.9, xa - 0.5, cy - 8, cy + 8, 80, 86, disp, F)
-		dr = eas.spawn_actor_from_object(unreal.load_asset("/Engine/BasicShapes/Cylinder.Cylinder"), unreal.Vector(xa - 1.5, cy, 42), unreal.Rotator(roll=0.0, pitch=90.0, yaw=0.0))
-		dr.set_actor_scale3d(unreal.Vector(0.52, 0.52, 0.03))
-		dr.static_mesh_component.set_material(0, chrome)
-		dr.set_actor_label(f"{label}_Dryer{i}_DoorRing")
-		dr.set_folder_path(F)
-		gl = eas.spawn_actor_from_object(unreal.load_asset("/Engine/BasicShapes/Cylinder.Cylinder"), unreal.Vector(xa - 2.6, cy, 42), unreal.Rotator(roll=0.0, pitch=90.0, yaw=0.0))
-		gl.set_actor_scale3d(unreal.Vector(0.42, 0.42, 0.02))
-		gl.static_mesh_component.set_material(0, dark)
-		gl.set_actor_label(f"{label}_Dryer{i}_DoorGlass")
-		gl.set_folder_path(F)
-	# 분실물 상자(골판지 — cardboard_box 모델은 납작해서 높이로 키우면 1 m 판이 됐음)
+		box(f"{label}_Washer{i}_Card", cx - 24, cx - 14, yb - 16.4, yb - 16, 93, 99, chrome, F)
+	for i in range(2):  # 동쪽 벽: 드럼 세탁기(아래) + 건조기(위), 앞 = −x
+		cy = fy + 150 + i * 80
+		xa = x0 + W - 12 - 64
+		for z0, hgt, nm in ((0, 85, "Washer"), (86, 72, "Dryer")):
+			box(f"{label}_Stack{i}_{nm}", xa, xa + 64, cy - 32, cy + 32, z0, z0 + hgt, white, F)
+			box(f"{label}_Stack{i}_{nm}_Panel", xa - 0.6, xa, cy - 31, cy + 31, z0 + hgt - 14, z0 + hgt - 2, panel, F)
+			box(f"{label}_Stack{i}_{nm}_Display", xa - 1.0, xa - 0.6, cy - 6, cy + 6, z0 + hgt - 11, z0 + hgt - 5, disp, F)
+			dz = z0 + (hgt - 14) / 2
+			for nm2, r, th, m in (("Ring", 23, 2.0, chrome), ("Glass", 18, 2.6, dark)):
+				d = eas.spawn_actor_from_object(cyl, unreal.Vector(xa - th / 2, cy, dz), unreal.Rotator(roll=0.0, pitch=90.0, yaw=0.0))
+				d.set_actor_scale3d(unreal.Vector(r / 50.0, r / 50.0, th / 100.0))
+				d.static_mesh_component.set_material(0, m)
+				d.set_actor_label(f"{label}_Stack{i}_{nm}_{nm2}")
+				d.set_folder_path(F)
+	# 접이식 탁자(빨래 개는 곳) + 바구니
+	wood = unreal.load_asset("/Game/JapaneseFurniture_Modern/Materials/Wood/MI_Wood") or white
+	iron = _m(g, "M_F1_TableLeg", (0.25, 0.26, 0.27), 0.4, 0.8)
+	ta, tb, tc, td = x0 + 220, x0 + 350, fy + 210, fy + 280
+	box(f"{label}_FoldTable", ta, tb, tc, td, 82, 85, wood, F)
+	for k, (lx, ly) in enumerate(((ta + 6, tc + 6), (tb - 6, tc + 6), (ta + 6, td - 6), (tb - 6, td - 6))):
+		box(f"{label}_FoldTableLeg{k}", lx - 1.5, lx + 1.5, ly - 1.5, ly + 1.5, 0, 82, iron, F)
+	bk = g["ext"]("sf_laundry_basket")
+	if bk:
+		g["put"](bk, ta + 40, (tc + td) / 2, 85, 15, f"{label}_TableBasket", h=30, folder=F)
+	# 세탁 카드 충전기(서쪽 벽, 앞 = +x)
+	ka = x0 + 12
+	box(f"{label}_CardKiosk", ka, ka + 28, fy + 80, fy + 130, 0, 150, _m(g, "M_F1_Kiosk", (0.85, 0.86, 0.88), 0.4), F)
+	box(f"{label}_CardKioskScreen", ka + 28, ka + 28.5, fy + 88, fy + 122, 105, 135, _glow("M_F1_KioskScreen", (0.45, 0.75, 1.0), 2.0), F)
+	box(f"{label}_CardKioskSlot", ka + 28, ka + 29, fy + 98, fy + 112, 88, 92, dark, F)
+	# 분실물 상자(앞 동쪽 구석)
 	parcel = _m(g, "M_F1_Parcel", (0.62, 0.47, 0.30), 0.9)
-	bx, by = x0 + 80, fy + 420
+	bx, by = x0 + W - 80, fy + 20
 	box(f"{label}_LostFound", bx, bx + 48, by, by + 36, 0, 34, parcel, F)
 	box(f"{label}_LostFoundIn", bx + 2, bx + 46, by + 2, by + 34, 30, 34.4, _m(g, "M_F1_Cloth", (0.45, 0.30, 0.40), 0.95), F)
-	# 세제 통(손잡이 달린 둥근 통) — 선반 옆 바닥
-	rng = random.Random(77)
-	cols = ((0.20, 0.45, 0.85), (0.95, 0.55, 0.20), (0.30, 0.70, 0.40), (0.90, 0.90, 0.92))
-	for k in range(4):
-		x, y = x0 + 75 + rng.uniform(-6, 6), fy + 180 + k * 26
-		hh = 28 + rng.uniform(-3, 3)
-		_cyl(g, f"{label}_Detergent{k}", x, y, 0, hh, 8, _m(g, f"M_F1_Det{k % 4}", cols[k % 4], 0.4), F)
-		_cyl(g, f"{label}_DetergentCap{k}", x, y, hh, hh + 4, 3, _m(g, "M_F1_Cap", (0.95, 0.95, 0.95), 0.4), F)
+	# 세제 통(세제 선반 위) — 선반 실제 경계에서
+	lo, hi = _bounds_of(f"{label}_Shelf")
+	if lo is not None:
+		cols = ((0.20, 0.45, 0.85), (0.95, 0.55, 0.20), (0.30, 0.70, 0.40), (0.90, 0.90, 0.92))
+		for k in range(4):
+			cx_, cy_ = (lo[0] + hi[0]) / 2, lo[1] + 30 + k * 45
+			_cyl(g, f"{label}_Detergent{k}", cx_, cy_, hi[2], hi[2] + 26, 7, _m(g, f"M_F1_Det{k}", cols[k], 0.4), F)
+			_cyl(g, f"{label}_DetergentCap{k}", cx_, cy_, hi[2] + 26, hi[2] + 30, 2.8, _m(g, "M_F1_Cap", (0.95, 0.95, 0.95), 0.4), F)
 
 
-# ---------------- 매점 ----------------
+# ---------------- 매대(곤돌라) — 직접 만듦 ----------------
+def gondola(g, label, a0, a1, c, F, along="x", sides=(1, -1), h=150.0, depth=36.0, seed=0, endcaps=False):
+	"""편의점 매대: 받침 + 가운데 등판(타공판) + 판 4단(양면이면 양쪽) + 판 앞 가격표 띠 + 90 cm마다 기둥 + 상품.
+	along = 긴 쪽 축("x"|"y") · a0..a1 = 긴 쪽 범위 · c = 등판 가운데(짧은 쪽 좌표) · sides = 상품을 놓는 쪽(+1 = 짧은 축 +쪽)
+	실제 편의점 곤돌라: 모듈 90~120 cm · 가운데 매대 높이 135~150 · 벽 매대 180 · 한쪽 깊이 30~45 (사용자 12-02 "매대 두 줄, 실제 편의점처럼")"""
+	box = g["box"]
+	frame = _m(g, "M_F1_Gondola", (0.90, 0.90, 0.88), 0.45, 0.3)
+	base = _m(g, "M_F1_GondolaBase", (0.30, 0.31, 0.32), 0.5, 0.3)
+	peg = _m(g, "M_F1_Pegboard", (0.80, 0.81, 0.80), 0.6)
+	tag = _m(g, "M_F1_PriceTag", (0.98, 0.85, 0.20), 0.5)
+	pal = ((0.85, 0.20, 0.18), (0.95, 0.75, 0.15), (0.20, 0.45, 0.80), (0.95, 0.95, 0.92), (0.30, 0.65, 0.35), (0.90, 0.45, 0.65), (0.55, 0.35, 0.20), (0.15, 0.15, 0.18))
+	mats = [_m(g, f"M_F1_Goods{k}", col, 0.55) for k, col in enumerate(pal)]
+	rng = random.Random(seed)
+	cyl = unreal.load_asset("/Engine/BasicShapes/Cylinder.Cylinder")
+
+	def b(nm, s0, s1, t0, t1, z0, z1, m):  # s = 긴 축, t = 짧은 축
+		if along == "x":
+			box(nm, s0, s1, t0, t1, z0, z1, m, F)
+		else:
+			box(nm, t0, t1, s0, s1, z0, z1, m, F)
+
+	levels = [h * k for k in (0.12, 0.36, 0.60, 0.84)]
+	t_lo = c - (depth if -1 in sides else 2.0)
+	t_hi = c + (depth if 1 in sides else 2.0)
+	b(f"{label}_Base", a0, a1, t_lo, t_hi, 0, 10, base)
+	b(f"{label}_Back", a0, a1, c - 2, c + 2, 10, h, peg)
+	b(f"{label}_Top", a0, a1, c - 3, c + 3, h, h + 3, frame)
+	nmod = max(1, round((a1 - a0) / 90.0))
+	for k in range(nmod + 1):
+		s = a0 + (a1 - a0) * k / nmod
+		b(f"{label}_Post{k}", s - 1.5, s + 1.5, c - 3, c + 3, 0, h + 3, frame)
+	n = 0
+	for sd in sides:
+		t_in, t_out = (c + 2, c + depth) if sd > 0 else (c - depth, c - 2)
+		for li, z in enumerate(levels):
+			b(f"{label}_S{sd}_Shelf{li}", a0, a1, t_in, t_out, z - 1.5, z, frame)
+			tf = t_out if sd > 0 else t_in  # 앞 가장자리
+			b(f"{label}_S{sd}_Tag{li}", a0, a1, tf - 0.4 if sd > 0 else tf, tf if sd > 0 else tf + 0.4, z - 5, z - 0.5, tag)
+			zmax = (levels[li + 1] - z - 6) if li + 1 < len(levels) else 26
+			s = a0 + 3
+			while s < a1 - 8:
+				w = rng.uniform(6, 14)
+				if s + w > a1 - 3:
+					break
+				hh = rng.uniform(8, max(9, zmax))
+				m = mats[rng.randrange(len(mats))]
+				dd = depth - 8
+				t0 = t_in + 2 if sd > 0 else t_out - 2 - dd
+				t1 = t0 + dd
+				if rng.random() < 0.3:  # 병·캔(원기둥 줄)
+					r = min(w / 2, 4.0)
+					for q in range(int(dd // (2 * r + 1))):
+						tc = t0 + r + q * (2 * r + 1)
+						px, py = (s + r, tc) if along == "x" else (tc, s + r)
+						a = eas.spawn_actor_from_object(cyl, unreal.Vector(px, py, z + hh / 2))
+						a.set_actor_scale3d(unreal.Vector(r / 50.0, r / 50.0, hh / 100.0))
+						a.static_mesh_component.set_material(0, m)
+						a.set_actor_label(f"{label}_Goods{n}_{q}")
+						a.set_folder_path(F)
+					s += 2 * r + 1.0
+				else:
+					b(f"{label}_Goods{n}", s, s + w, t0, t1, z, z + hh, m)
+					s += w + rng.uniform(0.5, 2.0)
+				n += 1
+	if endcaps:  # 끝 매대(엔드 — 행사·신상품): 짧은 3단, 앞 = 긴 축 바깥 · True = 양 끝, (0,) = a0 쪽만
+		for e, (ea, eb) in enumerate(((a0 - 30, a0), (a1, a1 + 30))):
+			if endcaps is not True and e not in endcaps:
+				continue
+			b(f"{label}_End{e}_Side", ea, eb, t_lo, t_hi, 0, 10, base)
+			for li, z in enumerate(levels[:3]):
+				b(f"{label}_End{e}_Shelf{li}", ea, eb, t_lo, t_hi, z - 1.5, z, frame)
+				tq = t_lo + 3
+				while tq < t_hi - 10:
+					w = rng.uniform(8, 14)
+					hh = rng.uniform(8, 20)
+					b(f"{label}_End{e}_Goods{n}", ea + 4, eb - 4, tq, tq + w, z, z + hh, mats[rng.randrange(len(mats))])
+					tq += w + 1.5
+					n += 1
+			b(f"{label}_End{e}_Sign", ea + (0 if e else 26), ea + (4 if e else 30), t_lo + 10, t_hi - 10, h - 25, h - 5, tag)
+	return n
+
+
+# ---------------- 매점 v2 ----------------
 def shop_extras(g, x0, label, W):
-	"""계산대 + 금전등록기 · 아이스크림 냉동고 · 상품(진열대 위 칸) · 막힌 옛 배식구(안쪽 벽) · 복도 쪽 셔터 · 곁방 동전 자판기"""
-	box, CW, CH = g["box"], g["CW"], g["CH"]
+	"""매점 v2(사용자 12-02 "매대 두 줄 · 실제 편의점처럼", building-layout §29): 입구(서쪽 앞) 옆 계산대 → 양면 매대 두 줄이
+	가장 안쪽(동쪽) 음료장 쪽으로 뻗음 · 서쪽 벽 매대 · 계산대 뒤 진열 · 냉동고 · 앞벽 컵라면 온수기 + 먹는 자리 · 장바구니 · 옛 배식구 · 셔터 · 곁방 자판기"""
+	box, CW = g["box"], g["CW"]
 	F = f"Kit/{label}"
 	fy = CW / 2 + 18
 	wood = unreal.load_asset("/Game/JapaneseFurniture_Modern/Materials/Wood/MI_Wood") or g["plaster"]
@@ -221,56 +432,149 @@ def shop_extras(g, x0, label, W):
 	dark = _m(g, "M_F1_AppGlass", (0.06, 0.07, 0.08), 0.08)
 	steel = _m(g, "M_F1_DoorSteel", (0.32, 0.33, 0.34), 0.35, 1.0)
 	counter = _m(g, "M_F1_Counter", (0.80, 0.78, 0.72), 0.5)
-	# 계산대(문 오른쪽, 앞벽을 따라)
-	ca, cb = x0 + 240, x0 + 420
-	box(f"{label}_Counter", ca, cb, fy + 30, fy + 85, 0, 92, wood, F)
-	box(f"{label}_CounterTop", ca - 3, cb + 3, fy + 27, fy + 88, 92, 96, counter, F)
-	box(f"{label}_Register", ca + 30, ca + 66, fy + 40, fy + 72, 96, 112, _m(g, "M_F1_Register", (0.20, 0.21, 0.22), 0.4), F)
-	box(f"{label}_RegisterScreen", ca + 36, ca + 60, fy + 38, fy + 39, 104, 111, _glow("M_F1_RegScreen", (0.40, 0.80, 1.0), 1.5), F)
-	# 냉동고(가운데 앞쪽): 흰 몸통 + 유리 뚜껑
-	fa, fb = x0 + 820, x0 + 960
-	box(f"{label}_Freezer", fa, fb, fy + 40, fy + 110, 0, 84, white, F)
-	box(f"{label}_FreezerGlass", fa + 6, fb - 6, fy + 46, fy + 104, 84, 85, dark, F)
-	# 상품: 진열대(뒤벽 4 · 가운데 2) 칸마다 색 상자(과자·라면·생필품) — 칸 높이는 모델(높이 180·150) 비율로
-	rng = random.Random(1210)
-	pal = ((0.85, 0.20, 0.18), (0.95, 0.75, 0.15), (0.20, 0.45, 0.80), (0.95, 0.95, 0.92), (0.30, 0.65, 0.35), (0.90, 0.45, 0.65))
-	mats = [_m(g, f"M_F1_Goods{k}", c, 0.55) for k, c in enumerate(pal)]
-	n = 0
-	for (cx, cy, h) in [(330, 532 - 40, 180), (450, 532 - 40, 180), (570, 532 - 40, 180), (690, 532 - 40, 180), (520, 270, 150), (640, 270, 150)]:
-		for lv in (0.27, 0.52, 0.77):
-			z = h * lv + 1.5
-			x = x0 + cx - 46
-			while x < x0 + cx + 42:
-				w = rng.uniform(8, 16)
-				d = rng.uniform(10, 18)
-				hh = rng.uniform(10, h * 0.2)
-				box(f"{label}_Goods{n}", x, x + w, fy + cy - d / 2, fy + cy + d / 2, z, z + hh, mats[rng.randrange(len(mats))], F)
-				x += w + rng.uniform(0.5, 2.0)
-				n += 1
-	# 막힌 옛 배식구(동쪽 안쪽 벽 = 원래 식당 자리, §14): 나무 테 + 들어간 회벽 메움
-	xw = x0 + W - 12
-	box(f"{label}_OldHatch_Frame", xw - 3, xw, fy + 200, fy + 330, 85, 170, wood, F)
-	box(f"{label}_OldHatch_Fill", xw - 2, xw - 1, fy + 206, fy + 324, 91, 164, _m(g, "M_F1_OldFill", (0.70, 0.67, 0.60), 0.95), F)
-	box(f"{label}_OldHatch_Sill", xw - 12, xw, fy + 196, fy + 334, 82, 86, wood, F)
-	# 셔터(복도 쪽 문 위 말린 통 + 양옆 가이드) — 밤엔 내려옴(나중에 이벤트로)
+	# 계산대(문 바로 옆, 앞벽과 나란히 · 점원은 앞벽 쪽) + 계산대 뒤 진열(담배·생필품, 앞벽)
+	ca, cb = x0 + 230, x0 + 410
+	box(f"{label}_Counter", ca, cb, fy + 75, fy + 135, 0, 92, wood, F)
+	box(f"{label}_CounterTop", ca - 3, cb + 3, fy + 72, fy + 138, 92, 96, counter, F)
+	box(f"{label}_Register", ca + 40, ca + 76, fy + 83, fy + 115, 96, 112, _m(g, "M_F1_Register", (0.20, 0.21, 0.22), 0.4), F)
+	box(f"{label}_RegisterScreen", ca + 44, ca + 72, fy + 82.4, fy + 83, 104, 111, _glow("M_F1_RegScreen", (0.40, 0.80, 1.0), 1.5), F)
+	box(f"{label}_CardReader", ca + 90, ca + 102, fy + 105, fy + 125, 96, 100, dark, F)
+	n = gondola(g, f"{label}_BackRack", ca + 10, cb - 10, fy + 2, F, along="x", sides=(1,), h=170.0, depth=26.0, seed=11)
+	# 아이스크림 냉동고(계산대 앞 1 m 띄움 — 52 cm일 땐 손님이 계산대 앞에 못 섰음, 걷기 시험 12-02)
+	fa, fb = x0 + 250, x0 + 370
+	box(f"{label}_Freezer", fa, fb, fy + 240, fy + 310, 0, 84, white, F)
+	box(f"{label}_FreezerGlass", fa + 6, fb - 6, fy + 246, fy + 304, 84, 85, dark, F)
+	icecols = ((0.95, 0.85, 0.55), (0.55, 0.80, 0.95), (0.95, 0.55, 0.65))
+	rng = random.Random(610)
+	for k in range(12):
+		x, y = fa + 10 + (k % 6) * 17, fy + 254 + (k // 6) * 22
+		box(f"{label}_IceCream{k}", x, x + 13, y, y + 18, 70, 70 + rng.uniform(6, 11), _m(g, f"M_F1_Ice{k % 3}", icecols[k % 3], 0.5), F)
+	# 양면 매대 두 줄 — 앞뒤 방향(얕고 넓은 방: 앞 통로 0.85~1.2 m · 매대 2.1 m + 계산대 쪽 끝 매대 · 뒤 통로 0.9 m + 창가 바), 사이 통로 1.3 m
+	# (12-02 걷기 시험: 2.4 m + 양 끝 매대일 땐 뒤 끝이 바 의자와 13 cm — 매대 뒤로 못 돌아감)
+	# (처음 v2는 방 긴 쪽으로 눕혀 통로가 0.6~0.85 m였음 — 조사: 소형 편의점 주 통로 1.1~1.2 m, building-layout §29)
+	n += gondola(g, f"{label}_RowA", fy + 150, fy + 360, x0 + 515, F, along="y", sides=(1, -1), h=145.0, depth=40.0, seed=21, endcaps=(0,))
+	n += gondola(g, f"{label}_RowB", fy + 150, fy + 360, x0 + 725, F, along="y", sides=(1, -1), h=145.0, depth=40.0, seed=22, endcaps=(0,))
+	# 서쪽 벽 매대(생필품) · 앞벽 낮은 매대(컵라면) · 앞벽 동쪽 도시락 냉장(열린 진열장)
+	n += gondola(g, f"{label}_WallW", fy + 190, fy + 430, x0 + 8, F, along="y", sides=(1,), h=160.0, depth=36.0, seed=23)
+	n += gondola(g, f"{label}_Noodle", x0 + 690, x0 + 880, fy + 2, F, along="x", sides=(1,), h=120.0, depth=34.0, seed=24)
+	oc = _m(g, "M_F1_OpenCooler", (0.92, 0.93, 0.94), 0.35)
+	ox0, ox1 = x0 + 900, x0 + 1100
+	box(f"{label}_OpenCooler_Body", ox0, ox1, fy + 2, fy + 70, 0, 190, oc, F)
+	box(f"{label}_OpenCooler_In", ox0 + 6, ox1 - 6, fy + 70, fy + 71, 20, 175, _glow("M_F1_CoolerLight", (0.90, 0.95, 1.0), 1.2), F)
+	dcols = [_m(g, f"M_F1_Dosirak{k}", c, 0.5) for k, c in enumerate(((0.95, 0.95, 0.90), (0.90, 0.55, 0.30), (0.40, 0.65, 0.35)))]
+	for li, z in enumerate((30, 70, 110, 150)):
+		box(f"{label}_OpenCooler_Shelf{li}", ox0 + 4, ox1 - 4, fy + 40, fy + 72, z - 2, z, oc, F)
+		for k in range(9):
+			x = ox0 + 10 + k * 20
+			box(f"{label}_Dosirak{li}_{k}", x, x + 17, fy + 46, fy + 68, z, z + (5 if li < 2 else 12), dcols[(li + k) % 3], F)
+	# 창가 먹는 자리(바 + 높은 의자 4) · 서쪽 뒤 구석 컵라면 온수기
+	box(f"{label}_Bar", x0 + 300, x0 + 900, fy + 497, fy + 527, 101, 105, wood, F)
+	for k, xb in enumerate((x0 + 320, x0 + 880)):
+		box(f"{label}_BarLeg{k}", xb - 3, xb + 3, fy + 507, fy + 517, 0, 101, steel, F)
+	for k in range(4):
+		sx = x0 + 380 + k * 140
+		_cyl(g, f"{label}_Stool{k}_Seat", sx, fy + 468, 72, 76, 17, wood, F)
+		_cyl(g, f"{label}_Stool{k}_Post", sx, fy + 468, 0, 72, 2.5, steel, F)
+		_cyl(g, f"{label}_Stool{k}_Base", sx, fy + 468, 0, 2, 14, steel, F)
+	wd = [m for m in g["ext"]("sf_water_dispenser") if m.get_name() == "Object_4"]
+	if wd:
+		g["put"](wd, x0 + 40, fy + 480, 0, -90, f"{label}_HotWater", folder=F)  # 이 모델 앞 = +y → −90이면 +x(방 쪽)
+	# 장바구니(문 안 서쪽 벽 — 빨강 바구니 쌓음)
+	basket = _m(g, "M_F1_ShopBasket", (0.80, 0.12, 0.10), 0.5)
+	for k in range(5):
+		box(f"{label}_Basket{k}", x0 + 14, x0 + 58, fy + 100, fy + 130, k * 6, k * 6 + 20 if k == 4 else k * 6 + 6, basket, F)
+	# 막힌 옛 배식구(앞벽 안쪽 — 원래 식당 자리, §14)
+	xa_, xb_ = x0 + 500, x0 + 630
+	box(f"{label}_OldHatch_Frame", xa_, xb_, fy - 1, fy + 3, 85, 170, wood, F)
+	box(f"{label}_OldHatch_Fill", xa_ + 6, xb_ - 6, fy + 1, fy + 3.2, 91, 164, _m(g, "M_F1_OldFill", (0.70, 0.67, 0.60), 0.95), F)
+	box(f"{label}_OldHatch_Sill", xa_ - 6, xb_ + 6, fy, fy + 12, 82, 86, wood, F)
+	# 셔터(복도 쪽 문 위 말린 통 + 양옆 가이드)
 	from kit_cells import DOORW, door_span
-	a, b = door_span(x0, W, DOORW.get(label))
-	box(f"{label}_Shutter_Box", a - 6, b + 6, CW / 2 - 18, CW / 2 - 0.5, 212, 236, steel, F)
-	for k, (p0, p1) in enumerate(((a - 6, a - 1), (b + 1, b + 6))):
+	a, b_ = door_span(x0, W, DOORW.get(label))
+	box(f"{label}_Shutter_Box", a - 6, b_ + 6, CW / 2 - 18, CW / 2 - 0.5, 212, 236, steel, F)
+	for k, (p0, p1) in enumerate(((a - 6, a - 1), (b_ + 1, b_ + 6))):
 		box(f"{label}_Shutter_Guide{k}", p0, p1, CW / 2 - 6, CW / 2 - 0.5, 0, 212, steel, F)
-	# 곁방 동전 자판기(문 옆 복도 쪽, 바깥벽에 등을 댐): 몸통 + 밝은 진열 창 + 버튼 줄
-	va, vb = x0 + 14, x0 + 94
-	box(f"{label}_Vending", va, vb, -60, 14, 0, 182, _m(g, "M_F1_Vending", (0.70, 0.12, 0.12), 0.45), F)
-	box(f"{label}_VendingWindow", va + 6, vb - 22, 14, 14.6, 70, 170, _glow("M_F1_VendGlow", (0.95, 0.95, 0.88), 3.0), F)
+	# 곁방 동전 자판기: 바깥벽(x0)에 등을 대고 앞 = +x(복도 모서리 쪽)
+	va, vb, ya, yb2 = x0 + 12, x0 + 86, -50.0, 30.0
+	box(f"{label}_Vending", va, vb, ya, yb2, 0, 182, _m(g, "M_F1_Vending", (0.70, 0.12, 0.12), 0.45), F)
+	box(f"{label}_VendingWindow", vb, vb + 0.6, ya + 6, yb2 - 22, 70, 170, _glow("M_F1_VendGlow", (0.95, 0.95, 0.88), 3.0), F)
 	for k in range(8):
 		z = 80 + k * 11
-		box(f"{label}_VendingBtn{k}", vb - 16, vb - 8, 14, 15, z, z + 5, _glow("M_F1_VendBtn", (0.95, 0.70, 0.20), 2.0), F)
-	box(f"{label}_VendingSlot", va + 10, vb - 26, 14, 15, 18, 34, dark, F)
+		box(f"{label}_VendingBtn{k}", vb, vb + 1, yb2 - 16, yb2 - 8, z, z + 5, _glow("M_F1_VendBtn", (0.95, 0.70, 0.20), 2.0), F)
+	box(f"{label}_VendingSlot", vb, vb + 1, ya + 10, yb2 - 26, 18, 34, dark, F)
+	merge_group(label, [f"{label}_RowA", f"{label}_RowB"], "Rows", F)
+	merge_group(label, [f"{label}_WallW", f"{label}_Noodle", f"{label}_BackRack"], "Walls", F)
+	merge_group(label, [f"{label}_IceCream", f"{label}_Dosirak", f"{label}_OpenCooler", f"{label}_Freezer"], "Coolers", F)
+	log(f"{label}: 매대 상품 {n}개")
+
+
+# ---------------- 1층 휴게실 가운데 ----------------
+def lounge_center(g, x0, label, W):
+	"""1층 휴게·취사실 가운데(사용자 12-02 "중앙이 너무 텅 비어 있어", 참고: 학생 라운지 — 긴 공용 탁자 · 칸막이 책장 · 소파 러그 · 창가 바):
+	TV 쉼터 러그 · 칸막이 책장(책·작은 화분) · 가운데 긴 공용 탁자(의자는 props.csv) · 창가 바 + 높은 의자 4"""
+	box, CW = g["box"], g["CW"]
+	F = f"Kit/{label}"
+	fy = CW / 2 + 18
+	wood = unreal.load_asset("/Game/JapaneseFurniture_Modern/Materials/Wood/MI_Wood") or g["plaster"]
+	steel = _m(g, "M_F1_TableLeg", (0.25, 0.26, 0.27), 0.4, 0.8)
+	rug = _m(g, "M_F1_Rug", (0.42, 0.48, 0.52), 0.95)
+	box(f"{label}_Rug", x0 + 100, x0 + 345, fy + 160, fy + 470, 0, 0.8, rug, F)  # 마주 보는 소파 둘 + 낮은 탁자 아래
+	# 칸막이 책장(TV 쉼터 | 가운데): 30 깊이 · 300 길이 · 150 높이, 칸 4 × 3
+	px0, px1, py0, py1, ph = x0 + 395, x0 + 425, fy + 120, fy + 420, 150.0
+	box(f"{label}_Divider_Base", px0, px1, py0, py1, 0, 4, wood, F)
+	box(f"{label}_Divider_Top", px0, px1, py0, py1, ph - 3, ph, wood, F)
+	for k in range(5):
+		y = py0 + (py1 - py0) * k / 4
+		box(f"{label}_Divider_V{k}", px0, px1, y - 1.5, y + 1.5, 0, ph, wood, F)
+	for r in range(1, 3):
+		box(f"{label}_Divider_H{r}", px0, px1, py0, py1, ph * r / 3 - 1.5, ph * r / 3 + 1.5, wood, F)
+	rng = random.Random(4242)
+	bookcol = ((0.55, 0.20, 0.18), (0.20, 0.32, 0.50), (0.85, 0.78, 0.60), (0.25, 0.45, 0.30), (0.70, 0.55, 0.25))
+	bm = [_m(g, f"M_F1_Book{k}", c, 0.7) for k, c in enumerate(bookcol)]
+	plant = g["ext"]("potted_plant_01")
+	nb = 0
+	for col in range(4):
+		for row in range(3):
+			y0c = py0 + (py1 - py0) * col / 4 + 2
+			y1c = py0 + (py1 - py0) * (col + 1) / 4 - 2
+			z0c = ph * row / 3 + (1.5 if row else 4)
+			if (col + row) % 3 == 1 and plant:  # 몇 칸엔 작은 화분
+				g["put"](plant, (px0 + px1) / 2, (y0c + y1c) / 2, z0c, rng.uniform(0, 360), f"{label}_DividerPlant{col}{row}", h=28, folder=F)
+				continue
+			y = y0c + 2
+			while y < y1c - 6 and rng.random() > 0.08:
+				w = rng.uniform(2.5, 5)
+				hh = rng.uniform(20, 32)
+				box(f"{label}_Book{nb}", px0 + 4, px1 - 4, y, y + w, z0c, z0c + hh, bm[rng.randrange(len(bm))], F)
+				y += w + 0.3
+				nb += 1
+	# 가운데 긴 공용 탁자(240 × 90) — 의자 6은 props.csv
+	ta, tb, tc, td = x0 + 470, x0 + 710, fy + 215, fy + 305
+	box(f"{label}_CommonTable", ta, tb, tc, td, 72, 76, wood, F)
+	for k, (lx, ly) in enumerate(((ta + 10, tc + 10), (tb - 10, tc + 10), (ta + 10, td - 10), (tb - 10, td - 10))):
+		box(f"{label}_CommonTableLeg{k}", lx - 2.5, lx + 2.5, ly - 2.5, ly + 2.5, 0, 72, steel, F)
+	# 창가 바 + 높은 의자 3 · 취사대 옆 둥근 식탁(의자 3은 props.csv)
+	box(f"{label}_WindowBar", x0 + 300, x0 + 700, fy + 495, fy + 527, 101, 105, wood, F)
+	for k, xb in enumerate((x0 + 320, x0 + 680)):
+		box(f"{label}_WindowBarLeg{k}", xb - 3, xb + 3, fy + 505, fy + 515, 0, 101, steel, F)
+	for k in range(3):
+		sx = x0 + 380 + k * 120
+		_cyl(g, f"{label}_HighStool{k}_Seat", sx, fy + 462, 72, 76, 17, wood, F)
+		_cyl(g, f"{label}_HighStool{k}_Post", sx, fy + 462, 0, 72, 2.5, steel, F)
+		_cyl(g, f"{label}_HighStool{k}_Base", sx, fy + 462, 0, 2, 15, steel, F)
+	rx, ry = x0 + 850, fy + 470
+	_cyl(g, f"{label}_RoundTable_Top", rx, ry, 72, 75, 42, wood, F)
+	_cyl(g, f"{label}_RoundTable_Post", rx, ry, 2, 72, 4, steel, F)
+	_cyl(g, f"{label}_RoundTable_Base", rx, ry, 0, 2, 24, steel, F)
+	merge_group(label, [f"{label}_Divider", f"{label}_Book"], "Divider", F)
+	log(f"{label}: 휴게실 가운데 · 책 {nb}권")
 
 
 # ---------------- 휴게·취사실 ----------------
 def kitchen_extras(g, x0, label, W):
-	"""취사대(동쪽 벽): 아래 장 + 스테인리스 상판 + 개수대 + 전기 버너 2구 + 위 장 — 소파·TV·식탁은 props.csv · TV·전자레인지는 kit_cells.lounge_extras"""
+	"""휴게·취사실(building-layout §29 배치도): 동쪽 벽 취사대(개수대 · 하이라이트 2구 · 위 장) + 그 위 전자레인지 · 앞벽 분리수거함 3.
+	TV는 kit_cells.lounge_extras(서쪽 벽) · 소파·식탁·냉장고·정수기·게시판은 props.csv"""
+	import kit_cells
 	box, CW = g["box"], g["CW"]
 	F = f"Kit/{label}"
 	fy = CW / 2 + 18
@@ -281,21 +585,28 @@ def kitchen_extras(g, x0, label, W):
 	ya, yb = fy + 150, fy + 430
 	box(f"{label}_Counter", xa, xb, ya, yb, 0, 86, white, F)
 	box(f"{label}_CounterTop", xa - 2, xb, ya, yb, 86, 90, steel, F)
-	for k in range(int((yb - ya) // 56)):  # 문짝 선
+	for k in range(int((yb - ya) // 56)):
 		y = ya + 56 * (k + 1)
 		box(f"{label}_CounterSeam{k}", xa - 0.4, xa, y - 0.5, y + 0.5, 6, 84, dark, F)
-	# 개수대 + 수전
-	sy = ya + 70
+	sy = ya + 50  # 개수대 + 수전
 	box(f"{label}_Sink", xa + 8, xb - 8, sy - 30, sy + 30, 72, 90.2, dark, F)
 	_cyl(g, f"{label}_Faucet", xb - 6, sy, 90, 118, 1.4, steel, F)
 	box(f"{label}_FaucetSpout", xb - 26, xb - 5, sy - 1.2, sy + 1.2, 115, 118, steel, F)
-	# 전기 버너 2구
-	by = ya + 200
+	by = ya + 150  # 하이라이트 레인지 2구(실제 생활관 취사실: 인덕션보다 할로겐·하이라이트)
 	box(f"{label}_Cooktop", xa + 6, xb - 6, by - 32, by + 32, 90, 91.5, _m(g, "M_F1_Cooktop", (0.04, 0.04, 0.05), 0.15), F)
 	for k, dy in enumerate((-16, 16)):
 		_cyl(g, f"{label}_Burner{k}", (xa + xb) / 2, by + dy, 91.5, 91.8, 9, _m(g, "M_F1_Burner", (0.25, 0.22, 0.20), 0.3), F)
-	# 위 장
 	box(f"{label}_Upper", xb - 34, xb, ya, yb, 150, 215, white, F)
 	for k in range(int((yb - ya) // 56)):
 		y = ya + 56 * (k + 1)
 		box(f"{label}_UpperSeam{k}", xb - 34.4, xb - 34, y - 0.5, y + 0.5, 152, 213, dark, F)
+	# 전자레인지: 취사대 끝(앞 = −x, 방 쪽) — 만든 방향(+x)에서 180° 돌림
+	my = ya + 245
+	acts = kit_cells.microwave(g, label, xa + 10, my, 90.0, F)
+	_rotate(acts, xa + 10 + 20, my, 180.0)
+	# 분리수거함 3(앞벽, 파랑 = 플라스틱 · 초록 = 캔·병 · 노랑 = 종이)
+	for k, (nm, c) in enumerate((("Plastic", (0.20, 0.40, 0.80)), ("Can", (0.25, 0.60, 0.35)), ("Paper", (0.90, 0.75, 0.20)))):
+		bxa = x0 + 640 + k * 50
+		box(f"{label}_Recycle{nm}", bxa, bxa + 44, fy + 8, fy + 53, 0, 70, _m(g, f"M_F1_Recycle{nm}", c, 0.5), F)
+		box(f"{label}_Recycle{nm}_Lid", bxa - 1, bxa + 45, fy + 7, fy + 54, 70, 73, _m(g, "M_F1_RecycleLid", (0.85, 0.85, 0.85), 0.5), F)
+	lounge_center(g, x0, label, W)

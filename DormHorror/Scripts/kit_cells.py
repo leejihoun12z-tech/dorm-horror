@@ -549,8 +549,8 @@ def soft(g, x0, kind, label):
 		xa, xb = lo[0] + 5, hi[0] - 5
 		if fab_src:  # 커튼 자체는 2단계(kit_decor.curtains)에서 벽 면을 재고 천장 레일 + 주름 천으로 — 여기선 재질만
 			R.mi("MI_HQ_Fabric_Peach", fab_src, None, {"Tint": (0.92, 0.66, 0.52)})
-	if kind in ("lounge", "kitchen"):  # 1층 휴게·취사실도 TV·전자레인지
-		lounge_extras(g, x0, label)
+	if kind in ("lounge", "kitchen"):  # 1층 휴게·취사실은 TV만(전자레인지는 취사대 위)
+		lounge_extras(g, x0, label, tv_only=(kind == "kitchen"))
 	if kind not in ("single", "double"):
 		return
 	flat = R.make_flat_master()
@@ -563,7 +563,7 @@ def soft(g, x0, kind, label):
 	_life([r] if not isinstance(r, list) else r)
 
 
-def lounge_extras(g, x0, label):
+def lounge_extras(g, x0, label, tv_only=False):
 	"""층 휴게: 벽걸이 TV(서쪽 벽, 소파를 봄) + 전자레인지(작은 장 위) — 모델이 없어 상자로(검은 화면·흰 몸통·어두운 유리문)"""
 	import hq_finish
 	CW = g["CW"]
@@ -579,6 +579,8 @@ def lounge_extras(g, x0, label):
 	ty = fy + 300
 	box(f"Lounge_{label}_TV", tx, tx + 4, ty - 58, ty + 58, 118, 186, frame, folder=F)
 	box(f"Lounge_{label}_TVScreen", tx + 4, tx + 4.4, ty - 55, ty + 55, 121, 183, black, folder=F)
+	if tv_only:  # 1층 휴게·취사실: 전자레인지는 취사대 위(kit_f1.kitchen_extras)
+		return
 	# 전자레인지(사용자 12-01 "그냥 박스잖아" → 문·창·조작판·손잡이·다리 — 앞면 = +x(방 쪽), 2단계에서 서쪽 벽에 붙임)
 	import hq_spaces
 	panel = hq_finish._mat("M_HQ_MicroPanel", (0.10, 0.10, 0.11), 0.35)
@@ -586,26 +588,40 @@ def lounge_extras(g, x0, label):
 	disp = hq_spaces._special_mat("M_HQ_MicroDisplay", (0.35, 1.0, 0.55), 0.3, emissive=3.0)
 	cy = fy + 150
 	box(f"Lounge_{label}_MicroCab", tx, tx + 45, cy - 50, cy + 50, 0, 80, wood, folder=F)      # 작은 장(전자레인지 + 주전자)
-	my = cy - 22                                                                              # 전자레인지 가운데
-	box(f"Lounge_{label}_Micro", tx + 6, tx + 40, my - 24, my + 24, 81.2, 108, white, folder=F)
-	for k, (fx, fy_) in enumerate(((tx + 9, my - 21), (tx + 9, my + 21), (tx + 37, my - 21), (tx + 37, my + 21))):
-		box(f"Lounge_{label}_MicroFoot{k}", fx - 1.2, fx + 1.2, fy_ - 1.2, fy_ + 1.2, 80, 81.2, panel, folder=F)
-	fx0 = tx + 40
-	box(f"Lounge_{label}_MicroDoor", fx0, fx0 + 0.8, my - 9, my + 24, 81.6, 107.6, white, folder=F)       # 문(앞판) — 조작판은 보는 사람 오른쪽(-y, 처음엔 반대라 거울에 비친 듯했음)
-	box(f"Lounge_{label}_MicroGlass", fx0 + 0.8, fx0 + 1.0, my - 5, my + 20, 85, 104, glass, folder=F)  # 어두운 창
-	box(f"Lounge_{label}_MicroHandle", fx0 + 0.8, fx0 + 3.0, my - 8, my - 6, 86, 103, btn, folder=F)    # 손잡이
-	box(f"Lounge_{label}_MicroPanel", fx0, fx0 + 0.5, my - 24, my - 9.5, 81.6, 107.6, panel, folder=F)  # 조작판
-	box(f"Lounge_{label}_MicroDisplay", fx0 + 0.5, fx0 + 0.7, my - 22, my - 11.5, 101, 104.5, disp, folder=F)  # 시계 표시창
-	for r_ in range(4):
-		for c_ in range(2):
-			yb = my - 21.0 + c_ * 5.0
-			zb = 95.5 - r_ * 3.2
-			box(f"Lounge_{label}_MicroBtn{r_}{c_}", fx0 + 0.5, fx0 + 0.9, yb, yb + 3.5, zb, zb + 2.0, btn, folder=F)
-	box(f"Lounge_{label}_MicroStart", fx0 + 0.5, fx0 + 1.0, my - 21, my - 12.5, 83, 85.5, btn, folder=F)
+	microwave(g, label, tx, cy - 22, 80.0, F)
 	kettle = g["ext"]("vintage_electric_kettle")
 	if kettle:
 		g["put"](kettle, tx + 22, cy + 30, 80, 200, f"Lounge_{label}_MicroKettle", h=24, folder=F)
 
+
+
+def microwave(g, label, tx, my, z0, F):
+	"""전자레인지(사용자 12-01 "그냥 박스잖아" → 문·창·조작판·손잡이·다리): 뒤 = tx, 앞면 = +x(tx+40), 가운데 y = my, 바닥 = z0. 돌려 놓으려면 돌려받은 액터를 돌림(kit_f1)"""
+	import hq_finish
+	import hq_spaces
+	box = g["box"]
+	white = hq_finish._mat("M_HQ_Microwave", (0.86, 0.86, 0.84), 0.35)
+	glass = hq_finish._mat("M_HQ_MicroGlass", (0.05, 0.06, 0.07), 0.1)
+	panel = hq_finish._mat("M_HQ_MicroPanel", (0.10, 0.10, 0.11), 0.35)
+	btn = hq_finish._mat("M_HQ_MicroBtn", (0.62, 0.63, 0.64), 0.4)
+	disp = hq_spaces._special_mat("M_HQ_MicroDisplay", (0.35, 1.0, 0.55), 0.3, emissive=3.0)
+	out = []
+	out.append(box(f"Lounge_{label}_Micro", tx + 6, tx + 40, my - 24, my + 24, z0 + 1.2, z0 + 28, white, folder=F))
+	for k, (fx, fy_) in enumerate(((tx + 9, my - 21), (tx + 9, my + 21), (tx + 37, my - 21), (tx + 37, my + 21))):
+		out.append(box(f"Lounge_{label}_MicroFoot{k}", fx - 1.2, fx + 1.2, fy_ - 1.2, fy_ + 1.2, z0, z0 + 1.2, panel, folder=F))
+	fx0 = tx + 40
+	out.append(box(f"Lounge_{label}_MicroDoor", fx0, fx0 + 0.8, my - 9, my + 24, z0 + 1.6, z0 + 27.6, white, folder=F))       # 문(앞판) — 조작판은 보는 사람 오른쪽(-y, 처음엔 반대라 거울에 비친 듯했음)
+	out.append(box(f"Lounge_{label}_MicroGlass", fx0 + 0.8, fx0 + 1.0, my - 5, my + 20, z0 + 5, z0 + 24, glass, folder=F))  # 어두운 창
+	out.append(box(f"Lounge_{label}_MicroHandle", fx0 + 0.8, fx0 + 3.0, my - 8, my - 6, z0 + 6, z0 + 23, btn, folder=F))    # 손잡이
+	out.append(box(f"Lounge_{label}_MicroPanel", fx0, fx0 + 0.5, my - 24, my - 9.5, z0 + 1.6, z0 + 27.6, panel, folder=F))  # 조작판
+	out.append(box(f"Lounge_{label}_MicroDisplay", fx0 + 0.5, fx0 + 0.7, my - 22, my - 11.5, z0 + 21, z0 + 24.5, disp, folder=F))  # 시계 표시창
+	for r_ in range(4):
+		for c_ in range(2):
+			yb = my - 21.0 + c_ * 5.0
+			zb = z0 + 15.5 - r_ * 3.2
+			out.append(box(f"Lounge_{label}_MicroBtn{r_}{c_}", fx0 + 0.5, fx0 + 0.9, yb, yb + 3.5, zb, zb + 2.0, btn, folder=F))
+	out.append(box(f"Lounge_{label}_MicroStart", fx0 + 0.5, fx0 + 1.0, my - 21, my - 12.5, z0 + 3, z0 + 5.5, btn, folder=F))
+	return out
 
 def moods(g, cells, area):
 	"""낮·밤·리미널 세 벌(고퀄 한 칸 hq_lighting과 같은 규칙, 칸 좌표로): cells = [(라벨, x0, 폭, 방 종류)]
@@ -640,7 +656,7 @@ def moods(g, cells, area):
 			continue
 		x, y = x0 + W * 0.75, CW / 2 + 1.5  # 방 쪽 벽 면에 붙임(처음 −2.5는 4 cm 떠 있었음 — 검사), 문(왼쪽 절반) 옆
 		g["box"](f"FootLamp_{label}", x - 8, x + 8, y - 1.2, y + 0.5, 26, 33, mat, folder=L.F_NIGHT)
-		made.append(L._point(f"Night_FootLight_{label}", (x, y - 8, 30), L.FOOT_CD, (1.0, 0.74, 0.45), 380.0, src=3.0))
+		made.append(L._point(f"Night_FootLight_{label}", (x, y - 8, 30), L.FOOT_CD, (1.0, 0.74, 0.45), 380.0, shadows=False, src=3.0))  # 그림자 끔: 칸마다 하나씩이라 그림자 지도가 넘쳤음(12-02)
 		if kind in ("single", "double", "lounge", "office", "kitchen", "laundry"):  # 뒤 창으로 드는 푸른 밤빛(그림자 없음) — 고퀄 한 칸 201호 창빛과 같은 값
 			wg = L._spawn(unreal.RectLight, f"Night_WindowGlow_{label}", (x0 + W * 0.25, CW / 2 + DEPTH[kind] - 20, 165), unreal.Rotator(roll=0.0, pitch=-20.0, yaw=-90.0))
 			wc = wg.rect_light_component
