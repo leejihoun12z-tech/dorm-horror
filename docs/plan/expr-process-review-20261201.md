@@ -94,3 +94,9 @@
   | 3 | 눈 덜 뜸(기준에 가까움) · 다문 입(이 없음) · 볼 사선 유지 | 눈 다 뜸 · 입 다묾 — 동공이 세로로 가늘어짐(기준 = 점) |
 - **합격 기준표 확인 [Claude 눈 판단, 원본 2~3배]**: 눈 모양·눈동자 계열 유지(강시 3만 동공 모양 다름) · 머리핀·귀걸이·안경테 그대로이고 안경테 끊김 없음 · 얼굴 타원 경계 이음 안 보임(자리 맞춤 오차 2.4~3.8 · 색 옮김 2 안팎) · 코·얼굴선 유지 · 땀방울 지워짐. 다른 점: 타원 안의 머리 가닥은 GPT가 같은 자리에 다시 그린 것이라 픽셀이 똑같지는 않고, 선이 기준보다 조금 매끈함.
 - 앞 방식과 견줌: 아니마 다시 그리기는 4~6장 중 1장이 쓸 만했고 가닥·눈썹이 깨졌음 → 이번 6장은 6장 모두 같은 사람으로 보임(뽑기 없음).
+### 12-01 사용자 「둘 다 1로」 → 2단계 방식 시험 (초롱아귀·강시 × 놀람·화남, M2)
+- 기본 판 확정: 초롱아귀 = `expr_gpt_20261201/angler/base.png`(1번: 눈 뜸·다문 입 + 송곳니) · 강시 = `jiangshi/base.png`(1번: 눈 그대로·입만 다묾). 표정은 모두 이 판에서 시작(`expr_gpt.py prep <이름> src=<기본 판> name=_in_base` → GPT → `paste … src=<기본 판>`).
+- 요청문 틀: 「Edit this image into a ○○ expression of the SAME character, in her own art style. Only her eyes, eyebrows(, mouth, cheeks) change: … (same eye shape, iris design, highlights and eyelash thickness) … [지킬 것 목록] stay exactly the same. Do NOT add any hand or arm. No anger marks, no sweat drops, no effect lines, no text or symbols. Plain white background, same square canvas and framing, one image.」 표정 하나 = 새 채팅.
+- 결과 4장 = `expr_gpt_20261201/<이름>/surprised.png · angry.png` · 비교판 `<이름>_expr_test.png`(기본 판 · 새 방식 · 앞 방식).
+- 합격 기준표 [Claude 눈 판단, 원본 2~3배]: 4장 모두 한 번에 통과 — 눈 계열 유지(강시 점 동공 유지) · 안경테·머리핀·귀걸이·가닥 자리 그대로 · 눈썹이 가닥과 엉키지 않음 · 타원 경계 이음 안 보임(자리 오차 2.3~3.8) · 기호 없음. 다른 점: 놀람 눈이 꽤 큼(흰자 넓고 눈동자 작음 — 세기는 사용자 판단) · 강시 화남에 볼 사선 홍조가 새로 생김(「볼 부풀림」 글 때문) · 초롱아귀 놀람 이마 위쪽 머리 그림자가 조금 옅어짐.
+- 앞 방식(M1)과 견줌: M1은 표정마다 4~6장 뽑아 1장 고름 + 캐릭터별 가면·덮기 설정 5번 고침 / M2는 장당 1번·설정은 얼굴 상자 하나 · 장당 약 2분(크롬).
