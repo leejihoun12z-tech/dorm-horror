@@ -1,4 +1,5 @@
-"""확인용 (UI 한 벌 v1, 휴대폰): 사람 조작 없이 알림 한 줄 → 폰 꺼냄(손전등 꺼짐) → 넣음(되살림) → 밤 알림 → 밤 점검표 → 꺼낸 채 F(폰 넣음)를 찍고 상태를 로그로.
+"""확인용 (UI 한 벌 v1, 휴대폰): 사람 조작 없이 알림 한 줄 → 폰 꺼냄(손전등 그대로) → 넣음 → 밤 알림 → 밤 점검표 → 꺼낸 채 F(손전등만 바뀜, 폰 그대로)를 찍고 상태를 로그로.
+손전등과 폰은 따로 [사용자 12-02 "켜 둔 채로"].
 원본 = shoot_talk.py. 화면 찍기 = Shot showui(UI 포함, 편집기 창이 앞에 있어야 저장됨).
 실행: UnrealEditor.exe DormHorror.uproject -ExecCmds="py <이 파일>"
 결과: Saved/Screenshots/WindowsEditor/ScreenShot*.png (찍은 순서 = 로그 [DormPhoneShot] shot …) + 상태 로그
@@ -59,18 +60,18 @@ def a_none():
 def a_phone_out():
 	phone().set_phone_out(True)
 def a_press_f():
-	pawn().toggle_flashlight()       # 꺼낸 채 F → 폰이 들어가야 함
+	pawn().toggle_flashlight()       # 꺼낸 채 F → 손전등만 바뀌고 폰은 그대로
 
 
 # (이름, 할 일, 그 뒤 기다릴 초, 찍기)
 STEPS = [
 	("1_peek_day", a_day_note, 1.4, True),
-	("2_out_day(손전등 꺼짐?)", a_flash_on_phone_out, 1.2, True),
-	("3_in(손전등 되살림?)", a_phone_in, 1.0, False),
+	("2_out_day(손전등 그대로 켜짐?)", a_flash_on_phone_out, 1.2, True),
+	("3_in(손전등 그대로?)", a_phone_in, 1.0, False),
 	("4_peek_night", a_night, 1.6, True),
 	("5_peek_unknown", a_none, 5.2, True),
 	("6_out_night_checklist", a_phone_out, 1.2, True),
-	("7_press_f(폰 넣음?)", a_press_f, 1.0, True),
+	("7_press_f(폰 그대로·손전등 바뀜?)", a_press_f, 1.0, True),
 ]
 st = {"t": 0.0, "i": 0, "phase": "boot", "wait": 0.0}
 st["t0"] = None

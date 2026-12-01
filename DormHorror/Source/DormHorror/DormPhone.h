@@ -58,7 +58,7 @@ struct FDormPhoneNote
 /**
  * 사감 휴대폰(UI 장치 6, ui-plan §4-3 [사용자 12-01]) — 플레이어 컨트롤러에 붙음.
  * Tab(IA_Phone)으로 꺼내고 넣음 · 넣어 두면 알림이 올 때만 화면 아래에서 윗부분이 올라옴 ·
- * 꺼내면 손전등이 꺼지고 넣으면 다시 켜짐 · 꺼낸 채 F를 누르면 폰을 넣음 · 걸으면서 볼 수 있음 · 대화 중엔 못 꺼냄.
+ * 손전등과 따로(꺼내도 손전등 그대로, 꺼낸 채 F = 손전등만 [사용자 12-02 "켜 둔 채로"]) · 걸으면서 볼 수 있음 · 대화 중엔 못 꺼냄.
  * 화면: 시간·일차·할 일 + 낮 = 단톡방 / 밤 = 순찰 점검표(점검표는 폰에만 [사용자 12-01]).
  */
 UCLASS(Config = Game, ClassGroup = Dorm, meta = (BlueprintSpawnableComponent))
@@ -126,8 +126,6 @@ private:
 
 	bool bPhoneOut = false;
 	bool bInputBound = false;
-	/** 꺼내기 전에 손전등이 켜져 있었는지(넣을 때 되살림) */
-	bool bRestoreFlash = false;
 
 	TArray<FDormPhoneNote> Pending;
 	TArray<FDormPhoneNote> Log;

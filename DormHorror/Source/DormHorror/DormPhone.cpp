@@ -140,23 +140,13 @@ void UDormPhoneComponent::SetPhoneOut(bool bOut)
 		{
 			return;
 		}
-		// 폰을 꺼내면 손전등이 꺼짐 [사용자 12-01] — "폰을 볼까, 앞을 비출까"
-		bRestoreFlash = P && P->IsFlashlightOn();
-		if (bRestoreFlash)
-		{
-			P->SetFlashlight(false);
-		}
+		// 손전등은 건드리지 않음 [사용자 12-02 "켜 둔 채로"] (12-01~02 잠깐 "꺼내면 꺼짐"이었음)
 		bPhoneOut = true;
 		RefreshLists();
 	}
 	else
 	{
 		bPhoneOut = false;
-		if (bRestoreFlash && P && !P->IsTalking())
-		{
-			P->SetFlashlight(true);
-		}
-		bRestoreFlash = false;
 	}
 }
 
@@ -196,10 +186,9 @@ void UDormPhoneComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 	TryBindInput();
 
 	ADormPlayerCharacter* P = Player();
-	if (bPhoneOut && P && (P->IsTalking() || P->IsFlashlightOn()))
+	if (bPhoneOut && P && P->IsTalking())
 	{
-		// 대화가 시작되거나, 꺼낸 채 F로 손전등을 켜면 폰을 넣음(손전등은 그대로)
-		bRestoreFlash = false;
+		// 대화가 시작되면 폰을 넣음
 		SetPhoneOut(false);
 	}
 
