@@ -106,3 +106,7 @@
 - 고침 ② 요청문 틀에 눈썹 문장 추가: 「her eyebrows keep exactly the same thick bold black brush style, thickness and length as in the original, (놀람) raised only a little, staying close above the eyes and well below the hairpins / (화남) only tilted so the inner ends go down toward the nose, each eyebrow one single solid stroke」 + 강시는 「irises … plain flat grey with one small dark dot pupil, no rings or circles inside the iris」 · 「do not add blush lines」.
 - 다시 받은 것: 강시 놀람 2번(2번째는 눈동자 안에 고리 선 → 3번째에서 해결)·화남 1번 · 초롱아귀는 다시 끼우기만(GPT 원본 그대로). 버린 GPT 원본 = `jiangshi/_reject/`.
 - 결과 [Claude 눈 판단, 원본 3배]: 강시 눈썹 = 기본 판과 같은 굵기 · 놀람은 살짝만 올라가 머리핀 밑 · 화남은 한 줄씩 안쪽이 내려감 · 볼 사선 없음 · 입은 뾰로통 대신 「⌒」 / 초롱아귀 = 놀람 눈썹 두 쪽 다 보임(가는 선, 기본 판과 같은 굵기). 비교판 `<이름>_expr_test2.png`.
+### 12-01 사용자 「나머지 진행」 → 초롱아귀·강시 7표정 완성 (M2)
+- 요청문을 도구에 넣음: `python tools/dorm_comfy/expr_gpt.py prompt <이름> <표정>` (캐릭터별 눈·눈썹·지킬 것 `GP` + 표정별 눈·눈썹·입·볼 `GE`). 웃음·부끄러움·슬픔·당황·공포 10장 = 모두 1번에 받음(다시 받기 0).
+- 결과: `expr_gpt_20261201/<이름>/<표정>.png` · 한 장 `<이름>_all8.png`(기본 판 + 7) · **`main_base_20261130/expressions/<이름>/`도 새 판으로 바꿈**(+ `neutral.png` = 기본 판) · 바꾸기 전 판은 `expr_small_20261201/`에 그대로 있음.
+- 합격 기준표 [Claude 눈 판단, 원본 2~3배]: 10장 모두 통과 — 안경테·머리핀·귀걸이·가닥 그대로 · 눈썹 굵기 유지(강시 부끄러움 왼눈썹은 기본 판처럼 앞머리 위에 그려짐) · 이음 안 보임(자리 오차 2.3~4.3) · 기호 없음(슬픔 눈물만). 걸리는 점: 강시 공포 = 눈이 크게 열리고 동공이 작은 고리 모양(이 표정에선 흔한 표현이라 둠) · 강시 당황 왼눈 홍채에 옅은 테두리.
