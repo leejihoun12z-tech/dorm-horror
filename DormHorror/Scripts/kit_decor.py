@@ -106,6 +106,8 @@ def decorate(cells, CW, D):
 	made, miss = 0, 0
 	for label, x0, W, kind in cells:
 		fy = CW / 2 + FRONT_T
+		if kind in ("single", "double") and label[:1] == "R" and label[1:].isdigit():  # 층 짓기: 라벨 = 방 번호(R201)
+			room_no = int(label[1:])
 		if kind in ("single", "double"):
 			rng = random.Random(room_no * 7919)
 			posters = list(POSTERS)

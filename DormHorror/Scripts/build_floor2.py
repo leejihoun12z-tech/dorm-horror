@@ -1,0 +1,221 @@
+"""배경 3단계: 2층 전체 /Game/Maps/Floor2 — 칸 키트(kit_cells)로 ㅁ자 편복도 한 층을 짓는다. 크기·배치는 [작업값].
+평면 숫자 = tools/dev/building_plan.py · build_dorm_blockout.py와 같음(방 깊이 5.5 · 복도 2.4 · 1인실 3.0 · 2인실 4.2 · 바깥 26 × 26 m · 중정 10.2 m).
+
+짓는 법(두 단계, 고퀄 한 칸·칸 키트 시험 맵과 같음):
+  ① UnrealEditor.exe DormHorror.uproject -ExecutePythonScript=<이 파일> -unattended   (환경 변수는 build_kit_test와 같음)
+  ② -ExecCmds="py DormHorror/Scripts/finish_floor2.py" -unattended   (벽 꾸미기·가구 벽 붙이기 → 날개를 ㅁ자 자리로 돌림 → 저장 → 검사)
+- 키트 함수는 복도가 +x로 뻗고 방이 +y 쪽인 한 줄만 짓는다 → **날개 네 개를 멀리(STG) 한 줄씩 지은 뒤** 2단계에서 꾸미기(선 쏘기)까지 끝내고
+  날개마다 90°씩 돌려 ㅁ자 자리로 옮김(finish_floor2.place_wings). 바닥·지붕·1층·3~4층 덩어리도 날개에 붙여 같이 돌림.
+- 날개 하나(로컬) = 모서리(x 0..A: 복도 쪽 '곁방' 0..R + 복도 모서리 R..A, 방 쪽 모서리 칸) + 가운데 칸 3개(A..B).
+  날개 시작 끝 모서리를 그 날개가 가짐: 남 = 남서(화장실·샤워) · 서 = 북서(비상계단 잠김 + 막다른 구석) · 북 = 북동(층 휴게) · 동 = 남동(계단·엘리베이터).
+- 모서리 '곁방'(복도 모서리 바깥 5.5 × 2.4)은 회색 상자 판에선 모서리 방의 일부였는데, 키트에선 복도가 이어진 작은 홀로 둠 [작업값] — 화장실·휴게 문이 여기로 남.
+"""
+import math
+import os
+import sys
+
+import unreal
+
+HERE = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.path.join(unreal.Paths.project_dir(), "Scripts")
+if HERE not in sys.path:
+	sys.path.insert(0, HERE)
+
+MAP = "/Game/Maps/Floor2"
+
+# ---- 평면 [작업값] (cm) ----
+RD, CWD = 550.0, 240.0          # 방 깊이 · 복도 폭
+A = RD + CWD                    # 790 = 날개 깊이 = 모서리 끝
+B = A + 1020.0                  # 1810 = 가운데 칸 끝(중정 한 변 10.2 m)
+OUT = B + A                     # 2600
+FH = 340.0                      # 층 높이(kit_cells.FH)
+# ㅁ자 자리: 평면 남서 바깥 모서리 = UE (RX, RY), 평면 북 = UE -Y
+RX, RY = 5000.0, 3000.0
+CENTER = (RX + OUT / 2, RY - OUT / 2)
+# 날개를 짓는 곳(멀리 한 줄) — 2단계에서 옮김
+STG, GAP = 30000.0, 3000.0
+
+# 날개: (이름, 돌림 yaw, 모서리 칸들[(라벨, 종류, 로컬 x0, 폭)], 가운데 칸들[(라벨, 종류, 폭)] — 로컬 +x 순서)
+# 방 번호 = 순찰 순서(주 계단에서 시계 방향, building-layout §10-3) · 1인실 03·05·06·07·09·10 · 2인실 01·02·08·11 · 04 = 옛 큰 방(잠김) (§18)
+WINGS = (
+	("S", 0.0, (("SW_Shower", "shower", 0.0, 370.0), ("SW_Toilet", "toilet", 370.0, 420.0)),
+		(("R202", "double", 420.0), ("R201", "double", 420.0), ("S_Closet", "locked", 180.0))),
+	("W", 90.0, (("NW_Exit", "locked", 0.0, 790.0),),
+		(("R205", "single", 300.0), ("R204", "locked", 420.0), ("R203", "single", 300.0))),
+	("N", 180.0, (("NE_Lounge", "lounge", 0.0, 790.0),),
+		(("R208", "double", 420.0), ("R207", "single", 300.0), ("R206", "single", 300.0))),
+	("E", -90.0, (("SE_Shaft", "shaft", 0.0, 370.0), ("SE_Stairs", "stairs", 370.0, 420.0)),
+		(("R211", "double", 420.0), ("R210", "single", 300.0), ("R209", "single", 300.0))),
+)
+FRONT = {"single": "door", "double": "door", "shower": "door", "toilet": "door", "wash": "door", "locked": "closed",
+	"shaft": "wall", "lounge": "open", "stairs": "none"}
+DOOR_W = {"NW_Exit": 150.0}  # 넓은 잠긴 칸은 문을 좁게
+SIDE_IN = 18.0  # 곁방 옆벽 모듈을 곁방 쪽으로 당기는 거리
+
+
+def facade_windows(g, wn, off, z_floors, F):
+	"""중정 쪽 덩어리(1층·3~4층) 면에 창(나무 틀 + 어두운 유리) — 2층 복도 창에서 내려다보면 민짜 벽이라 구덩이 같았음.
+	날개 로컬: 중정 쪽 면 y = −CW/2 − 0(덩어리 면) · 가운데 칸 구간(A..B)에 3개씩 = 2층 복도 창과 같은 줄"""
+	box = g["box"]
+	frame = g["make_color_mat"]("M_Floor2_WinFrame", (0.45, 0.31, 0.19), 0.7)
+	glass = g["make_color_mat"]("M_Floor2_WinGlass", (0.06, 0.07, 0.08), 0.08)
+	y = -CWD / 2
+	n = 0
+	for z0 in z_floors:
+		for i in range(3):
+			cx = off + A + (i + 0.5) * (B - A) / 3
+			box(f"Out_{wn}_Win{n}_Frame", cx - 75, cx + 75, y - 2.5, y, z0 + 95, z0 + 225, frame, F)
+			box(f"Out_{wn}_Win{n}_Glass", cx - 68, cx + 68, y - 3.0, y - 2.5, z0 + 102, z0 + 218, glass, F)
+			box(f"Out_{wn}_Win{n}_Mullion", cx - 2.5, cx + 2.5, y - 3.5, y - 3.0, z0 + 102, z0 + 218, frame, F)
+			box(f"Out_{wn}_Win{n}_Sill", cx - 82, cx + 82, y - 7.0, y, z0 + 90, z0 + 95, frame, F)
+			n += 1
+
+
+def wing_off(k):
+	return STG + k * GAP
+
+
+def cells_stage():
+	"""2단계(kit_decor)가 받는 칸 목록 — 짓는 곳 좌표: (라벨, x0, 폭, 종류)"""
+	out = []
+	for k, (_, _, corner, mids) in enumerate(WINGS):
+		off = wing_off(k)
+		for lb, kind, lx, W in corner:
+			out.append((lb, off + lx, W, kind))
+		x = A
+		for lb, kind, W in mids:
+			out.append((lb, off + x, W, kind))
+			x += W
+	return out
+
+
+def to_final(k, x, y):
+	"""짓는 곳 좌표 → ㅁ자 자리(UE) 좌표 + 돌림 yaw"""
+	lx, ly = x - wing_off(k), y
+	px, py = RX + lx, RY - (CWD / 2 + RD) + ly  # 남 날개 자리(로컬 y 0 = 복도 가운데 = 평면 y 6.7 m)
+	a = math.radians(WINGS[k][1])
+	dx, dy = px - CENTER[0], py - CENTER[1]
+	return CENTER[0] + dx * math.cos(a) - dy * math.sin(a), CENTER[1] + dx * math.sin(a) + dy * math.cos(a), WINGS[k][1]
+
+
+def wing_of(x, y):
+	"""짓는 곳 좌표가 어느 날개인지(아니면 None)"""
+	if abs(y) > 1500 or x < STG - 700:
+		return None
+	k = int((x - STG + 700) // GAP)
+	return k if 0 <= k < len(WINGS) else None
+
+
+def main():
+	src = open(os.path.join(HERE, "build_hq_slice.py"), encoding="utf-8").read()
+	src = src[:src.rstrip().rfind("main()")]
+	g = {"__file__": os.path.join(HERE, "build_hq_slice.py"), "__name__": "build_hq_slice_lib"}
+	exec(compile(src, "build_hq_slice.py", "exec"), g)
+	import hq_finish
+	import hq_quality
+	import hq_stylized
+	import kit_cells as K
+	import kit_decor
+	les, eas, eal = g["les"], g["eas"], g["eal"]
+	log = K.log
+
+	floor_mat = g["make_floor_mat"]()
+	plaster = g["make_color_mat"]("M_HQ_Plaster", (0.80, 0.77, 0.70), 0.9)
+	g["plaster"] = plaster
+	outer = g["make_color_mat"]("M_Floor2_Outer", (0.74, 0.70, 0.62), 0.9)
+	if eal.does_asset_exist(MAP):
+		les.load_level(MAP)
+		eas.destroy_actors(eas.get_all_level_actors())
+	else:
+		les.new_level(MAP)
+	g["world"]()
+	for a in eas.get_all_level_actors():
+		if a.get_actor_label().startswith(("Fluo_", "FluoLight_", "Lamp_", "LampLight_")):
+			eas.destroy_actor(a)
+	CW, CH, MOD, box, place, mq = g["CW"], g["CH"], g["MOD"], g["box"], g["place"], g["mq"]
+	rows = K.load_rows()
+	terr = g["ext_mi"]("Surfaces/old_terrazzo_tiles") or floor_mat
+	for k, (wn, _, corner, mids) in enumerate(WINGS):
+		off = wing_off(k)
+		F = f"Kit/{wn}"
+		# --- 모서리: 복도 쪽(곁방 0..R + 복도 모서리 R..A) 천장·등·벽 ---
+		s = A / (2 * MOD)
+		for i in range(2):  # 천장: 앞 날개 복도 천장과 겹치지 않게 y −120부터(겹치면 깜빡임)
+			place(mq("ceiling_wooden_old_01")[:1], off + s * MOD * i, -CW / 2, CH + 8, 0, f"Ceil_{wn}C_{i}", scale=(s, 0.8, 1), folder=F)
+		K._fluo(g, off + RD / 2, f"{wn}C_Nook", F)
+		K._fluo(g, off + (RD + A) / 2, f"{wn}C_Turn", F)
+		place(mq("wall_wooden_modular_01"), off, CW / 2, 0, -90, f"W_{wn}C_Out", scale=(CW / MOD, 1, 1), folder=F)  # 곁방 바깥벽
+		for i in range(2):  # 곁방 중정 쪽 = 앞 날개 끝 방의 옆벽 — 모듈 뒤가 약 14 cm 튀어나와 18 cm 당김(처음엔 203·206·209호 책상·옷장이 벽에 박힘 — 검사)
+			place(mq("wall_wooden_modular_01"), off + RD / 2 * i, -CW / 2 + SIDE_IN, 0, 0, f"W_{wn}C_Side{i}", scale=(RD / 2 / MOD, 1, 1), folder=F)
+		box(f"Out_{wn}_West", off - 20, off, -CW / 2, CW / 2 + RD + 20, 0, CH + 20, outer, F)  # 건물 바깥벽(모듈 뒤)
+		# --- 모서리 칸 ---
+		for lb, kind, lx, W in corner:
+			x0 = off + lx
+			K.WOVR[lb] = W
+			K.front_wall(g, x0, W, lb, FRONT[kind], DOOR_W.get(lb))
+			if kind == "stairs":
+				K.stair_cell(g, x0, lb)
+			elif kind in K.WET:
+				K.wash_cell(g, x0, lb, kind)
+			elif kind == "lounge":
+				K.room_cell(g, x0, kind, lb, rows)
+			else:  # 잠긴 칸·배관 칸: 안은 비움, 바깥 쪽만 막음
+				box(f"Out_{lb}_Back", x0, x0 + W, CW / 2 + RD, CW / 2 + RD + 20, 0, CH + 20, outer, F)
+		# --- 가운데 칸 ---
+		x = off + A
+		for lb, kind, W in mids:
+			K.WOVR[lb] = W
+			K.corridor_cell(g, x, W, True, lb, front=FRONT[kind])
+			if kind in ("single", "double"):
+				K.room_cell(g, x, kind, lb, rows)
+			else:
+				box(f"Out_{lb}_Back", x, x + W, CW / 2 + RD, CW / 2 + RD + 20, 0, CH + 20, outer, F)
+			x += W
+		# --- 바닥 · 지붕 · 아래(1층)·위(3~4층) 덩어리 — 날개와 같이 돌림 ---
+		sfx = "" if k == 0 else f"_{wn}"
+		box(f"Floor_Corridor{sfx}", off, off + B, -CW / 2, CW / 2, -10, 0, terr, F)
+		box(f"Floor_Room{sfx}", off - 20, off + B, CW / 2, CW / 2 + RD + 20, -10, 0, floor_mat, F)
+		box(f"Out_{wn}_Below", off - 20, off + B, -CW / 2, CW / 2 + RD + 20, -FH, -10, outer, F)
+		yA, yB = -CW / 2, CW / 2 + RD + 20
+		if wn == "E":  # 계단실 위 = 위층 참으로 올라가는 구멍 · 위 덩어리는 계단 모서리를 비움
+			sx = off + 370.0
+			hx0, hx1, hy0, hy1 = sx + K.ELEV_W, sx + 420.0 - 12, CW / 2 + K.STAIR_V0, CW / 2 + RD
+			box(f"Roof_{wn}_0", off - 20, hx0, yA, yB, CH + 20, CH + 40, plaster, F)
+			box(f"Roof_{wn}_HS", hx0, hx1, yA, hy0, CH + 20, CH + 40, plaster, F)
+			box(f"Roof_{wn}_HN", hx0, hx1, hy1, yB, CH + 20, CH + 40, plaster, F)
+			box(f"Roof_{wn}_1", hx1, off + B, yA, yB, CH + 20, CH + 40, plaster, F)
+			box(f"Out_{wn}_Above", off + A, off + B, yA, yB, CH + 40, CH + 40 + 2 * FH, outer, F)
+		else:
+			box(f"Roof_{wn}", off - 20, off + B, yA, yB, CH + 20, CH + 40, plaster, F)
+			box(f"Out_{wn}_Above", off - 20, off + B, yA, yB, CH + 40, CH + 40 + 2 * FH, outer, F)
+		facade_windows(g, wn, off, (-FH, CH + 40, CH + 40 + FH), F)
+		log(f"날개 {wn}: 모서리 {len(corner)} · 칸 {len(mids)}")
+	# 땅(ㅁ자 자리, 1층 바닥 높이) · 시작 자리(남 복도 201호 앞, 서쪽을 봄 = 순찰 방향)
+	box("Ground", CENTER[0] - 6000, CENTER[0] + 6000, CENTER[1] - 6000, CENTER[1] + 6000, -FH - 60, -FH - 12, g["make_grass_mat"]() or floor_mat, "Kit/World")
+	for a in eas.get_all_level_actors():
+		if a.get_actor_label() == "PlayerStart":
+			a.set_actor_location(unreal.Vector(RX + 1700, RY - (CWD / 2 + RD), 100), False, False)
+			a.set_actor_rotation(unreal.Rotator(roll=0.0, pitch=0.0, yaw=180.0), False)
+	cells = cells_stage()
+	log(f"칸 {len(cells)}개")
+	# 마감(칸 키트 시험 맵과 같음)
+	hq_stylized.stylize()
+	hq_stylized.clean_surfaces()
+	by = {a.get_actor_label(): a for a in eas.get_all_level_actors()}
+	for base in ("Floor_Corridor", "Floor_Room"):  # clean_surfaces는 이름 하나만 바꿈 → 나머지 날개 바닥에 같은 재질
+		if base in by:
+			m = by[base].static_mesh_component.get_material(0)
+			for wn, *_ in WINGS[1:]:
+				if f"{base}_{wn}" in by:
+					by[f"{base}_{wn}"].static_mesh_component.set_material(0, m)
+	hq_finish.finish(g, materials_only=True)
+	if os.environ.get("DORM_HQ_MOODS", "1") == "1":
+		K.moods(g, cells, (STG - 700, STG + len(WINGS) * GAP, -400, 1000))
+	os.environ["DORM_HQ_Q_SKIP"] = "props"
+	hq_quality.apply(g)
+	kit_decor.prepare()
+	les.save_current_level()
+	log(f"저장 {MAP}(1단계 — 날개는 아직 짓는 곳에): 액터 {len(eas.get_all_level_actors())}개")
+
+
+if __name__ == "__main__" or "unreal" in sys.modules and not os.environ.get("DORM_FLOOR2_LIB"):
+	main()
