@@ -325,8 +325,139 @@ DAY_ZONES = (
 )
 
 
+# ---------- 7 둘레 소품 (ZZZ식 "좁은 곳에 정보를 꽉" — 가운데는 비우고 벽 둘레만, ref-stylized-realism §5-5 ⑦) ----------
+# (라벨, 모델 폴더, x, y, z, yaw, 목표 높이 cm) — 자리는 편집기에서 뽑은 실제 벽·물건 위치 기준(12-01)
+PROPS = (  # (라벨, 모델 폴더, x, y, z, yaw, 목표 높이 cm, 벽에 붙이기 {축: (min|max, 벽면 좌표)}, 위에 올릴 받침 라벨)
+	("Q_Broom", "wooden_broom", -488.0, -228.0, 0.0, 0.0, 125.0, {"x": ("min", -500.0), "y": ("min", -249.0)}, None),  # 현관문 옆 구석
+	("Q_WashBasket", "wicker_basket_01", 842.0, 300.0, 0.0, 10.0, 32.0, {"x": ("min", 822.0)}, None),  # 세면실 서쪽 벽(타일 면 x≈820)
+	("Q_WashToiletry", "sf_toiletry_pastel", 842.0, 300.0, 0.0, 0.0, 14.0, None, "Q_WashBasket"),
+	("Q_WashLaundry", "sf_laundry_basket", 845.0, 420.0, 0.0, -20.0, 45.0, {"x": ("min", 822.0)}, None),
+	("Q_CorrPlant", "potted_plant_02", 760.0, -92.0, 0.0, 30.0, 80.0, {"y": ("min", -118.0)}, None),  # 복도 남쪽 창가
+)
+
+
+# 택배 상자 — cardboard_box 모델은 납작하게 펼친 판이라(12-01 가까이 찍기) 깎은 상자 + 골판지 색 + 테이프로 만듦
+# (라벨, x, y, 받침 라벨 또는 None, yaw, (가로, 세로, 높이) cm) — 뒷면은 현관 남쪽 벽(y −249)에 붙임
+PARCELS = (
+	("Q_Parcel_0", -110.0, -228.0, None, 4.0, (44.0, 34.0, 30.0)),    # 현관 게시판(택배 공지) 아래
+	("Q_Parcel_1", -165.0, -232.0, None, -7.0, (30.0, 24.0, 20.0)),
+	("Q_Parcel_2", -108.0, -230.0, "Q_Parcel_0", 14.0, (26.0, 20.0, 14.0)),
+)
+
+
+def parcels():
+	import hq_finish
+	card = hq_finish._mat("M_HQ_Cardboard", (0.47, 0.33, 0.20), 0.88)
+	tape = hq_finish._mat("M_HQ_ParcelTape", (0.55, 0.45, 0.30), 0.35)
+	label_mat = hq_finish._mat("M_HQ_ParcelLabel", (0.82, 0.82, 0.80), 0.6)
+	top = {}
+	for label, x, y, on, yaw, (w, d, h) in PARCELS:
+		z0 = top.get(on, 0.0)
+		sm = _bevel_mesh(w, d, h, 0.6, 2)
+		a = eas.spawn_actor_from_object(sm, unreal.Vector(x, y, z0 + h / 2), unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw))
+		a.set_actor_label(label)
+		a.set_folder_path("HQ/Quality")
+		a.static_mesh_component.set_material(0, card)
+		if on is None:  # 뒷면을 벽에
+			lo, hi = _group_bounds([a])
+			a.set_actor_location(a.get_actor_location() + unreal.Vector(0, -249.0 - lo[1], 0), False, False)
+		c = a.get_actor_location()
+		t = eas.spawn_actor_from_object(_bevel_mesh(6.0, d + 0.4, 0.3, 0.1, 0), unreal.Vector(c.x, c.y, c.z + h / 2 + 0.1), unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw))
+		t.set_actor_label(label + "_Tape")
+		t.set_folder_path("HQ/Quality")
+		t.static_mesh_component.set_material(0, tape)
+		t.static_mesh_component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+		lb = eas.spawn_actor_from_object(_bevel_mesh(10.0, 7.0, 0.2, 0.1, 0), unreal.Vector(c.x + 0.25 * w, c.y + 0.2 * d, c.z + h / 2 + 0.15), unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw + 8))
+		lb.set_actor_label(label + "_Label")
+		lb.set_folder_path("HQ/Quality")
+		lb.static_mesh_component.set_material(0, label_mat)
+		lb.static_mesh_component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+		top[label] = c.z + h / 2
+	log(f"택배 상자 {len(PARCELS)}개")
+
+
+def _group_bounds(acts):
+	lo, hi = [1e9] * 3, [-1e9] * 3
+	for a in acts:
+		o, e = a.get_actor_bounds(False)
+		for i, (c, h) in enumerate(((o.x, e.x), (o.y, e.y), (o.z, e.z))):
+			lo[i] = min(lo[i], c - h)
+			hi[i] = max(hi[i], c + h)
+	return lo, hi
+
+
+def props(g):
+	"""자리는 어림 → 놓은 뒤 실제 크기(경계)를 재서 뒷면을 벽면에 맞춤(처음엔 모델 바닥 크기를 몰라 벽 안으로 12~36 cm 들어갔음, 12-01 검사)"""
+	if not g or "put" not in g:
+		log("둘레 소품 건너뜀(짓기 스크립트 밖)")
+		return
+	for a in eas.get_all_level_actors():
+		if a.get_actor_label().startswith("Q_"):
+			eas.destroy_actor(a)
+	placed = {}
+	n = 0
+	for label, folder, x, y, z, yaw, h, snap, on in PROPS:
+		ms = g["ext"](folder)
+		if not ms:
+			continue
+		if on and on in placed:  # 받침 위 가운데
+			lo, hi = _group_bounds(placed[on])
+			x, y, z = (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, hi[2]
+		acts = g["put"](ms, x, y, z, yaw, label, h=h, folder="HQ/Quality")
+		if not acts:
+			continue
+		if snap:
+			lo, hi = _group_bounds(acts)
+			d = [0.0, 0.0, 0.0]
+			for ax, (side, v) in snap.items():
+				i = "xyz".index(ax)
+				d[i] = (v - lo[i]) if side == "min" else (v - hi[i])
+			for a in acts:
+				a.set_actor_location(a.get_actor_location() + unreal.Vector(*d), False, False)
+		placed[label] = acts
+		n += 1
+	parcels()
+	log(f"둘레 소품 {n}개")
+
+
+# ---------- 6 색 보정 LUT (tools/look/make_lut.py → assets/textures/lut/T_HQ_LUT_<N|A|B|C>.png) ----------
+LUT_DAY = os.environ.get("DORM_HQ_LUT", "")   # 비교 뒤 고른 것(빈칸 = 안 씀) — 게임 창 비교는 look_shots lut=<이름>:<세기>
+LUT_K = 1.0
+
+
+def import_luts():
+	src = os.path.normpath(os.path.join(unreal.Paths.project_dir(), "..", "assets", "textures", "lut"))
+	n = 0
+	for k in ("N", "A", "B", "C"):
+		f = os.path.join(src, f"T_HQ_LUT_{k}.png")
+		if not os.path.exists(f):
+			continue
+		t = unreal.AssetImportTask()
+		t.filename = f
+		t.destination_path = QDIR
+		t.automated = True
+		t.save = False
+		t.replace_existing = True
+		at.import_asset_tasks([t])
+		tex = unreal.load_asset(f"{QDIR}/T_HQ_LUT_{k}")
+		if tex is None:
+			continue
+		tex.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_COLOR_LOOKUP_TABLE)
+		eal.save_loaded_asset(tex)
+		n += 1
+	if LUT_DAY:
+		lut = unreal.load_asset(f"{QDIR}/T_HQ_LUT_{LUT_DAY}")
+		for a in eas.get_all_level_actors():
+			if isinstance(a, unreal.PostProcessVolume) and a.get_actor_label() == "PPV" and lut:
+				s = a.settings
+				_pset(s, "color_grading_lut", lut)
+				_pset(s, "color_grading_intensity", LUT_K)
+				a.set_editor_property("settings", s)
+	log(f"색 보정 LUT {n}개 가져옴 · 낮 = {LUT_DAY or '안 씀'}")
+
+
 def apply(g=None):
-	for part, fn in (("lumen", lumen_retune), ("bevel", bevel_boxes), ("light", light_contact), ("macro", macro_surface), ("post", post), ("detail", detail_prep)):
+	for part, fn in (("props", lambda: props(g)), ("lumen", lumen_retune), ("bevel", bevel_boxes), ("light", light_contact), ("macro", macro_surface), ("post", post), ("detail", detail_prep), ("lut", import_luts)):
 		if _skip(part):
 			log(f"{part} 건너뜀")
 			continue
@@ -346,6 +477,7 @@ WALL_DETAILS = (
 	("Det_Outlet_Corr", "outlet", 320.0, 0.0, 32.0, "+y"),     # 복도 북쪽 벽 아래
 	("Det_Switch_Entry", "switch", -455.0, 120.0, 120.0, "+y"),  # 현관 북쪽 벽, 현관문 옆
 )
+GRIME_OPACITY = 0.0  # 손때 — 0.2로 넣어 보니 손바닥 모양이 또렷해 낮에 "유령 손자국"처럼 보여 끔(12-01, 밤 연출 후보로 남김) · — 낮 판에서 때 데칼(D_*)은 "밝은 원목 위 갈색 페인트 자국"이라 뺐음(hq_stylized) → 크림 회벽 스위치 둘레만 아주 옅게
 DIRV = {"+x": (1, 0), "-x": (-1, 0), "+y": (0, 1), "-y": (0, -1)}
 
 
@@ -386,6 +518,13 @@ def detail_prep():
 	hq_finish._mat("M_HQ_OutletHole", (0.03, 0.03, 0.03), 0.7)
 	for d in _detail_dims():
 		_bevel_mesh(round(d[0], 1), round(d[1], 1), round(d[2], 1), round(min(0.3, min(d) * 0.2), 1), 2)
+	src = unreal.load_asset("/Game/Ext/Decals/hand_smear/MI_hand_smear")
+	if src is not None:
+		p = f"{QDIR}/MI_Q_HandSmear"
+		mi = unreal.load_asset(p) if eal.does_asset_exist(p) else at.create_asset("MI_Q_HandSmear", QDIR, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+		mel.set_material_instance_parent(mi, src)
+		mel.set_material_instance_scalar_parameter_value(mi, "Opacity", GRIME_OPACITY)
+		eal.save_loaded_asset(mi)
 	log("스위치·콘센트 메시·재질 준비")
 
 
@@ -440,6 +579,14 @@ def wall_details():
 		c = (p.x - d[0] * T / 2, p.y - d[1] * T / 2, z)
 		_box(label, c, dims, plastic)
 		if kind == "switch":
+			grime = unreal.load_asset(f"{QDIR}/MI_Q_HandSmear") if GRIME_OPACITY > 0 else None
+			if grime is not None:
+				yaw = {(1, 0): 0.0, (-1, 0): 180.0, (0, 1): 90.0, (0, -1): -90.0}[d]
+				dc = eas.spawn_actor_from_class(unreal.DecalActor, unreal.Vector(p.x, p.y, z - 2.0), unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw))
+				dc.set_actor_label(label + "_Grime")
+				dc.set_folder_path("HQ/Detail")
+				dc.decal.set_decal_material(grime)
+				dc.decal.set_editor_property("decal_size", unreal.Vector(4.0, 10.0, 14.0))
 			rd = (0.7, 2.6, 4.6) if d[0] else (2.6, 0.7, 4.6)
 			_box(label + "_Rocker", (p.x - d[0] * (T + 0.3), p.y - d[1] * (T + 0.3), z + 0.4), rd, plastic)
 		else:

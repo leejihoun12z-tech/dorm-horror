@@ -1,7 +1,7 @@
 """룩 기준 잡기(look §15-17): 게임 창(-game)에서 정해진 자리들을 조건별로 찍는다 — 사용자가 실제로 보는 화면.
 캡처(SceneCapture)는 Lumen 간접광·안개가 덜 나와 밝기를 재는 데 못 씀(look §15-12).
 실행: UnrealEditor.exe <uproject> /Game/Maps/HQ_Slice -game -windowed -ResX=1600 -ResY=900 -ExecCmds="py <이 파일>"
-환경 변수 DORM_LOOK_VARIANTS = "이름:설정,설정;이름:…"  설정 = mood=<day|night|liminal> · cmd=<콘솔 명령, 여러 개는 |로> · bias=<EV> · night · flash · sky=<배> · fluo=<배> · lamp=<배> · sun=<배> · room=<201호 안 빛 배> · toe=<톤 곡선 어두운 끝> · gi=<간접광 배(후처리 indirect_lighting_intensity)> · settle=<찍기 전 기다릴 초(경로 추적은 길게)> · hide=<라벨 앞글자, 여러 개는 |로 — 그 빛·물건 숨김>
+환경 변수 DORM_LOOK_VARIANTS = "이름:설정,설정;이름:…"  설정 = mood=<day|night|liminal> · cmd=<콘솔 명령, 여러 개는 |로> · bias=<EV> · night · flash · sky=<배> · fluo=<배> · lamp=<배> · sun=<배> · room=<201호 안 빛 배> · toe=<톤 곡선 어두운 끝> · gi=<간접광 배(후처리 indirect_lighting_intensity)> · lut=<이름>:<세기>(/Game/Ext/HQ/Quality/T_HQ_LUT_<이름>, 낮 PPV만) · settle=<찍기 전 기다릴 초(경로 추적은 길게)> · hide=<라벨 앞글자, 여러 개는 |로 — 그 빛·물건 숨김>
 결과: Saved/Screenshots/WindowsEditor/ScreenShot*.png(찍은 순서) + 로그 [DormLook] <번호> <변형> <자리> + [DormLookFps] <변형> <자리> <ms> <fps>(찍기 전 1.5초 평균 프레임)
 밝기 재기: python -I tools/look/look_metrics.py <스샷 폴더> <로그>
 """
@@ -79,6 +79,13 @@ def apply(c, opts):
 					o["gi_" + a.get_name()] = s.indirect_lighting_intensity
 				s.override_indirect_lighting_intensity = True
 				s.indirect_lighting_intensity = float(opts["gi"])
+			if "lut" in opts and a.get_name() and ("PPV" == (a.get_actor_label() if hasattr(a, "get_actor_label") else "")):
+				nm_, _, k_ = opts["lut"].partition(":")
+				lut = unreal.load_asset(f"/Game/Ext/HQ/Quality/T_HQ_LUT_{nm_}") if nm_ != "0" else None
+				s.override_color_grading_lut = lut is not None
+				s.color_grading_lut = lut
+				s.override_color_grading_intensity = True
+				s.color_grading_intensity = float(k_ or 1.0)
 			if "toe" in opts:  # 톤 곡선 어두운 끝(높을수록 진함, 기본 0.55)
 				s.override_film_toe = True
 				s.film_toe = float(opts["toe"])
