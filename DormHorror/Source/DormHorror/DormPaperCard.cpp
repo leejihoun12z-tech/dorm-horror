@@ -73,10 +73,31 @@ void ADormPaperCard::OnConstruction(const FTransform& Transform)
 void ADormPaperCard::SetGlow(float Value)
 {
 	GlowWanted = Value;
-	if (Mid)
+	if (Mid && !bTalking)
 	{
+		GlowNow = Value;
 		Mid->SetScalarParameterValue(TEXT("Glow"), Value);
 	}
+}
+
+void ADormPaperCard::UpdateGlow(float DeltaSeconds)
+{
+	// 대화 중엔 TalkGlow까지 올리고 끝나면 분위기 값으로. 다 닿으면 더 안 바꿈(매 틱 재질 값 바꾸기는 TSR이 끎 — 0.5초 남짓만)
+	if (!Mid || GlowWanted < 0.f)
+	{
+		return;
+	}
+	const float GlowGoal = bTalking ? FMath::Max(GlowWanted, TalkGlow) : GlowWanted;
+	if (FMath::IsNearlyEqual(GlowNow, GlowGoal, 0.0005f))
+	{
+		return;
+	}
+	GlowNow = GlowNow < 0.f ? GlowGoal : FMath::FInterpTo(GlowNow, GlowGoal, DeltaSeconds, TalkGlowSpeed);
+	if (FMath::IsNearlyEqual(GlowNow, GlowGoal, 0.002f))
+	{
+		GlowNow = GlowGoal;
+	}
+	Mid->SetScalarParameterValue(TEXT("Glow"), GlowNow);
 }
 
 void ADormPaperCard::BeginPlay()
@@ -102,6 +123,7 @@ void ADormPaperCard::BeginPlay()
 			Mid->SetScalarParameterValue(TEXT("Tilt"), 0.f);
 			if (GlowWanted >= 0.f)
 			{
+				GlowNow = GlowWanted;
 				Mid->SetScalarParameterValue(TEXT("Glow"), GlowWanted);
 			}
 		}
@@ -305,6 +327,7 @@ void ADormPaperCard::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	Clock += DeltaSeconds;
+	UpdateGlow(DeltaSeconds);
 
 	// 다가가면 팝업 · 가까이 가면 인사
 	const float D = DistanceToViewer();

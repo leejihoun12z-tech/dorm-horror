@@ -30,7 +30,7 @@ struct FDormTalkLine
  * 재질 손잡이: SX·SY(발 기준 가로·세로 늘이기) · Tilt(발 기준 기울기, 라디안) · HalfH(카드 반 높이 cm).
  * 값은 전부 [작업값] — 사용자 걸어 보기로 고친다.
  */
-UCLASS()
+UCLASS(Config = Game)
 class DORMHORROR_API ADormPaperCard : public AActor
 {
 	GENERATED_BODY()
@@ -202,6 +202,15 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Card")
 	void SetGlow(float Value);
 
+	/** 대화하는 동안 자체 밝기 최소값 — 밤에 빛 없는 데서 말 걸어도 얼굴이 보이게 [작업값, 사용자 12-02 "그냥 대화하면 아예 안 보여"].
+	 *  분위기 밝기(낮 0.18)가 이보다 크면 그대로. 대화가 시작되면 서서히 올라가고 끝나면 돌아감 */
+	UPROPERTY(EditAnywhere, Config, Category = "Card|Talk")
+	float TalkGlow = 0.12f;
+
+	/** 대화 밝기가 따라가는 빠르기 */
+	UPROPERTY(EditAnywhere, Config, Category = "Card|Talk")
+	float TalkGlowSpeed = 4.f;
+
 	/** 그림 바꾸기: 카드를 가로로 접었다가 새 그림으로 펴기(약 0.2초) */
 	UFUNCTION(BlueprintCallable, Category = "Card")
 	void SwapPicture(UTexture2D* NewPicture);
@@ -223,6 +232,9 @@ private:
 
 	/** 0 이상이면 플레이 시작 때 재질 Glow를 이 값으로(게임 모드가 카드보다 먼저 분위기를 정할 수 있어서) */
 	float GlowWanted = -1.f;
+	/** 재질에 지금 들어가 있는 Glow(대화 때 TalkGlow 쪽으로 서서히) */
+	float GlowNow = -1.f;
+	void UpdateGlow(float DeltaSeconds);
 
 	FVector Home = FVector::ZeroVector;
 	int32 Target = 0;

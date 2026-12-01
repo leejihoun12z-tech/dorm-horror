@@ -26,12 +26,12 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Dorm")
 	EDormMood GetMood() const { return Mood; }
 
-	/** 카드 자체 밝기(Glow) — 낮엔 그림이 죽지 않게, 밤엔 어둠 속에서 혼자 빛나 보이지 않게 끔 [작업값, look §15-18] */
+	/** 카드 자체 밝기(Glow) — 낮엔 그림이 죽지 않게. 밤은 아주 약하게(0이면 빛 없는 데서 아예 안 보임 — 사용자 12-02 "진짜 조금만 밝게") [작업값, look §15-18] */
 	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Mood")
 	float CardGlowDay = 0.18f;
 
 	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Mood")
-	float CardGlowNight = 0.0f;
+	float CardGlowNight = 0.04f;
 
 	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Mood")
 	float CardGlowLiminal = 0.18f;
