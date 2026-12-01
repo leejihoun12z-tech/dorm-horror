@@ -53,6 +53,44 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card|Views")
 	TArray<TObjectPtr<UTexture2D>> Views;
 
+	/**
+	 * 표정(2026-12-02 사용자 「엔진 연결」, art-production-plan §4): 앞 그림(Views[0])을 표정별 카드로 바꿔 끼움.
+	 * 이름 = neutral · smile · laugh · laugh_burst · shy · surprised · angry · sad · flustered · scared.
+	 * 표정 카드는 앞 그림과 크기·외곽이 같아서 접기 없이 그림만 바로 바꿈. 옆·뒤 그림일 땐 안 보임(얼굴이 안 보이는 방향).
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card|Face")
+	TMap<FName, TObjectPtr<UTexture2D>> Faces;
+
+	/** 호감도. SmileAffinity 이상이면 평소 얼굴이 neutral → smile [작업값] */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card|Face")
+	int32 Affinity = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card|Face")
+	int32 SmileAffinity = 3;
+
+	/** 지금 띄운 표정(None = 평소 얼굴). 편집기에서 바꾸면 바로 보임 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card|Face")
+	FName Expression;
+
+	/** 시험용: 가까이(GreetDistance) 있는 동안 표정을 차례로 돌려 보여 줌(걸어 보기 확인용, 대화 시스템이 생기면 끔) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card|Face")
+	bool bDemoFaces = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card|Face")
+	float DemoFaceSeconds = 1.4f;
+
+	/** 표정 바꾸기. Seconds > 0이면 그 뒤 평소 얼굴로 돌아감. None = 평소 얼굴 */
+	UFUNCTION(BlueprintCallable, Category = "Card|Face")
+	void SetExpression(FName Name, float Seconds = 0.f);
+
+	/** 호감도 바꾸기(평소 얼굴이 바뀔 수 있음) */
+	UFUNCTION(BlueprintCallable, Category = "Card|Face")
+	void SetAffinity(int32 Value);
+
+	/** 지금 평소 얼굴 이름(neutral/smile) */
+	UFUNCTION(BlueprintPure, Category = "Card|Face")
+	FName RestingFace() const;
+
 	/** 방향 그림이 바뀌는 경계(도). 앞 = ±ViewHalfAngle, 뒤 = 180 ± (180 - ViewHalfAngle) 밖 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Card|Views")
 	float ViewHalfAngle = 45.f;
@@ -168,6 +206,15 @@ private:
 	float BodyYaw = 0.f;
 	int32 ViewIndex = 0;
 	float PendingAspect = -1.f;
+
+	float ExpressionLeft = -1.f;
+	float DemoT = 0.f;
+	int32 DemoIndex = 0;
+
+	/** 앞 그림 자리에 지금 띄울 그림(표정 카드가 있으면 그것, 없으면 Views[0]/Front) */
+	UTexture2D* FrontPicture() const;
+	/** 앞 그림을 보고 있으면 표정 그림을 바로 반영 */
+	void RefreshFace();
 
 	/** 몸 방향과 플레이어 쪽 방향으로 4면 중 하나 고르기 */
 	int32 PickView(float RelDeg) const;

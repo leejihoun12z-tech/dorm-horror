@@ -8,6 +8,11 @@ python -I tools/dev/make_cast_cards.py <원본 폴더> <출력 폴더>
   → card_<key>_front · _vleft · _vright · _back.png + cards_4view.json(크기 · 앞 그림 대비 사람 키 비율)
   vleft = 각도 LoRA 「left side view」(카메라가 캐릭터 왼쪽) 그림, vright = 「right side view」. 게임에서 어느 쪽에 쓰는지는 C++ ADormPaperCard가 정한다.
 옛 한 장 카드(card_<key>.png, 11-30 임시)는 그대로 둔다(되돌릴 때 씀).
+
+표정 (2026-12-02 사용자 「엔진 연결」): `--faces` → card_<key>_face_<표정>.png (앞 그림과 같은 크기·같은 오림)
+  표정 그림(main_base_20261130/expressions/<이름>/<표정>.png)은 앞 그림과 픽셀 자리가 같고 얼굴만 다름 →
+  앞 그림을 한 번 오려(rembg) 그 알파·자르기 상자를 그대로 씀 = 표정을 바꿔도 카드 외곽이 1px도 안 흔들림.
+  python -I tools/dev/make_cast_cards.py <원본 폴더> <출력 폴더> --faces
 """
 import json
 import sys
@@ -49,8 +54,30 @@ def cut_out(ses, path: Path) -> Image.Image:
 	return cut.crop(cut.getbbox())  # 발 = 그림 맨 아래
 
 
+FACES = ("neutral", "smile", "laugh", "laugh_burst", "shy", "surprised", "angry", "sad", "flustered", "scared")
+
+
+def faces(ses, src: Path, dst: Path) -> None:
+	for key, folder in CHARS.items():
+		front = Image.open(src / FV / folder / "front.png").convert("RGB")
+		cut = remove(front, session=ses)
+		a = cut.split()[3].point(lambda v: 0 if v < 24 else v)
+		box = a.getbbox()
+		for e in FACES:
+			p = src / "main_base_20261130" / "expressions" / key / f"{e}.png"
+			im = Image.open(p).convert("RGB")
+			im.putalpha(a)
+			out = card(im.crop(box))
+			out.save(dst / f"card_{key}_face_{e}.png", optimize=True)
+		print(key, "faces", len(FACES), out.size, flush=True)
+
+
 def main() -> None:
 	src, dst = Path(sys.argv[1]), Path(sys.argv[2])
+	if "--faces" in sys.argv:
+		dst.mkdir(parents=True, exist_ok=True)
+		faces(new_session("isnet-anime"), src, dst)
+		return
 	dst.mkdir(parents=True, exist_ok=True)
 	ses = new_session("isnet-anime")
 	info = {}

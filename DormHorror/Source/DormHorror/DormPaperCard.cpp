@@ -61,9 +61,9 @@ void ADormPaperCard::OnConstruction(const FTransform& Transform)
 	if (CardMaterial)
 	{
 		Mid = UMaterialInstanceDynamic::Create(CardMaterial, this);
-		if (Front)
+		if (UTexture2D* Pic = Faces.Num() > 0 ? FrontPicture() : Front.Get())
 		{
-			Mid->SetTextureParameterValue(TEXT("Card"), Front);
+			Mid->SetTextureParameterValue(TEXT("Card"), Pic);
 		}
 		CardMesh->SetMaterial(0, Mid);
 	}
@@ -87,9 +87,9 @@ void ADormPaperCard::BeginPlay()
 	if (CardMaterial)
 	{
 		Mid = CardMesh->CreateDynamicMaterialInstance(0, CardMaterial);
-		if (Mid && Front)
+		if (UTexture2D* Pic = Faces.Num() > 0 ? FrontPicture() : Front.Get(); Mid && Pic)
 		{
-			Mid->SetTextureParameterValue(TEXT("Card"), Front);
+			Mid->SetTextureParameterValue(TEXT("Card"), Pic);
 		}
 		if (Mid)
 		{
@@ -156,7 +156,7 @@ void ADormPaperCard::ShowView(int32 Index, bool bAnimate)
 		return;
 	}
 	ViewIndex = Index;
-	UTexture2D* Tex = Views[Index];
+	UTexture2D* Tex = Index == 0 ? FrontPicture() : Views[Index].Get();
 	const float NewAspect = Tex->GetSizeY() > 0 ? float(Tex->GetSizeX()) / float(Tex->GetSizeY()) : Aspect;
 	if (bAnimate)
 	{
@@ -170,6 +170,55 @@ void ADormPaperCard::ShowView(int32 Index, bool bAnimate)
 	{
 		Mid->SetTextureParameterValue(TEXT("Card"), Tex);
 	}
+}
+
+FName ADormPaperCard::RestingFace() const
+{
+	return Affinity >= SmileAffinity ? FName(TEXT("smile")) : FName(TEXT("neutral"));
+}
+
+UTexture2D* ADormPaperCard::FrontPicture() const
+{
+	const FName Want = Expression.IsNone() ? RestingFace() : Expression;
+	if (const TObjectPtr<UTexture2D>* Found = Faces.Find(Want))
+	{
+		if (*Found)
+		{
+			return Found->Get();
+		}
+	}
+	if (Views.Num() > 0 && Views[0])
+	{
+		return Views[0].Get();
+	}
+	return Front.Get();
+}
+
+void ADormPaperCard::RefreshFace()
+{
+	if (ViewIndex != 0 && Views.Num() > 0)
+	{
+		return;   // 옆·뒤 그림이면 얼굴이 안 보임 → 앞으로 돌아올 때 FrontPicture()로
+	}
+	UTexture2D* Pic = FrontPicture();
+	if (Pic && Mid && SwapT < 0.f)
+	{
+		Front = Pic;
+		Mid->SetTextureParameterValue(TEXT("Card"), Pic);   // 표정 카드는 외곽이 같아 접기 없이 바로
+	}
+}
+
+void ADormPaperCard::SetExpression(FName Name, float Seconds)
+{
+	Expression = Name;
+	ExpressionLeft = (Seconds > 0.f && !Name.IsNone()) ? Seconds : -1.f;
+	RefreshFace();
+}
+
+void ADormPaperCard::SetAffinity(int32 Value)
+{
+	Affinity = Value;
+	RefreshFace();
 }
 
 FVector ADormPaperCard::PointWorld(int32 Index) const
@@ -250,6 +299,37 @@ void ADormPaperCard::Tick(float DeltaSeconds)
 	else if (bGreeted && D > GreetDistance * 2.f)
 	{
 		bGreeted = false;
+	}
+
+	// 표정: 정해진 시간이 지나면 평소 얼굴로 · 시험용 돌려 보기
+	if (ExpressionLeft > 0.f)
+	{
+		ExpressionLeft -= DeltaSeconds;
+		if (ExpressionLeft <= 0.f)
+		{
+			SetExpression(NAME_None);
+		}
+	}
+	if (bDemoFaces && Faces.Num() > 0 && !bHiddenCard)
+	{
+		if (D < GreetDistance)
+		{
+			DemoT += DeltaSeconds;
+			if (DemoT >= DemoFaceSeconds)
+			{
+				DemoT = 0.f;
+				TArray<FName> Keys;
+				Faces.GetKeys(Keys);
+				Keys.Sort(FNameLexicalLess());
+				DemoIndex = (DemoIndex + 1) % Keys.Num();
+				SetExpression(Keys[DemoIndex]);
+			}
+		}
+		else if (!Expression.IsNone())
+		{
+			DemoT = 0.f;
+			SetExpression(NAME_None);
+		}
 	}
 
 	// 걷기: 집 → 점1 → … → 집

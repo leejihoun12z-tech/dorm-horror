@@ -443,6 +443,14 @@ _답은 번호마다 "추천대로 / 다르게 / 나중에"면 된다._
 - 맵(HQ_Slice): 6명 — 장산범(복도 입구)·강시(복도 끝) 추가, `CAST`에 몸 방향. 카드만 다시 놓기 `-ExecutePythonScript=DormHorror/Scripts/dev/replace_cards.py` · 확인 찍기 `-ExecCmds="py DormHorror/Scripts/dev/shoot_cards_4view.py"` → `Saved/Screenshots/WindowsEditor/card4view/`.
 - 관찰(편집기 플레이 캡처): 장산범 둘레 네 자리에서 앞·오른쪽(화면 오른쪽을 봄)·왼쪽(화면 왼쪽을 봄)·뒤 그림이 맞게 나옴 · 옆 1.5 m에 서 있으면 몸이 돌아 앞 그림으로 바뀜. 조작감·뒤집기 빠르기는 사용자 걸어 보기 전.
 
+**표정 카드 v1 (2026-12-02, 사용자 「엔진 연결」) [작업값·관찰]**
+![팔척·장산범 앞에서 표정을 바꿔 찍음](img/paper_puppet_ue_20261202/card_faces.jpg)
+- 그림: 아트 채팅 메인 6명 × 10표정(`art-production-plan-20261201.md` §4: neutral 기본 · smile 미소 · laugh 환한 웃음 · laugh_burst 빵 터짐 · shy · surprised · angry · sad · flustered · scared) → `tools/dev/make_cast_cards.py --faces`가 `card_<이름>_face_<표정>.png` 60장. 표정 그림은 앞 그림과 픽셀 자리가 같고 얼굴만 다름 → **앞 그림을 한 번만 오려(rembg) 그 알파·자르기 상자를 60장에 똑같이** = 표정을 바꿔도 카드 외곽이 안 흔들림(그래서 카드 뒤집기 없이 그림만 바로 바꿈).
+- C++ `ADormPaperCard`: `Faces`(표정 이름 → 카드) · `Expression`(None = 평소 얼굴) · `SetExpression(이름, 초)`(초 > 0이면 그 뒤 평소 얼굴로) · `Affinity`·`SmileAffinity`(3) → 평소 얼굴 = 호감도 3 이상이면 smile, 아니면 neutral(`RestingFace`) · 표정은 앞 그림일 때만(옆·뒤면 앞으로 돌아올 때 반영) · 시험용 `bDemoFaces`: 가까이(2.6 m) 있는 동안 1.4초마다 표정을 차례로(걸어 보기 확인용, 대화 시스템이 생기면 끔 — `paper_cards.DEMO_FACES`).
+- 맵: `paper_cards.place_cards()`가 표정 10장도 들여와 연결 · 카드만 다시 놓기 `Scripts/dev/replace_cards.py`.
+- 관찰(편집기 플레이 캡처 `Scripts/dev/shoot_cards_faces.py`): 팔척·장산범 앞에서 호감도 0 → 기본 · 호감도 5 → 미소 · 환한 웃음 · 빵 터짐 · 부끄러움 · 화남이 모두 바뀜(로그의 그림 이름도 일치). 옆 자리 장면은 2.6 m 안이라 몸이 플레이어 쪽으로 돌아 앞 그림 + 표정 그대로. 사람 걸어 보기 전.
+- 용량: 카드 폴더 56MB(표정 60장 각 약 600×2000). 늘어나면 얼굴 칸만 잘라 겹치는 방식으로 줄이기 [후보].
+
 **정할 것**
 1. 공통 상황 그림 목록 확정(위 8개 중 무엇을).
 2. 그림 만드는 길: 아트 채팅 ComfyUI(L5 그림체) + 같은 캐릭터 일관성 — 1명 10장 시험.

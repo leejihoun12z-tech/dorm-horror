@@ -31,6 +31,9 @@ CAST = (
 	("Card_Jiangshi", "jiangshi", 1150, -60, 165.0, 180.0),  # 강시 — 복도 끝 (12-01 추가)
 )
 VIEWS = ("front", "vleft", "vright", "back")   # C++ ADormPaperCard.Views 순서 (0 앞 · 1 오른쪽에서 봄 · 2 왼쪽에서 봄 · 3 뒤)
+# 표정 카드(12-02 「엔진 연결」, art-production-plan §4): card_<key>_face_<표정>.png → ADormPaperCard.Faces
+FACES = ("neutral", "smile", "laugh", "laugh_burst", "shy", "surprised", "angry", "sad", "flustered", "scared")
+DEMO_FACES = True   # 걸어 보기 확인용: 가까이 가면 표정을 차례로 돌려 보여 줌 [작업값] — 대화 시스템이 생기면 False
 
 # 걸어 다니는 카드: 카드 이름 → 액터 기준 점들(cm). 집 → 점 → … → 집 [작업값]
 WALK = {
@@ -179,11 +182,15 @@ def place_cards(card_dir=None):
 		return
 	texs = {}
 	views = {}
+	faces = {}
 	for label, key, *_ in CAST:
 		four = [os.path.join(card_dir, f"card_{key}_{v}.png") for v in VIEWS]
 		if all(os.path.exists(p) for p in four):   # 4면 카드(make_cast_cards.py 12-01)
 			views[key] = [import_card(p) for p in four]
 			texs[key] = views[key][0]
+			fp = {e: os.path.join(card_dir, f"card_{key}_face_{e}.png") for e in FACES}
+			if all(os.path.exists(p) for p in fp.values()):
+				faces[key] = {e: import_card(p) for e, p in fp.items()}
 			continue
 		png = os.path.join(card_dir, f"card_{key}.png")
 		if os.path.exists(png):
@@ -213,6 +220,9 @@ def place_cards(card_dir=None):
 			a.set_editor_property("patrol_points", [unreal.Vector(*p) for p in WALK.get(key, ())])
 			if key in views:
 				a.set_editor_property("views", views[key])
+			if key in faces:
+				a.set_editor_property("faces", {unreal.Name(e): t for e, t in faces[key].items()})
+				a.set_editor_property("demo_faces", DEMO_FACES)
 			a.set_actor_location(unreal.Vector(x, y, 0.0), False, False)  # set_editor_property가 구성(OnConstruction)을 다시 부름 · 위치도 한 번 더
 			a.set_actor_rotation(unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw), False)   # 몸 방향(4면 고르기 기준)
 		else:  # 빌드 전: 움직이지 않는 판
