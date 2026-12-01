@@ -151,3 +151,8 @@
 - 5명(뒤통수 입·쏙독새·초롱아귀·강시·장산범): smile = B 입 다문 미소 · laugh = 앞의 입 벌린 웃음(smile_alt/smile_open) · laugh_burst = 새로 GPT(눈 꼭 감은 곡선 + 웃음 눈물 + 크게 벌린 입, 6장 모두 1번에) · `expressions/<이름>/`에 넣음.
 - 팔척: laugh = 확정 웃음(이 보이는 웃음) · laugh_burst 새로 · **neutral·smile은 사용자 확인 대기** — 지금 neutral = 기준 그림(능글 미소)이라 「정적」이 아님 → 추천: neutral = `expr_gpt_20261201/hachi/base_1.png`(눈 뜸·입 다묾), smile = 기준 그림(팔척 특유의 능글 미소).
 - 비교판 `expr_gpt_20261201/smile_laugh_sheet.png`.
+- 12-02 사용자 「(뒤통수 입·장산범) 아래 입이 지워졌고 · 팔척·뒤통수 입 환한 웃음이 비웃음 같아」:
+  - 입 지워짐 원인 = 턱선을 지키려고 얼굴 타원 아래를 줄인 것(`PAD` 아래 음수) → 크게 벌린 입 아래쪽이 타원 밖 → 기준 그림 입으로 덮임. 고침 = 입 자리 타원(`MOUTH_OPEN`, 턱선 6px 위까지)을 늘 같이 끼움 → 뒤통수 입·장산범 표정·웃음 전부 다시 끼움(다시 받지 않음).
+  - 환한 웃음: 팔척(이 보이는 씩 웃음)·뒤통수 입(반쯤 감은 눈 + 벌린 입)이 능글·비웃음으로 읽힘 → GPT로 새로(「밝고 진심으로 기쁜, 눈 뜨고 반짝 · 입꼬리 양쪽 똑같이 · NOT smug/teasing/mocking」). 앞 판 = 팔척 `smile_alt/laugh_grin.png` · 뒤통수 입 `smile_alt/smile_open.png`. 비교 `laugh_fix_cmp.png`.
+- 12-02 사용자 「장산범 웃는 게 비웃는 거 같아」 → 팔척·뒤통수 입과 같은 요청문(+ 「NOT a smirk, a rare honest happy smile」)으로 장산범 환한 웃음 새로 · `expressions/jangsan/laugh.png` 바꿈(앞 판 = `smile_alt/smile_open.png`) · 비교 `laugh_fix_jangsan.png`.
+- **12-02 사용자 「그렇게」 → 팔척 neutral = `hachi/base_1`(눈 뜨고 입 다묾) · smile = 기준 그림(능글 미소) → 메인 6명 × 10장 확정** · 한 장 `expressions/_sheet.jpg` · 표정 자리·호감도 규칙은 `art-production-plan-20261201.md` §4.
