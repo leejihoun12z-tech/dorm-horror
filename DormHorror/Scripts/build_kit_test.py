@@ -60,8 +60,8 @@ def main():
 		kit_cells.corridor_cell(g, x, W, kind not in (None, "lounge", "stairs"), label, open_front=(kind == "lounge"), skip_north=(kind == "stairs"))
 		if kind == "stairs":
 			kit_cells.stair_cell(g, x, label)
-		elif kind == "wash":
-			kit_cells.wash_cell(g, x, label)
+		elif kind in kit_cells.WET:
+			kit_cells.wash_cell(g, x, label, kind)
 		elif kind:
 			kit_cells.room_cell(g, x, kind, label, rows)
 		x += W

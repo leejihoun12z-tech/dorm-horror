@@ -13,13 +13,14 @@ import unreal
 
 eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 D = 550.0                                  # 방 깊이
-WIDTH = {"single": 300.0, "double": 420.0, "wash": 420.0, "lounge": 300.0, "stairs": 420.0}
-DEPTH = {"single": D, "double": D, "wash": D, "lounge": 300.0, "stairs": D}  # 층 휴게 = 복도로 열린 얕은 칸(building-layout §19-3)
+WIDTH = {"single": 300.0, "double": 420.0, "wash": 420.0, "toilet": 420.0, "shower": 420.0, "lounge": 300.0, "stairs": 420.0}
+DEPTH = {"single": D, "double": D, "wash": D, "toilet": D, "shower": D, "lounge": 300.0, "stairs": D}
+WET = ("wash", "toilet", "shower")  # 물 쓰는 칸: wash = 고퀄 한 칸식 섞음 · toilet = 화장실·세면(칸 4·세면대 4) · shower = 샤워실(부스 4)  # 층 휴게 = 복도로 열린 얕은 칸(building-layout §19-3)
 FRONT_T = 18.0                             # 복도–방 벽 두께(앞벽 안쪽 면까지)
 FUR = "/Game/JapaneseFurniture_Modern/Assets"
 # 시험 맵(build_kit_test·finish_kit_test가 같이 씀): 칸 왼쪽 끝 x 5000부터(고퀄 한 칸 빛 배율 상자와 안 겹치게)
 TEST_X0 = 5000.0
-TEST_LAYOUT = (("K1", "single"), ("K2", "double"), ("K3", "stairs"), ("K4", "wash"), ("K5", "lounge"))
+TEST_LAYOUT = (("K1", "single"), ("K2", "double"), ("K3", "stairs"), ("K4", "toilet"), ("K5", "shower"), ("K6", "lounge"))
 
 
 def test_cells():
@@ -131,14 +132,15 @@ def room_cell(g, x0, kind, label, rows):
 	furnish(g, x0, kind, label, rows)
 
 
-def wash_cell(g, x0, label):
+def wash_cell(g, x0, label, kind="wash"):
 	"""세면·샤워·화장실 한 칸 — 고퀄 한 칸과 같은 함수(hq_spaces.washroom)를 칸 자리로 부름 + 앞벽 안쪽 타일·칠(고퀄 한 칸의 Wash_NorthIn 같은 것)"""
 	import hq_spaces
 	CW, CH = g["CW"], g["CH"]
-	W, Dd = WIDTH["wash"], DEPTH["wash"]
+	W, Dd = WIDTH[kind], DEPTH[kind]
 	F = f"Kit/{label}"
 	# 안쪽 동쪽 벽을 14 cm 당김: 옆 칸(방·휴게)의 스캔 옆벽 모듈이 이쪽으로 약 10 cm 튀어나와 세면대·거울이 벽에 박혔음(검사)
-	hq_spaces.washroom(g, X0=x0, Y1=CW / 2 + Dd, W=W - 14, sfx=f"_{label}", make_door=False, F=F)
+	hq_spaces.washroom(g, X0=x0, Y1=CW / 2 + Dd, W=W - 14, sfx=f"_{label}", make_door=False, F=F,
+		layout={"wash": "mixed", "toilet": "toilets", "shower": "showers"}[kind])
 	tile = hq_spaces._tinted_surface("MI_HQ_TileMint", "Surfaces/clean_white_tiles/MI_clean_white_tiles", hq_spaces.TILE_TINT)
 	paint = g["make_color_mat"]("M_HQ_WetPaint", (0.90, 0.89, 0.85), 0.6)
 	a, b = x0 + W / 2, x0 + W - 16  # 문(왼쪽 절반) 옆 벽 — 안쪽에 젖빛 창살(C_Transom)이 비쳤던 자리
@@ -319,6 +321,24 @@ COLORS = {"rose": (0.62, 0.36, 0.38), "lilac": (0.50, 0.44, 0.62), "mint": (0.40
 LIFE = "Kit_Life"  # 생활 흔적 표시 — moods()가 낮·밤에만 보이게(리미널에서 사라짐)
 
 
+def _fit_xy(acts, lo_t, hi_t):
+	"""묶음을 바닥 평면에서 목표 상자(lo_t..hi_t) 안으로 줄여 가운데 맞춤(늘리지는 않음, 높이는 그대로).
+	액터마다 yaw가 ±90이면 월드 x/y가 국소 y/x라 배율을 바꿔 줌. 중심 기준으로 위치도 같이 줄여 모양이 안 흐트러짐"""
+	import math
+	lo, hi = _bounds(acts)
+	k = [min(1.0, (hi_t[i] - lo_t[i]) / max(1e-3, hi[i] - lo[i])) for i in (0, 1)]
+	c = [(lo[i] + hi[i]) / 2 for i in (0, 1)]
+	ct = [(lo_t[i] + hi_t[i]) / 2 for i in (0, 1)]
+	for a in acts:
+		yaw = a.get_actor_rotation().yaw
+		swap = abs(math.sin(math.radians(yaw))) > 0.7
+		sc = a.get_actor_scale3d()
+		kx, ky = (k[1], k[0]) if swap else (k[0], k[1])  # 국소 x ← 월드 y (yaw ±90)
+		a.set_actor_scale3d(unreal.Vector(sc.x * kx, sc.y * ky, sc.z))
+		l = a.get_actor_location()
+		a.set_actor_location(unreal.Vector(ct[0] + (l.x - c[0]) * k[0], ct[1] + (l.y - c[1]) * k[1], l.z), False, False)
+
+
 def _tint(acts, color, parts):
 	"""이불처럼 무늬 있는 천의 색만 바꿈(hq_soft 이불과 같은 방법): parts = 바꿀 조각 이름"""
 	import hq_renovate as R
@@ -359,6 +379,11 @@ def furnish(g, x0, kind, label, rows):
 			upper = [m for m in dorm if m.get_name() in ("Object_6", "Object_8", "Object_10")]
 			low = g["place"](bunk, X - 107, Y + 6, 0, yaw, lb, folder=f"Kit/{label}")
 			up = g["place"](upper, X - 107, Y + 6, 100, yaw, lb + "_Upper", folder=f"Kit/{label}")
+			# 위층 침구 = 아래층 것 복사 → 위층 틀이 좁아 이불이 난간 사이로 삐져나왔음(사용자 12-01) → 아래층 침구 자리보다 사방 10 cm 안으로
+			low_bed = [a for a in low if a.static_mesh_component.static_mesh.get_name() in ("Object_6", "Object_8", "Object_10")]
+			if low_bed and up:
+				blo, bhi = _bounds(low_bed)
+				_fit_xy(up, (blo[0] + 10, blo[1] + 10), (bhi[0] - 10, bhi[1] - 10))  # 5 cm는 아직 난간에 걸쳤음(12-01)
 			cols = r["tint"].split("|") if r["tint"].strip() else []
 			for grp, col in zip((low, up), cols):  # 아래층·위층 이불 색(hq_soft: 무늬 있는 조각 = Object_6·Object_10)
 				_tint(grp, col, ("Object_6", "Object_10"))
@@ -390,6 +415,14 @@ def furnish(g, x0, kind, label, rows):
 				d[i] = (v - lo[i]) if side == "min" else (v - hi[i])
 			for a in acts:
 				a.set_actor_location(a.get_actor_location() + unreal.Vector(*d), False, False)
+		fit = (r.get("fit") or "").strip()
+		if acts and fit:  # 받침(침대 틀) 안쪽에 맞춰 줄임 — "라벨:여유cm"
+			base_lb, _, margin = fit.partition(":")
+			base = placed.get(base_lb)
+			if base:
+				m = float(margin or 0)
+				blo, bhi = _bounds(base)
+				_fit_xy(acts, (blo[0] + m, blo[1] + m), (bhi[0] - m, bhi[1] - m))
 		if acts and r["tint"].strip():
 			col, _, parts = r["tint"].partition(":")
 			_tint(acts, col, tuple(parts.split("|")) if parts else tuple(m.get_name() for m in ms))
@@ -450,7 +483,7 @@ def moods(g, cells, area):
 	mat = hq_spaces._special_mat("M_HQ_FootLamp", (1.0, 0.78, 0.50), 0.4, emissive=6.0)
 	wash_done = False
 	for label, x0, W, kind in cells:
-		if kind == "wash":  # 밤 = 세면실에 하나 남은 형광등(고퀄 한 칸 Night_WashLamp와 같은 값·이름 → 깜빡임·웅웅 소리가 붙음)
+		if kind in WET and not wash_done:  # 밤 = 세면실에 하나 남은 형광등(고퀄 한 칸 Night_WashLamp와 같은 값·이름 → 깜빡임·웅웅 소리가 붙음)
 			rl = L._spawn(unreal.RectLight, "Night_WashLamp" if not wash_done else f"Night_WashLamp_{label}", (x0 + W / 2, CW / 2 + 180, g["CH"] - 20), unreal.Rotator(roll=0.0, pitch=-90.0, yaw=0.0))
 			rc = rl.rect_light_component
 			rc.set_mobility(unreal.ComponentMobility.MOVABLE)

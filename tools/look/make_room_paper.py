@@ -287,6 +287,8 @@ def main():
 	poster_study(os.path.join(out, "poster_study.png"))
 	for i, (s_, g_) in enumerate((((250, 210, 200), (140, 180, 140)), ((180, 200, 230), (240, 230, 200)), ((230, 220, 250), (170, 150, 200))), start=3):
 		polaroid(os.path.join(out, f"polaroid_{i}.png"), s_, g_)
+	plate(os.path.join(out, "plate_toilet.png"), "화장실", "세면 · 칸 4")
+	plate(os.path.join(out, "plate_shower.png"), "샤워실", "06:00 ~ 24:00")
 	cols = ((240, 170, 180), (160, 200, 220), (190, 210, 160), (230, 190, 140), (200, 180, 230), (150, 200, 190))
 	doodles = ("heart", "star", "flower", "moon")
 	rng = random.Random(216)

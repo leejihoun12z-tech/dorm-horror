@@ -19,7 +19,7 @@ eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 les = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 LEVEL = os.environ.get("DORM_AUDIT_LEVEL", "/Game/Maps/HQ_Slice")
 # 검사 구역(x0,x1,y0,y1) — 고퀄 한 칸 기본 · 칸 키트 시험 맵(x 5000~) · 다른 맵은 DORM_AUDIT_AREA="x0,x1,y0,y1"
-AREA = tuple(float(v) for v in os.environ["DORM_AUDIT_AREA"].split(",")) if os.environ.get("DORM_AUDIT_AREA") else 	((4700.0, 7200.0, -260.0, 740.0) if LEVEL.endswith("Kit_Test") else (-520.0, 1220.0, -260.0, 740.0))
+AREA = tuple(float(v) for v in os.environ["DORM_AUDIT_AREA"].split(",")) if os.environ.get("DORM_AUDIT_AREA") else 	((4700.0, 7600.0, -260.0, 740.0) if LEVEL.endswith("Kit_Test") else (-520.0, 1220.0, -260.0, 740.0))
 OUT = os.environ.get("DORM_AUDIT_OUT", os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_saved_dir()), f"audit_{LEVEL.split('/')[-1]}.json"))
 STRUCT = ("W_", "R_", "End_", "Ceil_", "Floor", "Ground", "Roof", "Far_", "Out_", "Wash_Tile", "Wash_Paint", "Wash_Floor", "Wash_Ceil",
 	"Wash_BackOut", "Wash_EastOut", "Wash_Window", "Entry_Floor", "Entry_Wall", "Entry_Wain", "Entry_Corner", "Entry_WestWall", "Entry_WestTop",

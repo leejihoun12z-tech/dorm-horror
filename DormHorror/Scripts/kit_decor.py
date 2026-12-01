@@ -31,7 +31,7 @@ def _src_dir():
 def prepare():
 	import hq_decor
 	master = hq_decor._paper_master()
-	names = list(POSTERS + SHEETS + POLAROIDS) + ["plate_wash"] + [f"roomplate_{n}" for n in ROOMS] + [f"nametag_{n}_{k}" for n in ROOMS for k in range(2)]
+	names = list(POSTERS + SHEETS + POLAROIDS) + ["plate_wash", "plate_toilet", "plate_shower"] + [f"roomplate_{n}" for n in ROOMS] + [f"nametag_{n}_{k}" for n in ROOMS for k in range(2)]
 	n = 0
 	for nm in names:
 		png = os.path.join(_src_dir(), f"{nm}.png")
@@ -166,9 +166,47 @@ def decorate(cells, CW, D):
 				_plane(f"Dec_{label}_Plate", (x0 + dw / 2, CW / 2 - 0.9, 228), (0, -1), 30.0, 30.0 * ratio, mi)
 				made += 1
 			room_no += 1
-		elif kind == "wash":
-			mi, ratio = _mi("plate_wash")
+		elif kind in ("wash", "toilet", "shower"):
+			mi, ratio = _mi({"wash": "plate_wash", "toilet": "plate_toilet", "shower": "plate_shower"}[kind])
 			if mi:
 				_plane(f"Dec_{label}_Plate", (x0 + W / 4, CW / 2 - 0.9, 228), (0, -1), 34.0, 34.0 * ratio, mi)
 				made += 1
 	log(f"벽 꾸미기 {made}장 · 자리 못 찾음 {miss}")
+	curtains(world, cells, CW)
+
+
+def curtains(world, cells, CW):
+	"""창 커튼 막대를 실제 뒤 벽 면에 붙이고 커튼 윗단을 막대에 걸침(2단계 — 1단계에선 벽 면을 몰라 막대가 허공에 떴고 커튼도 막대와 떨어져 보였음, 사용자 12-01)"""
+	from kit_cells import DEPTH, _bounds
+	by = {}
+	for a in eas.get_all_level_actors():
+		by.setdefault(a.get_actor_label(), []).append(a)
+	n = 0
+	for label, x0, W, kind in cells:
+		rod = by.get(f"{label}_Curtain_Rod")
+		if not rod:
+			continue
+		rlo, rhi = _bounds(rod)
+		zr = (rlo[2] + rhi[2]) / 2
+		# 막대 양끝 근처 두 곳에서 뒤 벽(+y)까지 쏴서 가까운 면
+		hits = []
+		for fx in (0.2, 0.5, 0.8):
+			t = _trace(world, (rlo[0] + (rhi[0] - rlo[0]) * fx, CW / 2 + DEPTH[kind] / 2, zr), (0, 1))
+			if t is not None:
+				hits.append(t[4].y)
+		if not hits:
+			continue
+		wall = min(hits)
+		dy = (wall - 4.0) - (rlo[1] + rhi[1]) / 2  # 막대 가운데를 벽 면 4 cm 앞으로
+		for a in rod:
+			a.set_actor_location(a.get_actor_location() + unreal.Vector(0, dy, 0), False, False)
+		for side in ("L", "R"):
+			cur = by.get(f"{label}_Curtain_{side}")
+			if not cur:
+				continue
+			clo, chi = _bounds(cur)
+			d = unreal.Vector(0, (wall - 8.0) - chi[1], (rlo[2] + 1.0) - chi[2])  # 뒷면 = 벽 8 cm 앞 · 윗단 = 막대 아랫면 바로 위
+			for a in cur:
+				a.set_actor_location(a.get_actor_location() + d, False, False)
+		n += 1
+	log(f"커튼 막대 벽에 붙임 {n}곳")
