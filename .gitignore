@@ -26,3 +26,6 @@ __pycache__/
 
 # 확인용 임시 맵(모델 미리보기 등) — 커밋하지 않음(두 번 섞여 들어감)
 DormHorror/Content/Maps/Dev_*.umap
+
+# 패키징(쿠킹) 때 생기는 파일 순서 기록
+DormHorror/Build/Windows/FileOpenOrder/
