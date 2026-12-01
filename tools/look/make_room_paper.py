@@ -293,6 +293,10 @@ def main():
 	plate(os.path.join(out, "plate_storage.png"), "창고", "관계자 외 출입 금지")
 	plate(os.path.join(out, "plate_exit.png"), "비상계단", "평소 잠김")
 	plate(os.path.join(out, "plate_closet.png"), "청소실", "청소 도구")
+	for f, t, sub in (("plate_office", "사감실", "사감 · 08:00 ~ 22:00"), ("plate_shop", "매점", "08:00 ~ 22:00"), ("plate_laundry", "세탁실", "06:00 ~ 24:00"),
+			("plate_kitchen", "휴게실", "취사 · 05:00 ~ 24:00"), ("plate_toilet_m", "남자", "사감 · 방문객"), ("plate_toilet_w", "여자", "화장실"),
+			("plate_basement", "지하", "출입 금지"), ("plate_old", "제7호", "1979")):  # 1층(12-02)
+		plate(os.path.join(out, f + ".png"), t, sub)
 	cols = ((240, 170, 180), (160, 200, 220), (190, 210, 160), (230, 190, 140), (200, 180, 230), (150, 200, 190))
 	doodles = ("heart", "star", "flower", "moon")
 	rng = random.Random(216)

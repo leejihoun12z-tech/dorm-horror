@@ -32,7 +32,7 @@ def _src_dir():
 def prepare():
 	import hq_decor
 	master = hq_decor._paper_master()
-	names = list(POSTERS + SHEETS + POLAROIDS) + ["plate_wash", "plate_toilet", "plate_shower", "plate_lounge", "plate_storage", "plate_exit", "plate_closet"] + [f"roomplate_{n}" for n in ROOMS] + [f"nametag_{n}_{k}" for n in ROOMS for k in range(2)]
+	names = list(POSTERS + SHEETS + POLAROIDS) + ["plate_wash", "plate_toilet", "plate_shower", "plate_lounge", "plate_storage", "plate_exit", "plate_closet", "plate_office", "plate_shop", "plate_laundry", "plate_kitchen", "plate_toilet_m", "plate_toilet_w", "plate_basement", "plate_old"] + [f"roomplate_{n}" for n in ROOMS] + [f"nametag_{n}_{k}" for n in ROOMS for k in range(2)]
 	n = 0
 	for nm in names:
 		png = os.path.join(_src_dir(), f"{nm}.png")
@@ -256,7 +256,7 @@ def door_trims(world, cells, CW, CH=300.0):
 			eas.destroy_actor(a)
 	n = 0
 	for label, x0, W, kind in cells:
-		if kind not in ("single", "double") + WET and not (kind == "lounge" and label in doors):  # 휴게는 문이 있을 때만(2층 전체)
+		if label not in doors or kind == "locked":  # 문이 있는 칸만(트인 휴게 빼고) — 잠긴 방은 안이 안 보여 뺌
 			continue
 		a, b = door_span(x0, W, DOORW.get(label))  # 미닫이 문 = 칸 왼쪽 절반(옆 벽에서 DOOR_IN 띄움)
 		t = _trace(world, (b + 25, CW / 2 + 150, 150), (0, -1))

@@ -17,13 +17,15 @@ VIEWS = [  # 이름, x, y, yaw, pitch(눈높이 = 서 있는 높이)
 	("세면실", 900, 250, 45.0, -8.0),
 	("현관", -60, 0, 180.0, -5.0),
 ]
-# 자리 바꾸기: DORM_LOOK_VIEWS="이름:x,y,yaw,pitch;…" (없으면 위 다섯 자리)
+# 자리 바꾸기: DORM_LOOK_VIEWS="이름:x,y,yaw,pitch[,z];…" (없으면 위 다섯 자리 · z = 캐릭터 높이, 기본 100 — 2층은 440)
+VIEW_Z = {}
 if os.environ.get("DORM_LOOK_VIEWS"):
 	VIEWS = []
 	for chunk in [c for c in os.environ["DORM_LOOK_VIEWS"].split(";") if c]:
 		nm, _, nums = chunk.partition(":")
-		x, y, yaw, pitch = (float(v) for v in nums.split(","))
-		VIEWS.append((nm, x, y, yaw, pitch))
+		v = [float(t) for t in nums.split(",")]
+		VIEWS.append((nm, v[0], v[1], v[2], v[3]))
+		VIEW_Z[nm] = v[4] if len(v) > 4 else 100.0
 SETTLE = 2.5  # 자리 옮긴 뒤 Lumen·TSR이 자리 잡는 시간(초)
 
 st = {"t": 0.0, "i": 0, "phase": "boot", "variants": [], "orig": {}}
@@ -149,7 +151,7 @@ def tick(dt):
 	vname, opts = st["variants"][st["vi"]]
 	name, x, y, yaw, pitch = VIEWS[st["pi"]]
 	if st["phase"] == "place":
-		pawn.set_actor_location(unreal.Vector(x, y, 100), False, True)
+		pawn.set_actor_location(unreal.Vector(x, y, VIEW_Z.get(name, 100.0)), False, True)
 		pawn.get_controller().set_control_rotation(unreal.Rotator(roll=0.0, pitch=pitch, yaw=yaw))
 		st["phase"], st["t"], st["fr"] = "shoot", 0.0, []
 	elif st["phase"] == "shoot" and st["t"] <= float(opts.get("settle", SETTLE)):

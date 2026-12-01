@@ -71,7 +71,7 @@ def facade_windows(g, wn, off, z_floors, F):
 			n += 1
 
 
-def court(g):
+def court(g, z=None):
 	"""중정(1층 높이, 2층 복도 창에서 내려다봄): building-layout §19-2 — 낡은 벤치 · 마른 화단 · 배수구 · 빨래 건조대.
 	처음엔 땅만 있어 빈 공간이었음(사용자 12-02 "중정은 그냥 빈 공간이야?"). ㅁ자 자리 좌표로 바로 지음(날개처럼 돌리지 않음)"""
 	box, put, ext = g["box"], g["put"], g["ext"]
@@ -79,7 +79,7 @@ def court(g):
 	x0, x1 = RX + A, RX + B               # 중정 서·동 (UE X)
 	y0, y1 = RY - B, RY - A               # 중정 북·남 (UE Y)
 	cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-	z = -FH - 12                          # 땅 윗면
+	z = -FH - 12 if z is None else z      # 땅 윗면(2층 맵 = 1층 높이 · 1·2층 맵 = −12)
 	pave = g["make_color_mat"]("M_Court_Paving", (0.52, 0.50, 0.47), 0.85)
 	curb = g["make_color_mat"]("M_Court_Curb", (0.60, 0.58, 0.54), 0.9)
 	soil = g["make_color_mat"]("M_Court_Soil", (0.16, 0.12, 0.09), 1.0)

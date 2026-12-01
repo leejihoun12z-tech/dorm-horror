@@ -13,8 +13,9 @@ import unreal
 
 eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 D = 550.0                                  # 방 깊이
-WIDTH = {"single": 300.0, "double": 420.0, "wash": 420.0, "toilet": 420.0, "shower": 420.0, "lounge": 420.0, "stairs": 420.0}
-DEPTH = {"single": D, "double": D, "wash": D, "toilet": D, "shower": D, "lounge": D, "stairs": D}  # 층 휴게 4.2×5.5 — 실제 층 휴게실(TV·소파·탁자·냉장고·전자레인지·정수기, 사용자 12-01 "자료 찾아보고")
+WIDTH = {"single": 300.0, "double": 420.0, "wash": 420.0, "toilet": 420.0, "shower": 420.0, "lounge": 420.0, "stairs": 420.0,
+	"entry": 300.0, "office": 720.0, "shop": 1210.0, "laundry": 600.0, "kitchen": 1020.0}  # 1층(12-02): 현관 홀 · 사감실 2칸 · 매점 · 세탁실 · 휴게·취사실
+DEPTH = {k: D for k in WIDTH}  # 층 휴게 4.2×5.5 — 실제 층 휴게실(TV·소파·탁자·냉장고·전자레인지·정수기, 사용자 12-01 "자료 찾아보고")
 WET = ("wash", "toilet", "shower")  # 물 쓰는 칸: wash = 고퀄 한 칸식 섞음 · toilet = 화장실·세면(칸 4·세면대 4) · shower = 샤워실(부스 4)  # 층 휴게 = 복도로 열린 얕은 칸(building-layout §19-3)
 FRONT_T = 18.0                             # 복도–방 벽 두께(앞벽 안쪽 면까지)
 DOOR_IN = 28.0                             # 미닫이 문을 칸 왼쪽 끝(옆 벽)에서 띄우는 거리 — 처음(0)엔 왼쪽 문틀이 옆 벽(타일) 속에 묻혀 방 안에서 문짝이 벽을 뚫고 들어간 듯 보였음(사용자 12-01)
@@ -28,6 +29,9 @@ def door_span(x0, W, dw=None):
 WOVR = {}  # 칸 라벨 → 폭(층 짓기에서 모서리 칸처럼 표준 폭이 아닌 칸) — 없으면 WIDTH[종류]
 DOORW = {}  # 칸 라벨 → 문 폭(없으면 칸 절반) — 넓은 칸(휴게 7.9 m·비상계단)은 문을 좁게
 OPEN = set()  # 앞이 트인 칸(front_wall "open") — 방 쪽 앞벽 안쪽 면을 안 붙임
+FRONT_IN = {}  # 칸 라벨 → False면 방 쪽 앞벽 안쪽 면을 안 붙임(현관 홀 = 복도로 트임)
+BACK = {}  # 칸 라벨 → 뒤(바깥)벽 = "door"(현관 바깥문 자리 — 벽 모듈만 양옆에, 문은 kit_f1이 지음)
+NO_SIDE = set()  # (라벨, "West"|"East") — 그 옆벽 모듈을 안 놓음(사감실 창구 벽처럼 칸 함수가 직접 지음)
 
 
 def _w(label, kind):
@@ -138,33 +142,49 @@ def room_cell(g, x0, kind, label, rows):
 	s, sy = W / (2 * MOD), Dd / (nside * MOD)
 	y0 = CW / 2
 	folder = f"Kit/{label}"
-	if label not in OPEN:  # 앞이 트인 휴게(칸 키트 시험 맵)만 빼고 — 2층 전체 휴게는 벽 + 문(사용자 12-02 "뻥 뚫려 있어서 이상해")
+	if label not in OPEN and FRONT_IN.get(label, True):  # 앞이 트인 휴게(칸 키트 시험 맵)만 빼고 — 2층 전체 휴게는 벽 + 문(사용자 12-02 "뻥 뚫려 있어서 이상해")
 		db = door_span(x0, W, DOORW.get(label))[1]  # 문 오른쪽부터 칸 끝까지
 		place(mq("wall_wooden_modular_02"), db, y0 + FRONT_T, 0, 0, f"R_{label}_Front_in", scale=((x0 + W - db) / MOD, 1, 1), folder=folder)
 	for k in range(nside):
-		place(mq("wall_wooden_modular_01"), x0, y0 + sy * MOD * (k + 1), 0, -90, f"R_{label}_West_{k}", scale=(sy, 1, 1), folder=folder)
-		place(mq("wall_wooden_modular_01"), x0 + W, y0 + sy * MOD * k, 0, 90, f"R_{label}_East_{k}", scale=(sy, 1, 1), folder=folder)
-	place(mq("window_wood_modular"), x0 + s * MOD, y0 + Dd, 0, 180, f"R_{label}_Back_win", scale=(s, 1, 1), folder=folder)
-	place(mq("wall_wooden_modular_01"), x0 + 2 * s * MOD, y0 + Dd, 0, 180, f"R_{label}_Back_wall", scale=(s, 1, 1), folder=folder)
-	for i in range(2):
+		if (label, "West") not in NO_SIDE:
+			place(mq("wall_wooden_modular_01"), x0, y0 + sy * MOD * (k + 1), 0, -90, f"R_{label}_West_{k}", scale=(sy, 1, 1), folder=folder)
+		if (label, "East") not in NO_SIDE:
+			place(mq("wall_wooden_modular_01"), x0 + W, y0 + sy * MOD * k, 0, 90, f"R_{label}_East_{k}", scale=(sy, 1, 1), folder=folder)
+	# 뒤(바깥)벽: 창 + 벽 한 쌍을 폭에 맞춰 여러 번(넓은 1층 칸은 창 하나가 6 m로 늘어났음) · 현관은 바깥문 자리만 비움
+	npair = max(1, round(W / 420.0))
+	pw = W / npair
+	for i in range(npair):
+		sfx = "" if npair == 1 else str(i)
+		px = x0 + pw * i
+		if BACK.get(label) == "door":  # 현관: 가운데 바깥문(kit_f1.entry_cell) 양옆만 벽
+			a, b = x0 + W / 2 - 80, x0 + W / 2 + 80
+			place(mq("wall_wooden_modular_01"), a, y0 + Dd, 0, 180, f"R_{label}_Back_L", scale=((a - x0) / MOD, 1, 1), folder=folder)
+			place(mq("wall_wooden_modular_01"), x0 + W, y0 + Dd, 0, 180, f"R_{label}_Back_R", scale=((x0 + W - b) / MOD, 1, 1), folder=folder)
+			break
+		place(mq("window_wood_modular"), px + pw / 2, y0 + Dd, 0, 180, f"R_{label}_Back_win{sfx}", scale=(pw / 2 / MOD, 1, 1), folder=folder)
+		place(mq("wall_wooden_modular_01"), px + pw, y0 + Dd, 0, 180, f"R_{label}_Back_wall{sfx}", scale=(pw / 2 / MOD, 1, 1), folder=folder)
+	nx = max(2, round(W / 200.0))
+	for i in range(nx):
 		for j in range(2):
-			place(mq("ceiling_wooden_old_01")[:1], x0 + s * MOD * i, y0 + Dd / 2 * j, CH + 8, 0, f"R_{label}_Ceil_{i}{j}", scale=(s, Dd / 800.0, 1), folder=folder)
+			place(mq("ceiling_wooden_old_01")[:1], x0 + W / nx * i, y0 + Dd / 2 * j, CH + 8, 0, f"R_{label}_Ceil_{i}{j}", scale=(W / nx / MOD, Dd / 800.0, 1), folder=folder)
 	# 천장등(고퀄 한 칸 201호의 낮 실제 세기 ≈ 8 × 3 × 0.77)
 	lamp = unreal.load_asset(f"{FUR}/Light/SM_CeilingLight_01")
-	cx, cy = x0 + W / 2, y0 + Dd / 2
-	la = place(lamp, cx, cy, CH - 25, 0, f"{label}_Lamp", folder=folder)
-	top = _bounds(la)[1][2]
-	for a in la:  # 천장에 붙임(처음엔 천장 31 cm 아래 허공에 떠 있었음 — 검사 FLOAT)
-		a.static_mesh_component.set_cast_shadow(False)
-		a.set_actor_location(a.get_actor_location() + unreal.Vector(0, 0, CH + 6 - top), False, False)  # 천장 판 아랫면 = CH + 6
-	pl = eas.spawn_actor_from_class(unreal.PointLight, unreal.Vector(cx, cy, CH - 45))
-	pl.set_actor_label(f"{label}_LampLight")
-	pl.set_folder_path(folder)
-	c = pl.point_light_component
-	c.set_intensity(18.0 * max(1.0, W / 320.0))  # 넓은 방(2인실 4.2 m)은 더 — 처음 같은 세기에 2인실 문 쪽 L* 40
-	c.set_light_color(unreal.LinearColor(1.0, 0.90, 0.76, 1.0))
-	c.set_editor_property("source_radius", 12.0)
-	c.set_attenuation_radius(800.0)
+	for i in range(npair):  # 넓은 칸은 창 쌍마다 등 하나
+		sfx = "" if npair == 1 else str(i)
+		cx, cy = x0 + pw * (i + 0.5), y0 + Dd / 2
+		la = place(lamp, cx, cy, CH - 25, 0, f"{label}_Lamp{sfx}", folder=folder)
+		top = _bounds(la)[1][2]
+		for a in la:  # 천장에 붙임(처음엔 천장 31 cm 아래 허공에 떠 있었음 — 검사 FLOAT)
+			a.static_mesh_component.set_cast_shadow(False)
+			a.set_actor_location(a.get_actor_location() + unreal.Vector(0, 0, CH + 6 - top), False, False)  # 천장 판 아랫면 = CH + 6
+		pl = eas.spawn_actor_from_class(unreal.PointLight, unreal.Vector(cx, cy, CH - 45))
+		pl.set_actor_label(f"{label}_LampLight{sfx}")
+		pl.set_folder_path(folder)
+		c = pl.point_light_component
+		c.set_intensity(18.0 * max(1.0, pw / 320.0))  # 넓은 방(2인실 4.2 m)은 더 — 처음 같은 세기에 2인실 문 쪽 L* 40
+		c.set_light_color(unreal.LinearColor(1.0, 0.90, 0.76, 1.0))
+		c.set_editor_property("source_radius", 12.0)
+		c.set_attenuation_radius(800.0)
 	furnish(g, x0, kind, label, rows)
 
 
@@ -222,10 +242,12 @@ def _stair_terrazzo():
 	return mi
 
 
-def stair_cell(g, x0, label, cap=True):
+def stair_cell(g, x0, label, cap=True, below=False, above=False):
 	"""계단·엘리베이터 한 칸(폭 420 · 깊이 550, building-layout §16-4·§19-2·§20 · blockout 주 계단과 같은 방식).
 	서쪽 170 = 엘리베이터(복도 쪽 철문 · 층 표시 · 부르는 버튼, 안은 막힘) · 동쪽 250 = 두 번 꺾는 계단(위로 반 층 10단 → 뒤 참 → 10단 → 다음 층).
-	복도 쪽은 계단 쪽만 열림. 비상구 유도등(초록, 늘 켜짐 — 점검 4) · cap = 시험 맵용 위층 막힌 참(벽·천장·등) — 건물에선 위층 칸이 대신함."""
+	복도 쪽은 계단 쪽만 열림. 비상구 유도등(초록, 늘 켜짐 — 점검 4) · cap = 시험 맵용 위층 막힌 참(벽·천장·등) — 건물에선 위층 칸이 대신함.
+	층을 쌓을 때(1·2층 맵, 12-02): above = 위층 계단 칸이 있음 → 벽·가운데 벽은 이 층 높이까지만, 위층 판 가장자리 난간 없음(위층 1판 오르는 자리) ·
+	below = 아래층 계단 칸이 있음 → 바닥은 들어서는 자리만(아래층 2판이 올라오는 구멍), 1판 밑판은 판 가장자리부터(아래층 천장 밑으로 안 내려옴)"""
 	import hq_finish
 	import hq_lighting as L
 	import hq_spaces
@@ -265,13 +287,14 @@ def stair_cell(g, x0, label, cap=True):
 	for k, z in enumerate((104, 112)):
 		box(f"Elev_{label}_CallBtn{k}", dx1 + 16.5, dx1 + 19.5, Y0 - 2.6, Y0 - 2.0, z - 1.5, z + 1.5, btn, folder=F)
 	# 승강로(안은 막힘)
-	box(f"Elev_{label}_ShaftE", ex - 12, ex, Y0, Y0 + Dd, 0, FH + CH + 20, plaster, folder=F)
-	box(f"Elev_{label}_ShaftBack", x0, ex, Y0 + Dd, Y0 + Dd + 12, 0, FH + CH + 20, plaster, folder=F)
+	wall_top = FH if above else FH + CH + 20  # 위층 칸이 있으면 그 칸 벽이 이어감(겹치면 깜빡임)
+	box(f"Elev_{label}_ShaftE", ex - 12, ex, Y0, Y0 + Dd, 0, wall_top, plaster, folder=F)
+	box(f"Elev_{label}_ShaftBack", x0, ex, Y0 + Dd, Y0 + Dd + 12, 0, wall_top, plaster, folder=F)
 
 	# ---- 계단실: 바닥 · 벽(동·뒤) · 계단 두 판 · 참 · 가운데 벽 · 난간
-	box(f"Stair_{label}_Floor", ex, x0 + W, Y0, Y0 + Dd, 0, 0.6, terr, folder=F)
-	box(f"Stair_{label}_WallE", x0 + W - 12, x0 + W, Y0, Y0 + Dd, 0, FH + CH + 20, plaster, folder=F)
-	box(f"Stair_{label}_WallBack", ex, x0 + W, Y0 + Dd - 12, Y0 + Dd, 0, FH + CH + 20, plaster, folder=F)
+	box(f"Stair_{label}_Floor", ex, x0 + W, Y0, Y0 + STAIR_V0 if below else Y0 + Dd, 0, 0.6, terr, folder=F)
+	box(f"Stair_{label}_WallE", x0 + W - 12, x0 + W, Y0, Y0 + Dd, 0, wall_top, plaster, folder=F)
+	box(f"Stair_{label}_WallBack", ex, x0 + W, Y0 + Dd - 12, Y0 + Dd, 0, wall_top, plaster, folder=F)
 	ua, ub = ex + 5, ex + 117          # 위 판(꺾어 돌아오는 쪽, 서쪽) · 계단 폭 112
 	mid0, mid1 = ub, ub + 12           # 가운데 벽
 	ra, rb = mid1, x0 + W - 12         # 아래 판(먼저 오르는 쪽, 동쪽)
@@ -289,9 +312,10 @@ def stair_cell(g, x0, label, cap=True):
 	# 계단 밑면: 단 덩어리가 아래에서 계단 모양 그대로 보였음(사용자 12-01 "계단 바닥이 원래 이렇게 되나?") → 비스듬한 회벽 밑판
 	#   단 덩어리의 가장 낮은 모서리보다 조금 아래(1판: 디딤 선 −60 · 2판: −45)를 지나는 3 cm 판
 	k = RISE / RUN
-	_rot_box(g, f"Stair_{label}_SoffitA", ((ra + rb) / 2, v0 - 120, RISE - 60 - 120 * k), ((ra + rb) / 2, vL, FH / 2 + RISE - 60), 3.0, plaster, F, width=rb - ra)
+	sa0 = 0.0 if below else 120.0  # 아래층이 있으면 판 가장자리(v0)부터 — 앞으로 내밀면 아래층 들어서는 자리 천장 밑으로 비스듬히 튀어나옴
+	_rot_box(g, f"Stair_{label}_SoffitA", ((ra + rb) / 2, v0 - sa0, RISE - 60 - sa0 * k), ((ra + rb) / 2, vL, FH / 2 + RISE - 60), 3.0, plaster, F, width=rb - ra)
 	_rot_box(g, f"Stair_{label}_SoffitB", ((ua + ub) / 2, vL, FH / 2 - 45), ((ua + ub) / 2, v0, FH - 45), 3.0, plaster, F, width=ub - ua)
-	box(f"Stair_{label}_MidWall", mid0, mid1, v0, vL, 0, FH + 105, plaster, folder=F)
+	box(f"Stair_{label}_MidWall", mid0, mid1, v0, vL, 0, FH if above else FH + 105, plaster, folder=F)
 	# 위층 바닥 판(들어서는 자리 위) = 이 칸 천장 + 다음 층 바닥
 	box(f"Stair_{label}_UpperSlab", ex, x0 + W - 12, Y0, v0, CH, FH, plaster, folder=F)
 	box(f"Elev_{label}_Ceil", x0, ex - 12, Y0, Y0 + Dd, CH, FH, plaster, folder=F)
@@ -299,10 +323,11 @@ def stair_cell(g, x0, label, cap=True):
 	for nm, x, (va, vb_, za, zb) in (("A_Wall", rb - 2, (v0, vL, RISE + 90, FH / 2 + 90)), ("A_Mid", mid1 + 2, (v0, vL, RISE + 90, FH / 2 + 90)),
 			("B_Mid", mid0 - 2, (vL, v0, FH / 2 + RISE + 90, FH + 90))):
 		_rot_box(g, f"Stair_{label}_Rail_{nm}", (x, va, za), (x, vb_, zb), 4.0, rail, F)
-	box(f"Stair_{label}_EdgeRail", ra, rb, v0 - 2, v0 + 2, FH + 88, FH + 92, rail, folder=F)
-	for k in range(6):
+	for k in range(0 if above else 6):  # 위층 계단이 있으면 그 1판이 여기서 오름 → 난간 없음
 		x = ra + (rb - ra) * k / 5
 		box(f"Stair_{label}_EdgePost{k}", x - 1, x + 1, v0 - 1, v0 + 1, FH, FH + 90, rail, folder=F)
+	if not above:
+		box(f"Stair_{label}_EdgeRail", ra, rb, v0 - 2, v0 + 2, FH + 88, FH + 92, rail, folder=F)
 
 	# ---- 빛: 들어서는 자리 천장 · 참 위(위층 천장) · 비상구 유도등(늘 켜짐)
 	rl = eas.spawn_actor_from_class(unreal.RectLight, unreal.Vector((ex + x0 + W) / 2, Y0 + 70, CH - 10), unreal.Rotator(roll=0.0, pitch=-90.0, yaw=0.0))
@@ -521,7 +546,7 @@ def soft(g, x0, kind, label):
 		xa, xb = lo[0] + 5, hi[0] - 5
 		if fab_src:  # 커튼 자체는 2단계(kit_decor.curtains)에서 벽 면을 재고 천장 레일 + 주름 천으로 — 여기선 재질만
 			R.mi("MI_HQ_Fabric_Peach", fab_src, None, {"Tint": (0.92, 0.66, 0.52)})
-	if kind == "lounge":
+	if kind in ("lounge", "kitchen"):  # 1층 휴게·취사실도 TV·전자레인지
 		lounge_extras(g, x0, label)
 	if kind not in ("single", "double"):
 		return
@@ -608,12 +633,12 @@ def moods(g, cells, area):
 			L._tags(rl, add=(L.NIGHT, "Flicker"))
 			made.append(rl)
 			wash_done = True
-		if kind not in ("single", "double", "locked") + WET:  # 휴게(앞벽 없음)·계단(열림)·문 없는 벽 = 발밑등 자리 없음
+		if kind not in ("single", "double", "locked", "office", "shop", "laundry", "kitchen") + WET:  # 휴게(앞벽 없음)·계단(열림)·문 없는 벽·현관 = 발밑등 자리 없음
 			continue
 		x, y = x0 + W * 0.75, CW / 2 + 1.5  # 방 쪽 벽 면에 붙임(처음 −2.5는 4 cm 떠 있었음 — 검사), 문(왼쪽 절반) 옆
 		g["box"](f"FootLamp_{label}", x - 8, x + 8, y - 1.2, y + 0.5, 26, 33, mat, folder=L.F_NIGHT)
 		made.append(L._point(f"Night_FootLight_{label}", (x, y - 8, 30), L.FOOT_CD, (1.0, 0.74, 0.45), 380.0, src=3.0))
-		if kind in ("single", "double", "lounge"):  # 뒤 창으로 드는 푸른 밤빛(그림자 없음) — 고퀄 한 칸 201호 창빛과 같은 값
+		if kind in ("single", "double", "lounge", "office", "kitchen", "laundry"):  # 뒤 창으로 드는 푸른 밤빛(그림자 없음) — 고퀄 한 칸 201호 창빛과 같은 값
 			wg = L._spawn(unreal.RectLight, f"Night_WindowGlow_{label}", (x0 + W * 0.25, CW / 2 + DEPTH[kind] - 20, 165), unreal.Rotator(roll=0.0, pitch=-20.0, yaw=-90.0))
 			wc = wg.rect_light_component
 			wc.set_mobility(unreal.ComponentMobility.MOVABLE)

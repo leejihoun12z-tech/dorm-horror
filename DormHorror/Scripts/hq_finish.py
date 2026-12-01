@@ -68,9 +68,14 @@ def _mi(name, tint, tiling, tex):
 	return mi
 
 
+_MADE = {}  # 이번 짓기에서 이미 만든 재질 — 같은 이름을 두 번 부르면 앞에서 놓은 물건의 재질이 지워져 격자 무늬가 됐음(1·2층 맵: 1층 TV·계단, 12-02)
+
+
 def _mat(name, rgb, rough, metallic=0.0, opacity=None, two_sided=False):
+	if name in _MADE:
+		return _MADE[name]
 	p = f"{HQ}/{name}"
-	if eal.does_asset_exist(p):
+	if eal.does_asset_exist(p):  # 짓기마다 한 번은 새로(값을 바꾸면 반영되게)
 		eal.delete_asset(p)
 	m = at.create_asset(name, HQ, unreal.Material, unreal.MaterialFactoryNew())
 	c = mel.create_material_expression(m, unreal.MaterialExpressionConstant3Vector, -400, 0)
@@ -90,6 +95,7 @@ def _mat(name, rgb, rough, metallic=0.0, opacity=None, two_sided=False):
 		m.set_editor_property("two_sided", True)
 	mel.recompile_material(m)
 	eal.save_loaded_asset(m)
+	_MADE[name] = m
 	return m
 
 

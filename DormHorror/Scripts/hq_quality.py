@@ -92,7 +92,8 @@ def bevel_boxes():
 		s = a.get_actor_scale3d()
 		dx, dy, dz = abs(s.x) * 100.0, abs(s.y) * 100.0, abs(s.z) * 100.0
 		thin = min(dx, dy, dz)
-		if thin < 0.75 or a.get_actor_label().startswith("Court_Bed"):  # 중정 마른 풀 포기는 크기가 제각각이라 하나마다 새 메시가 생겨서 뺌(2층 전체 12-02)
+		lb = a.get_actor_label()
+		if thin < 0.75 or lb.startswith("Court_Bed") or any(k in lb for k in ("_Goods", "_ShelfParcel", "_KeyHook", "_Key", "_MailSlot", "_MailTag")):  # 크기가 제각각이거나 작은 것 — 하나마다 새 메시가 생겨서 뺌(중정 풀 포기 · 매점 상품 · 택배, 12-02)
 			kept += 1
 			continue
 		soft = "Soft" in str(a.get_folder_path())
