@@ -73,8 +73,11 @@ def _fluo(g, x, label, folder):
 	CH = g["CH"]
 	fl = g["ext"]("fluorescent_ceiling_lamp")
 	fl = [m for m in fl if "vgyidebaw" in m.get_path_name()] or fl[:1]
-	for a in g["place"](fl, x, 0, CH + 5, 0, f"{label}_Fluo", folder=folder):
+	fx = g["place"](fl, x, 0, CH + 5, 0, f"{label}_Fluo", folder=folder)
+	for a in fx:
 		a.static_mesh_component.set_cast_shadow(False)
+	import hq_lighting
+	hq_lighting.fluo_tubes(fx, f"{label}_Fluo", folder)
 	rl = eas.spawn_actor_from_class(unreal.RectLight, unreal.Vector(x, 0, CH - 18), unreal.Rotator(roll=0.0, pitch=-90.0, yaw=0.0))
 	rl.set_actor_label(f"{label}_FluoLight")
 	rl.set_folder_path(folder)

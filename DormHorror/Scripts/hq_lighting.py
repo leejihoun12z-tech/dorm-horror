@@ -41,6 +41,33 @@ def log(msg):
 	unreal.log(f"[DormMood] {msg}")
 
 
+def fluo_tubes(acts, label, folder):
+	"""형광등 틀(fluorescent_ceiling_lamp — 스캔 모델이라 관 없이 빈 틀만 있음, 사용자 12-02 "등이 없어 틀만 있고")에 관 두 개를 끼움.
+	틀 로컬: 길이 x ±62 · 폭 y ±15 · 아래로 열림(z −19..0) → 관은 x ±58 · y ±6 · z −9. 낮·리미널 = 빛나는 관 · 밤 = 꺼진 관(틀 빛이 꺼지므로)"""
+	import hq_spaces
+	cyl = unreal.load_asset("/Engine/BasicShapes/Cylinder.Cylinder")
+	lit = hq_spaces._special_mat("M_HQ_FluoTubeLit", (1.0, 0.99, 0.96), 0.3, emissive=6.0)
+	off = hq_spaces._special_mat("M_HQ_FluoTubeOff", (0.82, 0.83, 0.83), 0.25)
+	out = []
+	for k, fx in enumerate(acts):
+		t = fx.get_actor_transform()
+		yaw = fx.get_actor_rotation().yaw
+		for j, ly in enumerate((-6.0, 6.0)):
+			for nm, mat, tags in (("Lit", lit, (DAY, LIM)), ("Off", off, (NIGHT,))):
+				p = t.transform_location(unreal.Vector(0.0, ly, -9.0))
+				a = eas.spawn_actor_from_object(cyl, p, unreal.Rotator(roll=0.0, pitch=90.0, yaw=yaw))
+				a.set_actor_scale3d(unreal.Vector(0.026, 0.026, 1.16))  # 지름 2.6 cm(T8) · 길이 116
+				c = a.static_mesh_component
+				c.set_material(0, mat)
+				c.set_cast_shadow(False)
+				c.set_collision_profile_name("NoCollision")
+				a.set_actor_label(f"{label}_Tube{k}{j}{nm}")
+				a.set_folder_path(folder)
+				_tags(a, add=tags)
+				out.append(a)
+	return out
+
+
 def _tags(a, add=(), drop=()):
 	t = [str(x) for x in a.tags if str(x) not in drop]
 	for x in add:

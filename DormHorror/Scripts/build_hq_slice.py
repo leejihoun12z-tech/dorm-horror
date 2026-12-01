@@ -681,8 +681,11 @@ def world():
 	fl = ext("fluorescent_ceiling_lamp")
 	fl = [m for m in fl if "vgyidebaw" in m.get_path_name()] or fl[:1]
 	for i, x in enumerate((200, 600, 1000)):
-		for a in place(fl, x, 0, CH + 5, 0, f"Fluo_{i}", folder="HQ/Light"):
+		fx = place(fl, x, 0, CH + 5, 0, f"Fluo_{i}", folder="HQ/Light")
+		for a in fx:
 			a.static_mesh_component.set_cast_shadow(False)
+		import hq_lighting
+		hq_lighting.fluo_tubes(fx, f"Fluo_{i}", "HQ/Light")
 		rl = eas.spawn_actor_from_class(unreal.RectLight, unreal.Vector(x, 0, CH - 18), unreal.Rotator(roll=0.0, pitch=-90.0, yaw=0.0))
 		rl.set_actor_label(f"FluoLight_{i}")
 		rl.set_folder_path("HQ/Light")

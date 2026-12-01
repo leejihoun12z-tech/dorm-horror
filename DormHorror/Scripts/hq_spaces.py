@@ -262,8 +262,11 @@ def washroom(g, X0=800.0, Y1=720.0, W=400.0, sfx="", make_door=True, F="HQ/Wash"
 	fl = ext("fluorescent_ceiling_lamp")
 	fl = [m for m in fl if "vgyidebaw" in m.get_path_name()] or fl[:1]
 	for i, y in enumerate((Y0 + 180, Y1 - 160)):
-		for a in place(fl, X0 + W / 2, y, CH - 2, 90, f"Wash_Fluo_{i}{sfx}", folder=F):
+		fx = place(fl, X0 + W / 2, y, CH - 2, 90, f"Wash_Fluo_{i}{sfx}", folder=F)
+		for a in fx:
 			a.static_mesh_component.set_cast_shadow(False)
+		import hq_lighting
+		hq_lighting.fluo_tubes(fx, f"Wash_Fluo_{i}{sfx}", F)
 		_light(f"Wash_Light_{i}{sfx}", X0 + W / 2, y, CH - 20, 110, 30, 9.0)
 	for i, x in enumerate(booths):
 		pl = eas.spawn_actor_from_class(unreal.PointLight, unreal.Vector(x, Y1 - 65, 230))
@@ -387,8 +390,11 @@ def entrance(g):
 	fl = ext("fluorescent_ceiling_lamp")
 	fl = [m for m in fl if "vgyidebaw" in m.get_path_name()] or fl[:1]
 	for i, x in enumerate((-380, -130)):
-		for a in place(fl, x, 0, CH - 2, 0, f"Entry_Fluo_{i}", folder=F):
+		fx = place(fl, x, 0, CH - 2, 0, f"Entry_Fluo_{i}", folder=F)
+		for a in fx:
 			a.static_mesh_component.set_cast_shadow(False)
+		import hq_lighting
+		hq_lighting.fluo_tubes(fx, f"Entry_Fluo_{i}", F)
 		_light(f"Entry_Light_{i}", x, 0, CH - 20, 115, 30, 10.0)
 	log("현관 홀")
 
