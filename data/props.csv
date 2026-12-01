@@ -1,0 +1,19 @@
+cell,label,src,asset,x,y,z,yaw,h,snap,on,note
+single,Bed,fur,Bed/SM_Bed_01_100_Single,70,420,0,0,,x:min:20;y:max:D-30,,1인실 침대 — 뒤 창 아래 서쪽
+single,Bed_Mat,fur,Bed/SM_Mattress_100,70,420,26,0,,x:min:20;y:max:D-30,,
+single,Desk,mq,desk_wooden_worn_02,W-50,230,0,90,,x:max:W-20,,동쪽 벽 책상
+single,Chair,mq,chair_wooden_old_02,W-105,240,0,-80,,,,
+single,Desk_Lamp,ext,office_lamp_metal_old,W-35,265,0,200,,,Desk,책상 위
+single,Wardrobe,fur,Cupboards/SM_Cupboard_01_Narrow,W-35,80,0,-90,,x:max:W-20,,옷장 — 문(왼쪽 앞) 반대편
+single,Bookshelf,fur,Shelves/SM_Bookshelf_03_Low,W-40,D-70,0,-90,,x:max:W-20;y:max:D-30,,
+single,Bin,fur,Props/SM_Dustbin_01,W-30,330,0,0,,,,
+double,Bunk,bunk,sf_dormitory_assets,76,192,0,90,,,,2층 침대(고퀄 한 칸과 같은 조각 · 늘린 옆벽 기둥 피해 +15)
+double,Desk_A,mq,desk_wooden_worn_02,W-45,150,0,90,,x:max:W-20,,동쪽 벽 앞쪽 책상
+double,Chair_A,mq,chair_wooden_old_02,W-100,160,0,-80,,,,
+double,Desk_A_Lamp,ext,office_lamp_metal_old,W-30,185,0,200,,,Desk_A,
+double,Desk_B,fur,Tables/SM_Table_01,W/2+50,D-70,0,0,,y:max:D-30,,창 아래 둘째 책상
+double,Chair_B,mq,chair_wooden_old_02,W/2+50,D-150,0,180,,,,
+double,Desk_B_Lamp,fur,Light/SM_Tablelamp_01,W/2+20,D-60,0,0,,,Desk_B,
+double,Wardrobe_A,fur,Cupboards/SM_Cupboard_01_Narrow,W-35,300,0,-90,,x:max:W-20,,옷장 둘 = 책상 뒤로 나란히(처음엔 60 cm 간격이라 겹침)
+double,Wardrobe_B,fur,Cupboards/SM_Cupboard_01_Narrow,W-35,402,0,-90,,x:max:W-20,,
+double,Bin,fur,Props/SM_Dustbin_01,W/2-20,D-40,0,0,,,,

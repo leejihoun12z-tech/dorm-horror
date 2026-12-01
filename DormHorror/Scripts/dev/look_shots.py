@@ -46,9 +46,14 @@ def parse():
 
 
 def ctx():
+	"""게임 세계의 물체 하나(세계 찾기용) — 카드가 있으면 카드, 없으면(칸 키트 시험 맵 등) 플레이어 컨트롤러"""
 	for c in unreal.ObjectIterator(unreal.DormPaperCard):
 		w = c.get_world()
 		if w is not None and "HQ_Slice" in w.get_name():
+			return c
+	for c in unreal.ObjectIterator(unreal.PlayerController):
+		w = c.get_world()
+		if w is not None and c.get_name() != "Default__PlayerController" and "Default__" not in c.get_name():
 			return c
 	return None
 

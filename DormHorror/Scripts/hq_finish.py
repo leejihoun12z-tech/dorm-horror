@@ -141,7 +141,8 @@ def _uses(a, mat_name):
 	return False
 
 
-def finish(g):
+def finish(g, materials_only=False):
+	"""materials_only = 재질 바꾸기만(칸 키트 시험 맵처럼 고퀄 한 칸 좌표의 모델·덧댐이 없는 맵, 12-01)"""
 	d = os.environ.get("DORM_HQ_PLASTER_DIR", "")
 	tex = {}
 	if d and os.path.isdir(d):
@@ -194,6 +195,9 @@ def finish(g):
 		elif _uses(a, "M_HQ_Plaster") or _uses(a, "M_HQ_WetPaint"):  # 상자 회벽(현관·세면실 칠·문 위 덩어리)
 			_set_all(a, mi["MI_HQ_PlasterIvory"])
 			bump("회벽")
+	if materials_only:
+		log(" · ".join(f"{k} {v}" for k, v in n.items()) + " (재질만)")
+		return
 	# 분전함·우편함: 재질을 바꿔도 "그냥 네모 상자"(사용자 12-01) → 실제 모델(Sketchfab CC-BY, docs/CREDITS.md)
 	models(g, bump)
 	# 2차(사용자 12-01 걸어 보기: "겹치는 거 하나랑 나머지는 폴리곤 덩어리 같은 느낌, 재질도 없고")
