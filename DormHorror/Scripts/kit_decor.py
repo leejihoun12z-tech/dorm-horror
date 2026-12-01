@@ -172,41 +172,127 @@ def decorate(cells, CW, D):
 				_plane(f"Dec_{label}_Plate", (x0 + W / 4, CW / 2 - 0.9, 228), (0, -1), 34.0, 34.0 * ratio, mi)
 				made += 1
 	log(f"벽 꾸미기 {made}장 · 자리 못 찾음 {miss}")
+	snap_walls(world, cells)
 	curtains(world, cells, CW)
 
 
 def curtains(world, cells, CW):
-	"""창 커튼 막대를 실제 뒤 벽 면에 붙이고 커튼 윗단을 막대에 걸침(2단계 — 1단계에선 벽 면을 몰라 막대가 허공에 떴고 커튼도 막대와 떨어져 보였음, 사용자 12-01)"""
+	"""창 커튼 = 천장 레일 + 주름 천(2단계 — 뒤 벽 면을 재서). 1차는 막대를 벽 4 cm 앞·천장 40 cm 아래에 띄웠더니 받침 없이 허공에 뜬 막대 +
+	윗단이 뾰족한 커튼 모델이라 걸린 것처럼 안 보였음(사용자 12-01 두 번) → 기숙사에 흔한 천장 레일에 주름 천이 바로 매달림"""
+	import hq_soft
 	from kit_cells import DEPTH, _bounds
+	g_ch = 300.0
+	# 천 = 무늬 없는 무광 살구(hq_soft M_HQ_Fab_peach) — 면 천 텍스처는 가까이서 합판 결처럼 보여 아코디언 나무 문 같았음(12-01)
+	peach = unreal.load_asset("/Game/Ext/HQ/M_HQ_Fab_peach") or unreal.load_asset("/Game/Ext/HQ/MI_HQ_Fabric_Peach")
+	rail_m = unreal.load_asset("/Game/Ext/HQ/M_HQ_Rod")
 	by = {}
 	for a in eas.get_all_level_actors():
 		by.setdefault(a.get_actor_label(), []).append(a)
+	for lb in list(by):
+		if "_Curtain" in lb and lb.split("_")[0] in {c[0] for c in cells}:
+			for a in by[lb]:
+				eas.destroy_actor(a)
 	n = 0
 	for label, x0, W, kind in cells:
-		rod = by.get(f"{label}_Curtain_Rod")
-		if not rod:
+		win = by.get(f"R_{label}_Back_win")
+		if not win or peach is None:
 			continue
-		rlo, rhi = _bounds(rod)
-		zr = (rlo[2] + rhi[2]) / 2
-		# 막대 양끝 근처 두 곳에서 뒤 벽(+y)까지 쏴서 가까운 면
+		lo, hi = _bounds(win)
+		xa, xb = lo[0] + 22, hi[0] - 22  # 창 모듈 경계 = 방 모서리라 ±5면 레일·천이 옆벽에 박혔음(검사) → 창틀 안쪽
 		hits = []
-		for fx in (0.2, 0.5, 0.8):
-			t = _trace(world, (rlo[0] + (rhi[0] - rlo[0]) * fx, CW / 2 + DEPTH[kind] / 2, zr), (0, 1))
-			if t is not None:
+		for fx in (0.15, 0.5, 0.85):
+			t = _trace(world, (xa + (xb - xa) * fx, CW / 2 + DEPTH[kind] / 2, 285), (0, 1))  # 창 위 벽 — 200은 창 구멍을 지나 못 맞혔고, 60은 침대·책상에 맞아 커튼이 방 가운데 섰음(12-01)
+			if t is not None and t[9] is not None and t[9].get_actor_label().startswith("R_"):
 				hits.append(t[4].y)
 		if not hits:
+			log(f"{label} 커튼: 뒤 벽 못 찾음")
 			continue
 		wall = min(hits)
-		dy = (wall - 4.0) - (rlo[1] + rhi[1]) / 2  # 막대 가운데를 벽 면 4 cm 앞으로
-		for a in rod:
-			a.set_actor_location(a.get_actor_location() + unreal.Vector(0, dy, 0), False, False)
-		for side in ("L", "R"):
-			cur = by.get(f"{label}_Curtain_{side}")
-			if not cur:
-				continue
-			clo, chi = _bounds(cur)
-			d = unreal.Vector(0, (wall - 8.0) - chi[1], (rlo[2] + 1.0) - chi[2])  # 뒷면 = 벽 8 cm 앞 · 윗단 = 막대 아랫면 바로 위
-			for a in cur:
-				a.set_actor_location(a.get_actor_location() + d, False, False)
+		yr = wall - 9.0                       # 레일·커튼 = 벽 면 9 cm 앞(창틀 덧대 앞)
+		top = g_ch + 6.0                       # 천장 판 아랫면
+		r = hq_soft.slab(f"{label}_Curtain_Rail", ((xa + xb) / 2, yr, top - 2.0), (xb - xa + 16, 5.0, 4.0), 0, rail_m, folder="Kit/Decor")
+		# 양쪽으로 모아 둔 주름 천(창 가장자리에서 안쪽 40 cm까지) — 바닥 위 92부터 레일 바로 아래까지
+		hq_soft.pleats(f"{label}_Curtain_L", (xa - 6, yr), (xa + 38, yr), 92, top - 4.5, peach, n=4, depth=4.5, step=1.2)
+		hq_soft.pleats(f"{label}_Curtain_R", (xb - 38, yr), (xb + 6, yr), 92, top - 4.5, peach, n=4, depth=4.5, step=1.2)
 		n += 1
-	log(f"커튼 막대 벽에 붙임 {n}곳")
+	log(f"커튼(천장 레일 + 주름 천) {n}곳")
+
+
+def _gap(world, acts, d, ignore):
+	"""묶음 acts의 d쪽 면에서 벽(R_·W_·Wash_)까지 거리 — 면 바로 안쪽에서 3높이 × 3자리 쏴서 가장 가까운 것"""
+	from kit_cells import _bounds
+	lo, hi = _bounds(acts)
+	ax = 0 if d[0] else 1
+	sgn = d[0] or d[1]
+	face = hi[ax] if sgn > 0 else lo[ax]
+	best = None
+	for fz in (0.3, 0.6, 0.9):
+		z = lo[2] + (hi[2] - lo[2]) * fz
+		for fl in (0.2, 0.5, 0.8):
+			if ax == 0:
+				p = (face - sgn * 2.0, lo[1] + (hi[1] - lo[1]) * fl, z)
+			else:
+				p = (lo[0] + (hi[0] - lo[0]) * fl, face - sgn * 2.0, z)
+			h = unreal.SystemLibrary.line_trace_single(world, unreal.Vector(*p), unreal.Vector(p[0] + d[0] * 80, p[1] + d[1] * 80, p[2]),
+				unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, True, ignore, unreal.DrawDebugTrace.NONE, True)
+			t = h.to_tuple() if h is not None else None
+			if not t or not t[0] or t[1] or t[9] is None or not t[9].get_actor_label().startswith(("R_", "W_", "Wash_")):
+				continue
+			dist = ((t[4].x if ax == 0 else t[4].y) - face) * sgn
+			if best is None or dist < best:
+				best = dist
+	return best
+
+
+def snap_walls(world, cells):
+	"""가구를 실제 벽 면에 붙임(props.csv wall 열: -x·+x·+y …). 1단계 snap은 벽 면을 어림(칸 끝에서 20 cm)으로 잡아
+	침대가 벽에서 애매하게 떨어져 있었음(사용자 12-01) → 2단계에서 선을 쏴 남은 틈만큼 밀고, 그 위·안에 놓인 것(on·fit)도 같이"""
+	import kit_cells
+	rows = kit_cells.load_rows()
+	acts_by = {}
+	for a in eas.get_all_level_actors():
+		acts_by.setdefault(a.get_actor_label(), []).append(a)
+	DIR = {"+x": (1, 0), "-x": (-1, 0), "+y": (0, 1), "-y": (0, -1)}
+	moved = 0
+	for label, x0, W, kind in cells:
+		mine = [r for r in rows if r["cell"] == kind]
+		deps = {}
+		for r in mine:
+			for base in ((r.get("on") or "").strip(), (r.get("fit") or "").split(":")[0].strip()):
+				if base:
+					deps.setdefault(base, set()).add(r["label"])
+
+		def group(lb):
+			out, todo = [], [lb]
+			seen = set()
+			while todo:
+				k = todo.pop()
+				if k in seen:
+					continue
+				seen.add(k)
+				out += acts_by.get(f"{label}_{k}", [])
+				todo += list(deps.get(k, ()))
+			return out
+		jobs = [(r["label"], (r.get("wall") or "").strip()) for r in mine if (r.get("wall") or "").strip()]
+		if kind == "lounge":
+			jobs += [("__TV", "-x"), ("__Micro", "-x")]
+		for lb, dirs in jobs:
+			if lb == "__TV":
+				grp = acts_by.get(f"Lounge_{label}_TV", []) + acts_by.get(f"Lounge_{label}_TVScreen", [])
+			elif lb == "__Micro":
+				grp = [a for k in ("MicroCab", "Micro", "MicroDoor") for a in acts_by.get(f"Lounge_{label}_{k}", [])]
+			else:
+				grp = group(lb)
+			if not grp:
+				continue
+			for dn in dirs.split(";"):
+				d = DIR[dn.strip()]
+				gap = _gap(world, grp, d, grp)
+				if gap is None or not (0.3 < gap < 60.0):
+					continue
+				v = unreal.Vector(d[0] * (gap - 0.3), d[1] * (gap - 0.3), 0)
+				for a in grp:
+					a.set_actor_location(a.get_actor_location() + v, False, False)
+				moved += 1
+				log(f"{label}_{lb} 벽에 붙임 {dn} {gap:.1f} cm")
+	log(f"벽에 붙인 가구 {moved}번")

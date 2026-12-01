@@ -153,7 +153,10 @@ def washroom(g, X0=800.0, Y1=720.0, W=400.0, sfx="", make_door=True, F="HQ/Wash"
 			put(_pick(sh, MIRROR), X1 - 15, y, 142, 180, f"Wash_Mirror_{i}{sfx}", folder=F)
 		put(_pick(sh, SOAP), X1 - 3, (sinks[1] + sinks[2]) / 2, 118, 180, f"Wash_Soap{sfx}", folder=F)
 		put(_pick(sh, DRYER), X1 - 11, sinks[-1] + (90 if layout == "mixed" else 60), 135, 180, f"Wash_Dryer{sfx}", folder=F)
-		put(_pick(sh, BIN), X1 - 22, Y0 + 40 if layout == "mixed" else Y0 + 28, 0, 180, f"Wash_Bin{sfx}", folder=F)
+		if layout == "mixed":
+			put(_pick(sh, BIN), X1 - 22, Y0 + 40, 0, 180, f"Wash_Bin{sfx}", folder=F)
+		else:  # 세면대 4개면 동쪽 벽 앞쪽이 차서(세면대와 겹침·앞벽 박힘, 검사) 서쪽 벽 앞쪽 구석으로
+			put(_pick(sh, BIN), X0 + 40, Y0 + 45, 0, 0, f"Wash_Bin{sfx}", folder=F)
 		bucket = ext("industrial_interiorconstruction_equipment_bucket_plastic_white")
 		if bucket:  # 청소 도구 자리
 			put(bucket, X0 + 35, Y1 - 200 if layout == "mixed" else Y1 - 185, 0, 20, f"Wash_Bucket{sfx}", h=34, folder=F)
@@ -231,6 +234,28 @@ def washroom(g, X0=800.0, Y1=720.0, W=400.0, sfx="", make_door=True, F="HQ/Wash"
 			for k, yb in enumerate((Y0 + 70, Y0 + 290)):
 				box(f"Shower_BenchLeg_{k}{sfx}", X0 + 26, X0 + 58, yb - 2, yb + 2, 0, 42, wood, folder=F)
 			box(f"Shower_Shelf{sfx}", X0 + 20, X0 + 50, Y0 + 60, Y0 + 300, 150, 153, wood, folder=F)
+			# 탈의 공간(샤워 부스와 떨어진 앞쪽, 실제 공용 샤워실 후기 "옷 갈아입는 공간이 나뉘어 있으면 편함" 12-01):
+			# 동쪽 벽 칸 선반 3열 × 2단 + 칸마다 세면도구 바구니(바구니는 [창작])
+			cx0, cx1, cy0, cy1 = X1 - 42, X1 - 2, Y0 + 70, Y0 + 310
+			for k in range(4):  # 세로 칸막이
+				yy = cy0 + (cy1 - cy0) * k / 3
+				box(f"Shower_Cubby_V{k}{sfx}", cx0, cx1, yy - 1, yy + 1, 0, 96, wood, folder=F)
+			for k, zz in enumerate((0, 46, 92)):  # 바닥판·가운데·윗판
+				box(f"Shower_Cubby_H{k}{sfx}", cx0, cx1, cy0 - 1, cy1 + 1, zz, zz + 3, wood, folder=F)
+			basket = ext("wicker_basket_01")
+			if basket:
+				for k in range(6):
+					yy = cy0 + (cy1 - cy0) * ((k % 3) + 0.5) / 3
+					zz = 3 if k < 3 else 49
+					ba = put(basket, (cx0 + cx1) / 2, yy, zz, 90 + 7 * k, f"Shower_Basket_{k}{sfx}", h=24, folder=F)
+					if ba:  # 칸(깊이 40 · 폭 80)보다 커서 벽·옆 바구니에 박혔음(검사) → 칸 안쪽에 맞게 고르게 줄임
+						o, e = ba[0].get_actor_bounds(False)
+						k2 = min(1.0, (cx1 - cx0 - 8) / max(1.0, 2 * e.x), ((cy1 - cy0) / 3 - 10) / max(1.0, 2 * e.y))
+						for a in ba:
+							a.set_actor_scale3d(a.get_actor_scale3d() * k2)
+						o2, e2 = ba[0].get_actor_bounds(False)
+						for a in ba:
+							a.set_actor_location(a.get_actor_location() + unreal.Vector((cx0 + cx1) / 2 - o2.x, yy - o2.y, zz - (o2.z - e2.z)), False, False)
 	box(f"Wash_Drain{sfx}", X0 + W / 2, X0 + W / 2 + 14, Y0 + 320, Y0 + 334, 0.6, 0.9, dark, folder=F)
 
 	# 빛: 천장 형광등 2 + 젖빛 창

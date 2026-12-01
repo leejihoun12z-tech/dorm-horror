@@ -13,8 +13,8 @@ import unreal
 
 eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 D = 550.0                                  # 방 깊이
-WIDTH = {"single": 300.0, "double": 420.0, "wash": 420.0, "toilet": 420.0, "shower": 420.0, "lounge": 300.0, "stairs": 420.0}
-DEPTH = {"single": D, "double": D, "wash": D, "toilet": D, "shower": D, "lounge": 300.0, "stairs": D}
+WIDTH = {"single": 300.0, "double": 420.0, "wash": 420.0, "toilet": 420.0, "shower": 420.0, "lounge": 420.0, "stairs": 420.0}
+DEPTH = {"single": D, "double": D, "wash": D, "toilet": D, "shower": D, "lounge": D, "stairs": D}  # 층 휴게 4.2×5.5 — 실제 층 휴게실(TV·소파·탁자·냉장고·전자레인지·정수기, 사용자 12-01 "자료 찾아보고")
 WET = ("wash", "toilet", "shower")  # 물 쓰는 칸: wash = 고퀄 한 칸식 섞음 · toilet = 화장실·세면(칸 4·세면대 4) · shower = 샤워실(부스 4)  # 층 휴게 = 복도로 열린 얕은 칸(building-layout §19-3)
 FRONT_T = 18.0                             # 복도–방 벽 두께(앞벽 안쪽 면까지)
 FUR = "/Game/JapaneseFurniture_Modern/Assets"
@@ -449,12 +449,10 @@ def soft(g, x0, kind, label):
 		lo, hi = _bounds(win)
 		y = CW / 2 + Dd - 22  # 뒤벽 안쪽 면 바로 앞(고퀄 한 칸 698 = 720 − 22)
 		xa, xb = lo[0] + 5, hi[0] - 5
-		hq_soft.slab(f"{label}_Curtain_Rod", ((xa + xb) / 2, y, 262), (xb - xa + 30, 2.5, 2.5), 0, rod, folder=folder)
-		if len(wc) >= 2 and fab_src:
-			peach = R.mi("MI_HQ_Fabric_Peach", fab_src, None, {"Tint": (0.92, 0.66, 0.52)})
-			for m, x, nm in ((wc[0], xa + 28, "L"), (wc[1], xb - 28, "R")):  # 14(고퀄 한 칸)는 늘린 창 모듈 기둥에 박힘(검사) · 24는 휴게 칸 창에서 4 cm
-				for a in g["put"]([m], x, y - 6, 92, -90, f"{label}_Curtain_{nm}", h=170, folder=folder):
-					a.static_mesh_component.set_material(0, peach)
+		if fab_src:  # 커튼 자체는 2단계(kit_decor.curtains)에서 벽 면을 재고 천장 레일 + 주름 천으로 — 여기선 재질만
+			R.mi("MI_HQ_Fabric_Peach", fab_src, None, {"Tint": (0.92, 0.66, 0.52)})
+	if kind == "lounge":
+		lounge_extras(g, x0, label)
 	if kind not in ("single", "double"):
 		return
 	flat = R.make_flat_master()
@@ -465,6 +463,28 @@ def soft(g, x0, kind, label):
 	else:
 		r = hq_soft.slab(f"{label}_Rug", (x0 + W / 2 - 5, fy + 330, 0.5), (130, 90, 1.0), 0, rug, folder=folder)
 	_life([r] if not isinstance(r, list) else r)
+
+
+def lounge_extras(g, x0, label):
+	"""층 휴게: 벽걸이 TV(서쪽 벽, 소파를 봄) + 전자레인지(작은 장 위) — 모델이 없어 상자로(검은 화면·흰 몸통·어두운 유리문)"""
+	import hq_finish
+	CW = g["CW"]
+	box = g["box"]
+	F = f"Kit/{label}"
+	fy = CW / 2 + FRONT_T
+	black = hq_finish._mat("M_HQ_TVScreen", (0.02, 0.02, 0.025), 0.15)
+	frame = hq_finish._mat("M_HQ_TVFrame", (0.06, 0.06, 0.07), 0.4)
+	white = hq_finish._mat("M_HQ_Microwave", (0.86, 0.86, 0.84), 0.35)
+	glass = hq_finish._mat("M_HQ_MicroGlass", (0.05, 0.06, 0.07), 0.1)
+	wood = unreal.load_asset("/Game/JapaneseFurniture_Modern/Materials/Wood/MI_Wood") or white
+	tx = x0 + 22  # 서쪽 벽 면 근처(2단계에서 벽에 붙임: Lounge_TV·Lounge_Micro*)
+	ty = fy + 300
+	box(f"Lounge_{label}_TV", tx, tx + 4, ty - 58, ty + 58, 118, 186, frame, folder=F)
+	box(f"Lounge_{label}_TVScreen", tx + 4, tx + 4.4, ty - 55, ty + 55, 121, 183, black, folder=F)
+	cy = fy + 150
+	box(f"Lounge_{label}_MicroCab", tx, tx + 45, cy - 35, cy + 35, 0, 80, wood, folder=F)
+	box(f"Lounge_{label}_Micro", tx + 4, tx + 40, cy - 25, cy + 25, 80, 108, white, folder=F)
+	box(f"Lounge_{label}_MicroDoor", tx + 40, tx + 40.5, cy - 22, cy + 12, 83, 105, glass, folder=F)
 
 
 def moods(g, cells, area):
