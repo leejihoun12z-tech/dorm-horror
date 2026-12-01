@@ -140,8 +140,8 @@ ELEV_W = 170.0       # 엘리베이터 승강로 폭(서쪽) — 나머지 = 계
 STAIR_V0 = 140.0     # 앞(복도 쪽)에서 계단이 시작하는 거리 — 그 앞은 들어서는 자리(위층 바닥 판 아래)
 
 
-def _rot_box(g, label, p0, p1, thick, mat, folder):
-	"""두 점(p0 → p1)을 잇는 막대(난간 손잡이 등) — 기울어진 상자"""
+def _rot_box(g, label, p0, p1, thick, mat, folder, width=None):
+	"""두 점(p0 → p1)을 잇는 막대(난간 손잡이 등) — 기울어진 상자. width = 옆 폭(계단 밑판), 없으면 thick"""
 	import math
 	dx, dy, dz = (p1[i] - p0[i] for i in range(3))
 	L = math.sqrt(dx * dx + dy * dy + dz * dz)
@@ -149,11 +149,27 @@ def _rot_box(g, label, p0, p1, thick, mat, folder):
 	pitch = math.degrees(math.atan2(dz, math.hypot(dx, dy)))
 	c = unreal.Vector((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2)
 	a = eas.spawn_actor_from_object(g["CUBE"], c, unreal.Rotator(roll=0.0, pitch=pitch, yaw=yaw))
-	a.set_actor_scale3d(unreal.Vector(L / 100.0, thick / 100.0, thick / 100.0))
+	a.set_actor_scale3d(unreal.Vector(L / 100.0, (width or thick) / 100.0, thick / 100.0))
 	a.static_mesh_component.set_material(0, mat)
 	a.set_actor_label(label)
 	a.set_folder_path(folder)
 	return a
+
+
+def _stair_terrazzo():
+	"""계단용 인조석: 복도 바닥 재질(타일 줄눈 있음)을 그대로 쓰니 단마다 줄눈이 가로질러 보였음(사용자 12-01) → 무늬를 크게(한 장 6 m) 해서 계단 폭 안엔 줄눈이 거의 안 지나가게"""
+	eal = unreal.EditorAssetLibrary
+	mel = unreal.MaterialEditingLibrary
+	src = unreal.load_asset("/Game/Ext/Surfaces/terrazzo_floor/MI_terrazzo_floor")
+	if src is None:
+		return None
+	p = "/Game/Ext/HQ/MI_Kit_StairTerrazzo"
+	mi = unreal.load_asset(p) if eal.does_asset_exist(p) else unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+		"MI_Kit_StairTerrazzo", "/Game/Ext/HQ", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+	mel.set_material_instance_parent(mi, src)
+	mel.set_material_instance_scalar_parameter_value(mi, "Tiling", 600.0)
+	eal.save_loaded_asset(mi)
+	return mi
 
 
 def stair_cell(g, x0, label, cap=True):
@@ -170,7 +186,7 @@ def stair_cell(g, x0, label, cap=True):
 	Y0 = CW / 2
 	ex = x0 + ELEV_W            # 계단실 서쪽 끝
 	plaster = g["plaster"]
-	terr = unreal.load_asset("/Game/Ext/Surfaces/terrazzo_floor/MI_terrazzo_floor") or plaster
+	terr = _stair_terrazzo() or plaster
 	steel = hq_finish._mat("M_HQ_ElevSteel", (0.62, 0.63, 0.64), 0.28, metallic=1.0)
 	rail = hq_finish._mat("M_HQ_StairRail", (0.20, 0.21, 0.22), 0.4, metallic=1.0)
 	dark = hq_finish._mat("M_HQ_ElevPanel", (0.05, 0.05, 0.06), 0.5)
@@ -219,7 +235,12 @@ def stair_cell(g, x0, label, cap=True):
 		vb = vL - RUN * (k + 1)
 		box(f"Stair_{label}_B{k}", ua, ub, vb, vb + RUN, top2 - 40, top2, terr, folder=F)
 		box(f"Stair_{label}_B{k}_Nose", ua, ub, vb + RUN - 3, vb + RUN, top2 - 0.6, top2 + 0.4, nosing, folder=F)
-	box(f"Stair_{label}_Landing", ua, rb, vL, Y0 + Dd - 12, FH / 2 - 20, FH / 2, terr, folder=F)
+	box(f"Stair_{label}_Landing", ua, rb, vL, Y0 + Dd - 12, FH / 2 - 45, FH / 2, terr, folder=F)  # 아래면을 2판 밑판과 맞춤
+	# 계단 밑면: 단 덩어리가 아래에서 계단 모양 그대로 보였음(사용자 12-01 "계단 바닥이 원래 이렇게 되나?") → 비스듬한 회벽 밑판
+	#   단 덩어리의 가장 낮은 모서리보다 조금 아래(1판: 디딤 선 −60 · 2판: −45)를 지나는 3 cm 판
+	k = RISE / RUN
+	_rot_box(g, f"Stair_{label}_SoffitA", ((ra + rb) / 2, v0 - 120, RISE - 60 - 120 * k), ((ra + rb) / 2, vL, FH / 2 + RISE - 60), 3.0, plaster, F, width=rb - ra)
+	_rot_box(g, f"Stair_{label}_SoffitB", ((ua + ub) / 2, vL, FH / 2 - 45), ((ua + ub) / 2, v0, FH - 45), 3.0, plaster, F, width=ub - ua)
 	box(f"Stair_{label}_MidWall", mid0, mid1, v0, vL, 0, FH + 105, plaster, folder=F)
 	# 위층 바닥 판(들어서는 자리 위) = 이 칸 천장 + 다음 층 바닥
 	box(f"Stair_{label}_UpperSlab", ex, x0 + W - 12, Y0, v0, CH, FH, plaster, folder=F)
