@@ -100,3 +100,9 @@
 - 결과 4장 = `expr_gpt_20261201/<이름>/surprised.png · angry.png` · 비교판 `<이름>_expr_test.png`(기본 판 · 새 방식 · 앞 방식).
 - 합격 기준표 [Claude 눈 판단, 원본 2~3배]: 4장 모두 한 번에 통과 — 눈 계열 유지(강시 점 동공 유지) · 안경테·머리핀·귀걸이·가닥 자리 그대로 · 눈썹이 가닥과 엉키지 않음 · 타원 경계 이음 안 보임(자리 오차 2.3~3.8) · 기호 없음. 다른 점: 놀람 눈이 꽤 큼(흰자 넓고 눈동자 작음 — 세기는 사용자 판단) · 강시 화남에 볼 사선 홍조가 새로 생김(「볼 부풀림」 글 때문) · 초롱아귀 놀람 이마 위쪽 머리 그림자가 조금 옅어짐.
 - 앞 방식(M1)과 견줌: M1은 표정마다 4~6장 뽑아 1장 고름 + 캐릭터별 가면·덮기 설정 5번 고침 / M2는 장당 1번·설정은 얼굴 상자 하나 · 장당 약 2분(크롬).
+### 12-01 사용자 「좋은데 눈썹이 이상해졌어」 → 원인 2가지·고침
+- 4배 확대 + GPT 원본 대조로 원인: **① 끼우는 타원이 위에서 좁아 눈썹이 잘림(끼우기 쪽 결함)** — 놀람은 GPT가 올려 그린 눈썹이 타원 밖이라 사라지고, 화남은 타원 밖에 기본 판 눈썹 끝이 남아 새 눈썹과 겹쳐 여러 줄로 보임. **② GPT가 강시 눈썹을 바꿔 그림** — 놀람은 머리핀에 닿게 올림 · 화남은 굵은 붓 눈썹을 가는 선으로.
+- 고침 ① `expr_gpt.py paste`: 타원 + **눈썹 구역 네모**(얼굴 상자 위 70px ~ 얼굴 가운데, 좌우 40px)를 같이 끼움. (「GPT가 바꾼 곳만 더하기」는 어두운 앞머리 위 검은 눈썹을 차이로 못 잡아 뺌.)
+- 고침 ② 요청문 틀에 눈썹 문장 추가: 「her eyebrows keep exactly the same thick bold black brush style, thickness and length as in the original, (놀람) raised only a little, staying close above the eyes and well below the hairpins / (화남) only tilted so the inner ends go down toward the nose, each eyebrow one single solid stroke」 + 강시는 「irises … plain flat grey with one small dark dot pupil, no rings or circles inside the iris」 · 「do not add blush lines」.
+- 다시 받은 것: 강시 놀람 2번(2번째는 눈동자 안에 고리 선 → 3번째에서 해결)·화남 1번 · 초롱아귀는 다시 끼우기만(GPT 원본 그대로). 버린 GPT 원본 = `jiangshi/_reject/`.
+- 결과 [Claude 눈 판단, 원본 3배]: 강시 눈썹 = 기본 판과 같은 굵기 · 놀람은 살짝만 올라가 머리핀 밑 · 화남은 한 줄씩 안쪽이 내려감 · 볼 사선 없음 · 입은 뾰로통 대신 「⌒」 / 초롱아귀 = 놀람 눈썹 두 쪽 다 보임(가는 선, 기본 판과 같은 굵기). 비교판 `<이름>_expr_test2.png`.
