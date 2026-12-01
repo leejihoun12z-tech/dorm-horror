@@ -672,4 +672,6 @@ S01 사실 사진 · S02 리미널 형광 · S03 인형의 집·미니어처 · 
   - 둘레 소품(`hq_quality.props`, 놓은 뒤 실제 경계를 재 뒷면을 벽면에 붙임 — 처음엔 모델 크기를 몰라 12~36 cm 벽 안으로 들어갔음): 현관 택배 상자 3개(게시판 택배 공지 아래 — `cardboard_box` 모델은 펼친 판이라 깎은 상자 + 골판지 색 + 테이프·송장으로 만듦) · 현관 빗자루 · 세면실 바구니·빨래 바구니 · 복도 창가 화분.
   - 손때 데칼(스위치 둘레): Megascans hand_smear가 손바닥 모양 그대로라 0.2에서도 "유령 손자국"처럼 보여 끔(`GRIME_OPACITY = 0`, 밤 연출 후보).
   - 확인: 배치 검사 302개 중 걸림 18(전과 같음) · 걷기 시험 4경로 통과.
+- **패키징 빌드 fps**(Development, HQ_Slice만 쿠킹 6분 — `RunUAT BuildCookRun -map=/Game/Maps/HQ_Slice`, 결과 `DormHorror/Saved/StagedBuilds/Windows/DormHorror.exe` · 재기 `-csvCaptureFrames=900 -csvExitOnCompletion "-ExecCmds=t.MaxFPS 0,r.VSync 0,DormMood day"` → `Saved/Profiling/CSV`): 1600×900 시작 자리에 서서 낮 중앙값 **36 fps**(28.0 ms, 95% 32.8) · GPU 21.6 ms · **렌더 스레드 27.9 ms** / 밤 44 fps(GPU 17.1 · 렌더 스레드 22.9). 잴 때 다른 채팅 ComfyUI가 GPU 100% — GPU 값은 부풀었을 수 있음.
+  - 병목 = **CPU 렌더 스레드**(GPU보다 김) → 따로 놓인 물체가 많음(샤워 커튼만 판 96개 · 신발장 이름표·칸막이 조각 등, 액터 811개). 8단계(성능)에서: 같은 메시 묶기(인스턴스) · 커튼을 한 메시로 · 그림자 내는 빛 수 줄이기 · 레이 트레이싱 장면에서 작은 물체 빼기.
 - 안 한 것: Convolution 블룸(효과 대비 비용 큼 — 보류) · 유료 키트(승인 필요).
