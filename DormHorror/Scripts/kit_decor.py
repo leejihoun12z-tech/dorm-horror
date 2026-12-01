@@ -97,7 +97,7 @@ FACE = {"E": ((1, 0), (0, 1)), "W": ((-1, 0), (0, -1)), "B": ((0, 1), (-1, 0)), 
 
 def decorate(cells, CW, D):
 	import hq_lighting as L
-	from kit_cells import DEPTH, FRONT_T, WIDTH
+	from kit_cells import DEPTH, FRONT_T, WIDTH, door_span
 	world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
 	for a in eas.get_all_level_actors():
 		if a.get_actor_label().startswith("Dec_"):
@@ -154,25 +154,26 @@ def decorate(cells, CW, D):
 					L._tags(p, add=(L.DAY, L.NIGHT))  # 생활 흔적 — 리미널에서 사라짐
 					made += 1
 			# 문(앞 짝 복도 쪽 면) 이름표 2 · 문 위 들보 방 번호판
-			dw = W / 2
-			leaf = (dw - 14) / 2 + 2
+			da, db = door_span(x0, W)
+			leaf = (db - da - 14) / 2 + 2
 			for k, fx in enumerate((0.30, 0.74)):
 				mi, ratio = _mi(f"nametag_{room_no}_{k}")
 				if mi:
-					_plane(f"Dec_{label}_NameTag{k}", (x0 + 7 + leaf * fx, CW / 2 + 2.6, 150), (0, -1), 14.0, 14.0 * ratio, mi)
+					_plane(f"Dec_{label}_NameTag{k}", (da + 7 + leaf * fx, CW / 2 + 2.6, 150), (0, -1), 14.0, 14.0 * ratio, mi)
 					made += 1
 			mi, ratio = _mi(f"roomplate_{room_no}")
 			if mi:
-				_plane(f"Dec_{label}_Plate", (x0 + dw / 2, CW / 2 - 0.9, 228), (0, -1), 30.0, 30.0 * ratio, mi)
+				_plane(f"Dec_{label}_Plate", ((da + db) / 2, CW / 2 - 0.9, 228), (0, -1), 30.0, 30.0 * ratio, mi)
 				made += 1
 			room_no += 1
 		elif kind in ("wash", "toilet", "shower"):
 			mi, ratio = _mi({"wash": "plate_wash", "toilet": "plate_toilet", "shower": "plate_shower"}[kind])
 			if mi:
-				_plane(f"Dec_{label}_Plate", (x0 + W / 4, CW / 2 - 0.9, 228), (0, -1), 34.0, 34.0 * ratio, mi)
+				_plane(f"Dec_{label}_Plate", (sum(door_span(x0, W)) / 2, CW / 2 - 0.9, 228), (0, -1), 34.0, 34.0 * ratio, mi)
 				made += 1
 	log(f"벽 꾸미기 {made}장 · 자리 못 찾음 {miss}")
 	snap_walls(world, cells)
+	door_trims(world, cells, CW)
 	curtains(world, cells, CW)
 
 
@@ -209,13 +210,71 @@ def curtains(world, cells, CW):
 			continue
 		wall = min(hits)
 		yr = wall - 9.0                       # 레일·커튼 = 벽 면 9 cm 앞(창틀 덧대 앞)
-		top = g_ch + 6.0                       # 천장 판 아랫면
+		# 레일 = 천장 들보 아랫면에 나사로(위로 쏴서 가장 낮은 면) — 처음엔 천장 판 높이라 주름 천이 들보를 뚫고 들어갔음(사용자 12-01)
+		tops = []
+		for fx in (0.0, 0.25, 0.5, 0.75, 1.0):
+			px = xa - 8 + (xb - xa + 16) * fx
+			for py in (yr - 3, yr, yr + 3):
+				h = unreal.SystemLibrary.line_trace_single(world, unreal.Vector(px, py, 200), unreal.Vector(px, py, 400),
+					unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, True, [], unreal.DrawDebugTrace.NONE, True)
+				t = h.to_tuple() if h is not None else None
+				if t and t[0] and not t[1]:
+					tops.append(t[4].z)
+		top = min(tops) if tops else g_ch + 6.0
 		r = hq_soft.slab(f"{label}_Curtain_Rail", ((xa + xb) / 2, yr, top - 2.0), (xb - xa + 16, 5.0, 4.0), 0, rail_m, folder="Kit/Decor")
 		# 양쪽으로 모아 둔 주름 천(창 가장자리에서 안쪽 40 cm까지) — 바닥 위 92부터 레일 바로 아래까지
-		hq_soft.pleats(f"{label}_Curtain_L", (xa - 6, yr), (xa + 38, yr), 92, top - 4.5, peach, n=4, depth=4.5, step=1.2)
-		hq_soft.pleats(f"{label}_Curtain_R", (xb - 38, yr), (xb + 6, yr), 92, top - 4.5, peach, n=4, depth=4.5, step=1.2)
+		hq_soft.pleats(f"{label}_Curtain_L", (xa - 6, yr), (xa + 38, yr), 92, top - 7.0, peach, n=4, depth=4.5, step=1.2)  # 레일 아래 고리 틈 3 cm
+		hq_soft.pleats(f"{label}_Curtain_R", (xb - 38, yr), (xb + 6, yr), 92, top - 7.0, peach, n=4, depth=4.5, step=1.2)
 		n += 1
 	log(f"커튼(천장 레일 + 주름 천) {n}곳")
+
+
+def _cube(label, x0, x1, y0, y1, z0, z1, mat):
+	a = eas.spawn_actor_from_object(unreal.load_asset("/Engine/BasicShapes/Cube"), unreal.Vector((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2))
+	a.set_actor_scale3d(unreal.Vector((x1 - x0) / 100.0, (y1 - y0) / 100.0, (z1 - z0) / 100.0))
+	a.static_mesh_component.set_material(0, mat)
+	a.set_actor_label(label)
+	a.set_folder_path("Kit/DoorIn")
+	return a
+
+
+def door_trims(world, cells, CW, CH=300.0):
+	"""문 안쪽 마감(사용자 12-01 "방 안에서 볼 때 문이 벽에 붙었다고 해야 하나, 벽을 뚫은 건지 이상해 보여"):
+	문 쪽(칸 왼쪽 절반)엔 방 쪽 벽 모듈이 없어 문 위가 들보 면(복도 쪽에 가까움)이고, 옆 벽(모듈) 면은 더 방 쪽이라 면이 어긋나 구멍처럼 보였음
+	→ 옆 벽 안쪽 면을 재서 ① 문 위를 그 면까지 채움 ② 문틀 기둥·머리를 그 면까지 늘림(안쌔기) ③ 그 면에 문선(나무 테두리)"""
+	from kit_cells import WET, door_span
+	plaster = unreal.load_asset("/Game/Ext/HQ/MI_HQ_PlasterIvory") or unreal.load_asset("/Game/Ext/HQ/M_HQ_Plaster")
+	paint = unreal.load_asset("/Game/Ext/HQ/MI_HQ_PlasterIvory") or unreal.load_asset("/Game/Ext/HQ/M_HQ_WetPaint")
+	wood = unreal.load_asset("/Game/JapaneseFurniture_Modern/Materials/Wood/MI_Wood")
+	for a in eas.get_all_level_actors():
+		if a.get_actor_label().startswith("DoorIn_"):
+			eas.destroy_actor(a)
+	n = 0
+	for label, x0, W, kind in cells:
+		if kind not in ("single", "double") + WET:
+			continue
+		a, b = door_span(x0, W)  # 미닫이 문 = 칸 왼쪽 절반(옆 벽에서 DOOR_IN 띄움)
+		t = _trace(world, (b + 25, CW / 2 + 150, 150), (0, -1))
+		if t is None or t[9] is None:
+			continue
+		face = t[4].y  # 옆 벽(앞벽 안쪽 모듈 또는 세면 타일) 안쪽 면
+		fill = plaster if kind in ("single", "double") else paint
+		y_lint, y_frame = CW / 2 + 16, CW / 2 + 19
+		if face > y_lint + 0.5:
+			_cube(f"DoorIn_{label}_Above", x0, b, y_lint, face, 216, CH + 6, fill)
+			_cube(f"DoorIn_{label}_Pier", x0, a, y_lint, face, 0, 216, fill)  # 왼쪽 벽 기둥
+		if face > y_frame + 0.5:
+			for k, (p0, p1) in enumerate(((a, a + 7), (b - 7, b))):
+				_cube(f"DoorIn_{label}_Jamb{k}", p0, p1, y_frame, face, 0, 208, wood)
+			_cube(f"DoorIn_{label}_JambHead", a, b, y_frame, face, 200, 216, wood)
+		# 문선: 양옆 세로 + 위 가로 — 문틀(y_frame)이 옆 벽 면보다 방 쪽으로 나와 있으면 문틀 면에 붙임(K1·K2: 면 135.6 < 문틀 139라 처음엔 문선이 문틀 뒤에 숨었음)
+		cy = max(face, y_frame)
+		for k, (p0, p1) in enumerate(((a - 8, a), (b, b + 8))):
+			_cube(f"DoorIn_{label}_Casing{'LR'[k]}", p0, p1, face - 0.5, cy + 1.8, 0, 224, wood)  # 벽 면에서 방 쪽으로 1.8 cm(처음엔 면 뒤 = 벽 속에 있었음)
+		_cube(f"DoorIn_{label}_CasingT", a - 8, b + 8, face - 0.5, cy + 1.8, 216, 224, wood)
+		n += 1
+		log(f"{label} 문 안쪽 마감: 옆 벽 면 y {face:.1f} (들보 {y_lint:.0f}에서 {face - y_lint:.1f} cm)")
+	log(f"문 안쪽 마감 {n}곳")
 
 
 def _gap(world, acts, d, ignore):
@@ -280,7 +339,7 @@ def snap_walls(world, cells):
 			if lb == "__TV":
 				grp = acts_by.get(f"Lounge_{label}_TV", []) + acts_by.get(f"Lounge_{label}_TVScreen", [])
 			elif lb == "__Micro":
-				grp = [a for k in ("MicroCab", "Micro", "MicroDoor") for a in acts_by.get(f"Lounge_{label}_{k}", [])]
+				grp = [a for lb_, al in acts_by.items() if lb_.startswith(f"Lounge_{label}_Micro") for a in al]  # 장·전자레인지 부품·주전자 전부
 			else:
 				grp = group(lb)
 			if not grp:

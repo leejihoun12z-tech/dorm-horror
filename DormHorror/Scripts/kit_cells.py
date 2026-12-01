@@ -17,6 +17,12 @@ WIDTH = {"single": 300.0, "double": 420.0, "wash": 420.0, "toilet": 420.0, "show
 DEPTH = {"single": D, "double": D, "wash": D, "toilet": D, "shower": D, "lounge": D, "stairs": D}  # 층 휴게 4.2×5.5 — 실제 층 휴게실(TV·소파·탁자·냉장고·전자레인지·정수기, 사용자 12-01 "자료 찾아보고")
 WET = ("wash", "toilet", "shower")  # 물 쓰는 칸: wash = 고퀄 한 칸식 섞음 · toilet = 화장실·세면(칸 4·세면대 4) · shower = 샤워실(부스 4)  # 층 휴게 = 복도로 열린 얕은 칸(building-layout §19-3)
 FRONT_T = 18.0                             # 복도–방 벽 두께(앞벽 안쪽 면까지)
+DOOR_IN = 28.0                             # 미닫이 문을 칸 왼쪽 끝(옆 벽)에서 띄우는 거리 — 처음(0)엔 왼쪽 문틀이 옆 벽(타일) 속에 묻혀 방 안에서 문짝이 벽을 뚫고 들어간 듯 보였음(사용자 12-01)
+
+
+def door_span(x0, W):
+	"""문 자리(문틀 바깥 a..b): 폭 = 칸 절반(그대로) · 왼쪽 DOOR_IN만큼 벽 기둥"""
+	return x0 + DOOR_IN, x0 + W / 2 + DOOR_IN
 FUR = "/Game/JapaneseFurniture_Modern/Assets"
 # 시험 맵(build_kit_test·finish_kit_test가 같이 씀): 칸 왼쪽 끝 x 5000부터(고퀄 한 칸 빛 배율 상자와 안 겹치게)
 TEST_X0 = 5000.0
@@ -81,12 +87,15 @@ def corridor_cell(g, x0, W, door, label, open_front=False, skip_north=False):
 		box(f"Lounge_{label}_Lintel", x0, x0 + W, CW / 2 - 0.5, CW / 2 + 16, 232, CH + 20, g["plaster"], folder)
 		for k, (a, b) in enumerate(((x0, x0 + 8), (x0 + W - 8, x0 + W))):
 			box(f"Lounge_{label}_Post{k}", a, b, CW / 2 - 0.5, CW / 2 + 16, 0, 232, g["plaster"], folder)
-	for i in range(2 if not (open_front or skip_north) else 0):  # skip_north = 그 칸 함수가 앞면을 직접 지음(계단·엘리베이터)
+	if door and not (open_front or skip_north):  # 문: 왼쪽 벽 기둥(DOOR_IN) + 미닫이 + 오른쪽 벽 모듈(남은 폭에 맞춰 늘림)
+		a, b = door_span(x0, W)
+		box(f"Door_{label}_Pier", x0, a, CW / 2 - 0.5, CW / 2 + 16, 0, 208, g["plaster"], folder)
+		g["sliding_door"](f"Door_{label}", a, b, folder=folder)
+		box(f"Door_{label}_Lintel", x0, b, CW / 2 - 0.5, CW / 2 + 16, 208, CH + 20, g["plaster"], folder)
+		place(mq("wall_wooden_modular_02"), x0 + W, CW / 2, 0, 180, f"W_{label}_N1", scale=((x0 + W - b) / MOD, 1, 1), folder=folder)
+		box(f"C_Transom_{label}_1", b + 2, x0 + W - 2, CW / 2 + 8.5, CW / 2 + 9.5, 102, 238, transom, folder)
+	for i in range(2 if not (open_front or skip_north or door) else 0):  # skip_north = 그 칸 함수가 앞면을 직접 지음(계단·엘리베이터)
 		a, b = x0 + s * MOD * i, x0 + s * MOD * (i + 1)
-		if i == 0 and door:
-			g["sliding_door"](f"Door_{label}", a, b, folder=folder)
-			box(f"Door_{label}_Lintel", a, b, CW / 2 - 0.5, CW / 2 + 16, 208, CH + 20, g["plaster"], folder)
-			continue
 		place(mq("wall_wooden_modular_02"), b, CW / 2, 0, 180, f"W_{label}_N{i}", scale=(s, 1, 1), folder=folder)
 		box(f"C_Transom_{label}_{i}", a + 2, b - 2, CW / 2 + 8.5, CW / 2 + 9.5, 102, 238, transom, folder)
 	for i in range(2):
@@ -104,7 +113,8 @@ def room_cell(g, x0, kind, label, rows):
 	y0 = CW / 2
 	folder = f"Kit/{label}"
 	if kind != "lounge":
-		place(mq("wall_wooden_modular_02"), x0 + s * MOD, y0 + FRONT_T, 0, 0, f"R_{label}_Front_in", scale=(s, 1, 1), folder=folder)
+		db = door_span(x0, W)[1]  # 문 오른쪽부터 칸 끝까지
+		place(mq("wall_wooden_modular_02"), db, y0 + FRONT_T, 0, 0, f"R_{label}_Front_in", scale=((x0 + W - db) / MOD, 1, 1), folder=folder)
 	for k in range(nside):
 		place(mq("wall_wooden_modular_01"), x0, y0 + sy * MOD * (k + 1), 0, -90, f"R_{label}_West_{k}", scale=(sy, 1, 1), folder=folder)
 		place(mq("wall_wooden_modular_01"), x0 + W, y0 + sy * MOD * k, 0, 90, f"R_{label}_East_{k}", scale=(sy, 1, 1), folder=folder)
@@ -143,7 +153,7 @@ def wash_cell(g, x0, label, kind="wash"):
 		layout={"wash": "mixed", "toilet": "toilets", "shower": "showers"}[kind])
 	tile = hq_spaces._tinted_surface("MI_HQ_TileMint", "Surfaces/clean_white_tiles/MI_clean_white_tiles", hq_spaces.TILE_TINT)
 	paint = g["make_color_mat"]("M_HQ_WetPaint", (0.90, 0.89, 0.85), 0.6)
-	a, b = x0 + W / 2, x0 + W - 16  # 문(왼쪽 절반) 옆 벽 — 안쪽에 젖빛 창살(C_Transom)이 비쳤던 자리
+	a, b = door_span(x0, W)[1], x0 + W - 16  # 문 옆 벽 — 안쪽에 젖빛 창살(C_Transom)이 비쳤던 자리
 	g["box"](f"Wash_Tile_F_{label}", a, b, CW / 2 + FRONT_T, CW / 2 + FRONT_T + 2, 0, 150, tile or paint, folder=F)
 	g["box"](f"Wash_Paint_F_{label}", a, b, CW / 2 + FRONT_T, CW / 2 + FRONT_T + 2, 150, CH, paint, folder=F)
 
@@ -321,12 +331,15 @@ COLORS = {"rose": (0.62, 0.36, 0.38), "lilac": (0.50, 0.44, 0.62), "mint": (0.40
 LIFE = "Kit_Life"  # 생활 흔적 표시 — moods()가 낮·밤에만 보이게(리미널에서 사라짐)
 
 
-def _fit_xy(acts, lo_t, hi_t):
-	"""묶음을 바닥 평면에서 목표 상자(lo_t..hi_t) 안으로 줄여 가운데 맞춤(늘리지는 않음, 높이는 그대로).
+def _fit_xy(acts, lo_t, hi_t, grow=1.0):
+	"""묶음을 바닥 평면에서 목표 상자(lo_t..hi_t)에 맞춰 가운데 맞춤(높이는 그대로). 늘리기는 grow배까지(기본 = 줄이기만).
 	액터마다 yaw가 ±90이면 월드 x/y가 국소 y/x라 배율을 바꿔 줌. 중심 기준으로 위치도 같이 줄여 모양이 안 흐트러짐"""
 	import math
 	lo, hi = _bounds(acts)
-	k = [min(1.0, (hi_t[i] - lo_t[i]) / max(1e-3, hi[i] - lo[i])) for i in (0, 1)]
+	short = 0 if hi_t[0] - lo_t[0] < hi_t[1] - lo_t[1] else 1  # 늘리기는 폭(짧은 쪽)만 — 길이까지 늘리니 이불이 침대 발판을 뚫었음(12-01)
+	k = [min(grow if i == short else 1.0, (hi_t[i] - lo_t[i]) / max(1e-3, hi[i] - lo[i])) for i in (0, 1)]
+	if grow > 1.0:
+		log(f"맞춤 {acts[0].get_actor_label()}: 배율 x {k[0]:.2f} · y {k[1]:.2f}")
 	c = [(lo[i] + hi[i]) / 2 for i in (0, 1)]
 	ct = [(lo_t[i] + hi_t[i]) / 2 for i in (0, 1)]
 	for a in acts:
@@ -400,8 +413,9 @@ def furnish(g, x0, kind, label, rows):
 		z = _ev(r["z"], W, Dd)
 		if r["on"]:
 			base = placed.get(r["on"])
-			if base:
-				z = _bounds(base)[1][2]
+			if base:  # 그 자리(X, Y)에 걸친 조각 중 가장 높은 윗면 — 묶음 전체 윗면(베개 꼭대기)에 두니 오리 인형이 침구 위 허공에 떴음(12-01)
+				under = [a for a in base if (lambda b: b[0][0] <= X <= b[1][0] and b[0][1] <= Y <= b[1][1])(_bounds([a]))]
+				z = _bounds(under or base)[1][2]
 		h = float(r["h"]) if r["h"].strip() else None
 		sc = float(r["s"]) if r["s"].strip() else 1.0
 		acts = g["put"](ms, X, Y, z, yaw, lb, s=sc, h=h, folder=f"Kit/{label}")
@@ -416,13 +430,43 @@ def furnish(g, x0, kind, label, rows):
 			for a in acts:
 				a.set_actor_location(a.get_actor_location() + unreal.Vector(*d), False, False)
 		fit = (r.get("fit") or "").strip()
-		if acts and fit:  # 받침(침대 틀) 안쪽에 맞춰 줄임 — "라벨:여유cm"
+		if acts and fit:  # 받침(침대 틀) 안쪽에 맞춤 — "라벨:여유cm[:최대 늘림 배]"
 			base_lb, _, margin = fit.partition(":")
+			margin, _, grow = margin.partition(":")
+			grow, _, fill_part = grow.partition(":")  # 넷째 = 폭을 받침 안쪽에 꽉 채울 조각(매트리스 — 묶음 폭은 이불이 정해 매트리스가 좁아 옆에 침대 살이 비쳤음, 12-01)
 			base = placed.get(base_lb)
 			if base:
 				m = float(margin or 0)
 				blo, bhi = _bounds(base)
-				_fit_xy(acts, (blo[0] + m, blo[1] + m), (bhi[0] - m, bhi[1] - m))
+				_fit_xy(acts, (blo[0] + m, blo[1] + m), (bhi[0] - m, bhi[1] - m), float(grow or 1.0))
+				for a in [a for a in acts if fill_part and isinstance(a, unreal.StaticMeshActor) and a.static_mesh_component.static_mesh.get_name() == fill_part]:
+					plo, phi = _bounds([a])
+					ax = 0 if bhi[0] - blo[0] < bhi[1] - blo[1] else 1  # 받침의 폭 방향
+					want = (bhi[ax] - blo[ax]) - 2 * m
+					k = want / max(1e-3, phi[ax] - plo[ax])
+					import math
+					local_x = abs(math.sin(math.radians(a.get_actor_rotation().yaw))) > 0.7  # yaw ±90 → 국소 x = 월드 y
+					sc = a.get_actor_scale3d()
+					if (ax == 1) != local_x:
+						a.set_actor_scale3d(unreal.Vector(sc.x, sc.y * k, sc.z))
+					else:
+						a.set_actor_scale3d(unreal.Vector(sc.x * k, sc.y, sc.z))
+					plo2, phi2 = _bounds([a])
+					d = (blo[ax] + bhi[ax]) / 2 - (plo2[ax] + phi2[ax]) / 2
+					l = a.get_actor_location()
+					a.set_actor_location(l + unreal.Vector(d if ax == 0 else 0.0, d if ax == 1 else 0.0, 0.0), False, False)
+					log(f"맞춤 {lb} {fill_part}: 폭 {phi[ax] - plo[ax]:.0f} → {want:.0f} cm")
+		zs = (r.get("zs") or "").strip()
+		if acts and zs:  # 높이만 키움(바닥은 그대로) — 침구를 도톰하게
+			blo = _bounds(acts)[0][2]
+			for a in acts:
+				sc = a.get_actor_scale3d()
+				a.set_actor_scale3d(unreal.Vector(sc.x, sc.y, sc.z * float(zs)))
+				l = a.get_actor_location()
+				a.set_actor_location(unreal.Vector(l.x, l.y, blo + (l.z - blo) * float(zs)), False, False)
+			nlo = _bounds(acts)[0][2]
+			for a in acts:
+				a.set_actor_location(a.get_actor_location() + unreal.Vector(0, 0, blo - nlo), False, False)
 		if acts and r["tint"].strip():
 			col, _, parts = r["tint"].partition(":")
 			_tint(acts, col, tuple(parts.split("|")) if parts else tuple(m.get_name() for m in ms))
@@ -481,10 +525,32 @@ def lounge_extras(g, x0, label):
 	ty = fy + 300
 	box(f"Lounge_{label}_TV", tx, tx + 4, ty - 58, ty + 58, 118, 186, frame, folder=F)
 	box(f"Lounge_{label}_TVScreen", tx + 4, tx + 4.4, ty - 55, ty + 55, 121, 183, black, folder=F)
+	# 전자레인지(사용자 12-01 "그냥 박스잖아" → 문·창·조작판·손잡이·다리 — 앞면 = +x(방 쪽), 2단계에서 서쪽 벽에 붙임)
+	import hq_spaces
+	panel = hq_finish._mat("M_HQ_MicroPanel", (0.10, 0.10, 0.11), 0.35)
+	btn = hq_finish._mat("M_HQ_MicroBtn", (0.62, 0.63, 0.64), 0.4)
+	disp = hq_spaces._special_mat("M_HQ_MicroDisplay", (0.35, 1.0, 0.55), 0.3, emissive=3.0)
 	cy = fy + 150
-	box(f"Lounge_{label}_MicroCab", tx, tx + 45, cy - 35, cy + 35, 0, 80, wood, folder=F)
-	box(f"Lounge_{label}_Micro", tx + 4, tx + 40, cy - 25, cy + 25, 80, 108, white, folder=F)
-	box(f"Lounge_{label}_MicroDoor", tx + 40, tx + 40.5, cy - 22, cy + 12, 83, 105, glass, folder=F)
+	box(f"Lounge_{label}_MicroCab", tx, tx + 45, cy - 50, cy + 50, 0, 80, wood, folder=F)      # 작은 장(전자레인지 + 주전자)
+	my = cy - 22                                                                              # 전자레인지 가운데
+	box(f"Lounge_{label}_Micro", tx + 6, tx + 40, my - 24, my + 24, 81.2, 108, white, folder=F)
+	for k, (fx, fy_) in enumerate(((tx + 9, my - 21), (tx + 9, my + 21), (tx + 37, my - 21), (tx + 37, my + 21))):
+		box(f"Lounge_{label}_MicroFoot{k}", fx - 1.2, fx + 1.2, fy_ - 1.2, fy_ + 1.2, 80, 81.2, panel, folder=F)
+	fx0 = tx + 40
+	box(f"Lounge_{label}_MicroDoor", fx0, fx0 + 0.8, my - 9, my + 24, 81.6, 107.6, white, folder=F)       # 문(앞판) — 조작판은 보는 사람 오른쪽(-y, 처음엔 반대라 거울에 비친 듯했음)
+	box(f"Lounge_{label}_MicroGlass", fx0 + 0.8, fx0 + 1.0, my - 5, my + 20, 85, 104, glass, folder=F)  # 어두운 창
+	box(f"Lounge_{label}_MicroHandle", fx0 + 0.8, fx0 + 3.0, my - 8, my - 6, 86, 103, btn, folder=F)    # 손잡이
+	box(f"Lounge_{label}_MicroPanel", fx0, fx0 + 0.5, my - 24, my - 9.5, 81.6, 107.6, panel, folder=F)  # 조작판
+	box(f"Lounge_{label}_MicroDisplay", fx0 + 0.5, fx0 + 0.7, my - 22, my - 11.5, 101, 104.5, disp, folder=F)  # 시계 표시창
+	for r_ in range(4):
+		for c_ in range(2):
+			yb = my - 21.0 + c_ * 5.0
+			zb = 95.5 - r_ * 3.2
+			box(f"Lounge_{label}_MicroBtn{r_}{c_}", fx0 + 0.5, fx0 + 0.9, yb, yb + 3.5, zb, zb + 2.0, btn, folder=F)
+	box(f"Lounge_{label}_MicroStart", fx0 + 0.5, fx0 + 1.0, my - 21, my - 12.5, 83, 85.5, btn, folder=F)
+	kettle = g["ext"]("vintage_electric_kettle")
+	if kettle:
+		g["put"](kettle, tx + 22, cy + 30, 80, 200, f"Lounge_{label}_MicroKettle", h=24, folder=F)
 
 
 def moods(g, cells, area):
