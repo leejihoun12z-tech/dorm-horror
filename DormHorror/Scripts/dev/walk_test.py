@@ -16,6 +16,19 @@ ROUTES = [
 	("현관 턱 넘어 바깥쪽", 60, 0, 180.0, 6.0, lambda l: l.x < -360),
 	("현관에서 복도로 돌아옴", -420, 0, 0.0, 6.0, lambda l: l.x > 100),
 ]
+# 다른 맵·경로: DORM_WALK_LEVEL · DORM_WALK_ROUTES="이름:x,y,z,yaw,초,조건;…"(조건 = x>n · y<n · z>n …, 칸 키트 계단 12-01)
+import os  # noqa: E402
+LEVEL = os.environ.get("DORM_WALK_LEVEL", "/Game/Maps/HQ_Slice")
+START_Z = {}
+if os.environ.get("DORM_WALK_ROUTES"):
+	ROUTES = []
+	for chunk in [c for c in os.environ["DORM_WALK_ROUTES"].split(";") if c]:
+		nm, _, rest = chunk.partition(":")
+		x, y, z, yaw, secs, cond = rest.split(",")
+		ax, op, val = cond[0], cond[1], float(cond[2:])
+		ok = (lambda ax, op, val: (lambda l: (getattr(l, ax) > val) if op == ">" else (getattr(l, ax) < val)))(ax, op, val)
+		ROUTES.append((nm, float(x), float(y), float(yaw), float(secs), ok))
+		START_Z[nm] = float(z)
 st = {"i": 0, "t": 0.0, "phase": "boot", "wait": 0.0}
 builtins._dorm_walk = st
 
@@ -49,7 +62,7 @@ def tick(dt):
 		return
 	name, x, y, yaw, secs, ok = ROUTES[st["i"]]
 	if st["phase"] == "place":
-		p.set_actor_location(unreal.Vector(x, y, 100), False, True)
+		p.set_actor_location(unreal.Vector(x, y, START_Z.get(name, 100.0)), False, True)
 		p.get_controller().set_control_rotation(unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw))
 		st["phase"], st["t"] = "walk", 0.0
 		return
@@ -73,6 +86,6 @@ def tick(dt):
 		st["phase"], st["t"] = "place", 0.0
 
 
-les.load_level("/Game/Maps/HQ_Slice")
+les.load_level(LEVEL)
 builtins._dorm_walk_handle = unreal.register_slate_post_tick_callback(tick)
 les.editor_request_begin_play()

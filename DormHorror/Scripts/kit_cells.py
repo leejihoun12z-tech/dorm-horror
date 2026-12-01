@@ -13,8 +13,8 @@ import unreal
 
 eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 D = 550.0                                  # 방 깊이
-WIDTH = {"single": 300.0, "double": 420.0, "wash": 420.0, "lounge": 300.0}
-DEPTH = {"single": D, "double": D, "wash": D, "lounge": 300.0}  # 층 휴게 = 복도로 열린 얕은 칸(building-layout §19-3)
+WIDTH = {"single": 300.0, "double": 420.0, "wash": 420.0, "lounge": 300.0, "stairs": 420.0}
+DEPTH = {"single": D, "double": D, "wash": D, "lounge": 300.0, "stairs": D}  # 층 휴게 = 복도로 열린 얕은 칸(building-layout §19-3)
 FRONT_T = 18.0                             # 복도–방 벽 두께(앞벽 안쪽 면까지)
 FUR = "/Game/JapaneseFurniture_Modern/Assets"
 
@@ -55,7 +55,7 @@ def _fluo(g, x, label, folder):
 	c.set_attenuation_radius(900.0)
 
 
-def corridor_cell(g, x0, W, door, label, open_front=False):
+def corridor_cell(g, x0, W, door, label, open_front=False, skip_north=False):
 	"""복도 한 칸: 남쪽(중정) 창 + 벽 · 북쪽(방) 문 + 벽(또는 벽 둘, open_front = 통째로 열림 — 층 휴게) · 천장 판 · 형광등 1"""
 	CW, CH, MOD = g["CW"], g["CH"], g["MOD"]
 	place, mq, box = g["place"], g["mq"], g["box"]
@@ -68,7 +68,7 @@ def corridor_cell(g, x0, W, door, label, open_front=False):
 		box(f"Lounge_{label}_Lintel", x0, x0 + W, CW / 2 - 0.5, CW / 2 + 16, 232, CH + 20, g["plaster"], folder)
 		for k, (a, b) in enumerate(((x0, x0 + 8), (x0 + W - 8, x0 + W))):
 			box(f"Lounge_{label}_Post{k}", a, b, CW / 2 - 0.5, CW / 2 + 16, 0, 232, g["plaster"], folder)
-	for i in range(2 if not open_front else 0):
+	for i in range(2 if not (open_front or skip_north) else 0):  # skip_north = 그 칸 함수가 앞면을 직접 지음(계단·엘리베이터)
 		a, b = x0 + s * MOD * i, x0 + s * MOD * (i + 1)
 		if i == 0 and door:
 			g["sliding_door"](f"Door_{label}", a, b, folder=folder)
@@ -132,6 +132,136 @@ def wash_cell(g, x0, label):
 	a, b = x0 + W / 2, x0 + W - 16  # 문(왼쪽 절반) 옆 벽 — 안쪽에 젖빛 창살(C_Transom)이 비쳤던 자리
 	g["box"](f"Wash_Tile_F_{label}", a, b, CW / 2 + FRONT_T, CW / 2 + FRONT_T + 2, 0, 150, tile or paint, folder=F)
 	g["box"](f"Wash_Paint_F_{label}", a, b, CW / 2 + FRONT_T, CW / 2 + FRONT_T + 2, 150, CH, paint, folder=F)
+
+
+FH = 340.0           # 층 높이 = 천장 300 + 지붕·바닥 판 40 (build_kit_test Roof = CH+20..CH+40)
+STEPS, RISE, RUN = 10, 17.0, 28.0   # 반 층 = 10단 × 17 cm(blockout 16 cm·FH 320 → 우리 천장 300이라 17) · 디딤 28 cm
+ELEV_W = 170.0       # 엘리베이터 승강로 폭(서쪽) — 나머지 = 계단실
+STAIR_V0 = 140.0     # 앞(복도 쪽)에서 계단이 시작하는 거리 — 그 앞은 들어서는 자리(위층 바닥 판 아래)
+
+
+def _rot_box(g, label, p0, p1, thick, mat, folder):
+	"""두 점(p0 → p1)을 잇는 막대(난간 손잡이 등) — 기울어진 상자"""
+	import math
+	dx, dy, dz = (p1[i] - p0[i] for i in range(3))
+	L = math.sqrt(dx * dx + dy * dy + dz * dz)
+	yaw = math.degrees(math.atan2(dy, dx))
+	pitch = math.degrees(math.atan2(dz, math.hypot(dx, dy)))
+	c = unreal.Vector((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2)
+	a = eas.spawn_actor_from_object(g["CUBE"], c, unreal.Rotator(roll=0.0, pitch=pitch, yaw=yaw))
+	a.set_actor_scale3d(unreal.Vector(L / 100.0, thick / 100.0, thick / 100.0))
+	a.static_mesh_component.set_material(0, mat)
+	a.set_actor_label(label)
+	a.set_folder_path(folder)
+	return a
+
+
+def stair_cell(g, x0, label, cap=True):
+	"""계단·엘리베이터 한 칸(폭 420 · 깊이 550, building-layout §16-4·§19-2·§20 · blockout 주 계단과 같은 방식).
+	서쪽 170 = 엘리베이터(복도 쪽 철문 · 층 표시 · 부르는 버튼, 안은 막힘) · 동쪽 250 = 두 번 꺾는 계단(위로 반 층 10단 → 뒤 참 → 10단 → 다음 층).
+	복도 쪽은 계단 쪽만 열림. 비상구 유도등(초록, 늘 켜짐 — 점검 4) · cap = 시험 맵용 위층 막힌 참(벽·천장·등) — 건물에선 위층 칸이 대신함."""
+	import hq_finish
+	import hq_lighting as L
+	import hq_spaces
+	CW, CH = g["CW"], g["CH"]
+	box, place, ext = g["box"], g["place"], g["ext"]
+	W, Dd = WIDTH["stairs"], DEPTH["stairs"]
+	F = f"Kit/{label}"
+	Y0 = CW / 2
+	ex = x0 + ELEV_W            # 계단실 서쪽 끝
+	plaster = g["plaster"]
+	terr = unreal.load_asset("/Game/Ext/Surfaces/terrazzo_floor/MI_terrazzo_floor") or plaster
+	steel = hq_finish._mat("M_HQ_ElevSteel", (0.62, 0.63, 0.64), 0.28, metallic=1.0)
+	rail = hq_finish._mat("M_HQ_StairRail", (0.20, 0.21, 0.22), 0.4, metallic=1.0)
+	dark = hq_finish._mat("M_HQ_ElevPanel", (0.05, 0.05, 0.06), 0.5)
+	amber = hq_spaces._special_mat("M_HQ_ElevLamp", (1.0, 0.55, 0.15), 0.4, emissive=8.0)
+	btn = hq_spaces._special_mat("M_HQ_ElevBtn", (0.95, 0.92, 0.85), 0.4, emissive=2.0)
+	nosing = hq_finish._mat("M_HQ_StairNosing", (0.30, 0.31, 0.30), 0.6)
+
+	# ---- 복도 쪽 앞면: 엘리베이터 벽(문 구멍) | 계단 쪽은 열림(위 들보)
+	yA, yB = Y0 - 0.5, Y0 + 16
+	dx0, dx1 = x0 + 40, x0 + 130   # 문 구멍 90 × 210
+	box(f"Elev_{label}_WallL", x0, dx0, yA, yB, 0, CH + 20, plaster, folder=F)
+	box(f"Elev_{label}_WallR", dx1, ex, yA, yB, 0, CH + 20, plaster, folder=F)
+	box(f"Elev_{label}_WallTop", dx0, dx1, yA, yB, 210, CH + 20, plaster, folder=F)
+	box(f"Stair_{label}_Lintel", ex, x0 + W, yA, yB, 232, CH + 20, plaster, folder=F)
+	box(f"Stair_{label}_PostR", x0 + W - 8, x0 + W, yA, yB, 0, 232, plaster, folder=F)
+	# 철문 두 짝(닫힘) + 문틀 + 층 표시(호박빛 등) + 부르는 버튼
+	for i, (a, b) in enumerate(((dx0, (dx0 + dx1) / 2 - 0.3), ((dx0 + dx1) / 2 + 0.3, dx1))):
+		box(f"Elev_{label}_Door{i}", a, b, Y0 + 6, Y0 + 8, 0, 210, steel, folder=F)
+	for nm, a, b, z0, z1 in (("FrameL", dx0 - 6, dx0, 0, 216), ("FrameR", dx1, dx1 + 6, 0, 216), ("FrameT", dx0 - 6, dx1 + 6, 210, 216)):
+		box(f"Elev_{label}_{nm}", a, b, Y0 - 2.5, Y0 + 1, z0, z1, steel, folder=F)
+	box(f"Elev_{label}_Indicator", (dx0 + dx1) / 2 - 18, (dx0 + dx1) / 2 + 18, Y0 - 2.5, Y0 - 0.5, 226, 238, dark, folder=F)
+	for k in range(5):  # B · 1 · 2 · 3 · 4 — 지금 층(2) 불만 켬
+		cx = (dx0 + dx1) / 2 - 14 + k * 7
+		box(f"Elev_{label}_Floor{k}", cx - 2, cx + 2, Y0 - 3.0, Y0 - 2.5, 230, 234, amber if k == 2 else nosing, folder=F)
+	box(f"Elev_{label}_CallPlate", dx1 + 14, dx1 + 22, Y0 - 2.0, Y0 - 0.5, 100, 116, steel, folder=F)
+	for k, z in enumerate((104, 112)):
+		box(f"Elev_{label}_CallBtn{k}", dx1 + 16.5, dx1 + 19.5, Y0 - 2.6, Y0 - 2.0, z - 1.5, z + 1.5, btn, folder=F)
+	# 승강로(안은 막힘)
+	box(f"Elev_{label}_ShaftE", ex - 12, ex, Y0, Y0 + Dd, 0, FH + CH + 20, plaster, folder=F)
+	box(f"Elev_{label}_ShaftBack", x0, ex, Y0 + Dd, Y0 + Dd + 12, 0, FH + CH + 20, plaster, folder=F)
+
+	# ---- 계단실: 바닥 · 벽(동·뒤) · 계단 두 판 · 참 · 가운데 벽 · 난간
+	box(f"Stair_{label}_Floor", ex, x0 + W, Y0, Y0 + Dd, 0, 0.6, terr, folder=F)
+	box(f"Stair_{label}_WallE", x0 + W - 12, x0 + W, Y0, Y0 + Dd, 0, FH + CH + 20, plaster, folder=F)
+	box(f"Stair_{label}_WallBack", ex, x0 + W, Y0 + Dd - 12, Y0 + Dd, 0, FH + CH + 20, plaster, folder=F)
+	ua, ub = ex + 5, ex + 117          # 위 판(꺾어 돌아오는 쪽, 서쪽) · 계단 폭 112
+	mid0, mid1 = ub, ub + 12           # 가운데 벽
+	ra, rb = mid1, x0 + W - 12         # 아래 판(먼저 오르는 쪽, 동쪽)
+	v0 = Y0 + STAIR_V0
+	vL = v0 + STEPS * RUN              # 참 시작
+	for k in range(STEPS):
+		top = RISE * (k + 1)
+		box(f"Stair_{label}_A{k}", ra, rb, v0 + RUN * k, v0 + RUN * (k + 1), 0 if k < 3 else top - 40, top, terr, folder=F)
+		box(f"Stair_{label}_A{k}_Nose", ra, rb, v0 + RUN * k, v0 + RUN * k + 3, top - 0.6, top + 0.4, nosing, folder=F)
+		top2 = FH / 2 + RISE * (k + 1)
+		vb = vL - RUN * (k + 1)
+		box(f"Stair_{label}_B{k}", ua, ub, vb, vb + RUN, top2 - 40, top2, terr, folder=F)
+		box(f"Stair_{label}_B{k}_Nose", ua, ub, vb + RUN - 3, vb + RUN, top2 - 0.6, top2 + 0.4, nosing, folder=F)
+	box(f"Stair_{label}_Landing", ua, rb, vL, Y0 + Dd - 12, FH / 2 - 20, FH / 2, terr, folder=F)
+	box(f"Stair_{label}_MidWall", mid0, mid1, v0, vL, 0, FH + 105, plaster, folder=F)
+	# 위층 바닥 판(들어서는 자리 위) = 이 칸 천장 + 다음 층 바닥
+	box(f"Stair_{label}_UpperSlab", ex, x0 + W - 12, Y0, v0, CH, FH, plaster, folder=F)
+	box(f"Elev_{label}_Ceil", x0, ex - 12, Y0, Y0 + Dd, CH, FH, plaster, folder=F)
+	# 난간: 벽 손잡이(오르는 쪽 바깥 벽 · 가운데 벽 양쪽) + 위층 판 가장자리 난간(아래 판 위로 떨어지지 않게)
+	for nm, x, (va, vb_, za, zb) in (("A_Wall", rb - 2, (v0, vL, RISE + 90, FH / 2 + 90)), ("A_Mid", mid1 + 2, (v0, vL, RISE + 90, FH / 2 + 90)),
+			("B_Mid", mid0 - 2, (vL, v0, FH / 2 + RISE + 90, FH + 90))):
+		_rot_box(g, f"Stair_{label}_Rail_{nm}", (x, va, za), (x, vb_, zb), 4.0, rail, F)
+	box(f"Stair_{label}_EdgeRail", ra, rb, v0 - 2, v0 + 2, FH + 88, FH + 92, rail, folder=F)
+	for k in range(6):
+		x = ra + (rb - ra) * k / 5
+		box(f"Stair_{label}_EdgePost{k}", x - 1, x + 1, v0 - 1, v0 + 1, FH, FH + 90, rail, folder=F)
+
+	# ---- 빛: 들어서는 자리 천장 · 참 위(위층 천장) · 비상구 유도등(늘 켜짐)
+	rl = eas.spawn_actor_from_class(unreal.RectLight, unreal.Vector((ex + x0 + W) / 2, Y0 + 70, CH - 10), unreal.Rotator(roll=0.0, pitch=-90.0, yaw=0.0))
+	rl.set_actor_label(f"Stair_{label}_Light0")
+	rl.set_folder_path(F)
+	c = rl.rect_light_component
+	c.set_intensity(10.0)
+	c.set_light_color(unreal.LinearColor(0.95, 0.97, 1.0, 1.0))
+	c.set_editor_property("source_width", 60.0)
+	c.set_editor_property("source_height", 20.0)
+	c.set_attenuation_radius(700.0)
+	es = ext("sf_exit_sign")
+	if es:  # 계단 입구 위(복도 쪽에서 보이게)
+		place(es, (ex + x0 + W) / 2, Y0 - 3, 250, 0, f"Stair_{label}_ExitSign", scale=(0.012, 0.012, 0.012), folder=F)
+	L._point(f"Always_ExitGlow_{label}", ((ex + x0 + W) / 2, Y0 - 12, 250), L.EXIT_CD, (0.30, 1.0, 0.45), 420.0, tag=None, shadows=False, src=8.0)
+
+	if cap:  # 시험 맵: 위층 막힌 참(벽·천장·등)
+		top = FH + CH
+		box(f"StairCap_{label}_Front", x0, x0 + W, Y0 - 12, Y0, FH, top + 20, plaster, folder=F)
+		box(f"StairCap_{label}_WestIn", ex - 12, ex, Y0, Y0 + Dd, FH, top + 20, plaster, folder=F)
+		box(f"StairCap_{label}_Ceil", x0, x0 + W, Y0 - 12, Y0 + Dd + 12, top, top + 20, plaster, folder=F)
+		pl = eas.spawn_actor_from_class(unreal.PointLight, unreal.Vector((ex + x0 + W) / 2, Y0 + Dd / 2, top - 40))
+		pl.set_actor_label(f"Stair_{label}_Light1")
+		pl.set_folder_path(F)
+		c = pl.point_light_component
+		c.set_intensity(14.0)
+		c.set_light_color(unreal.LinearColor(1.0, 0.92, 0.80, 1.0))
+		c.set_editor_property("source_radius", 10.0)
+		c.set_attenuation_radius(900.0)
+	log(f"{label}(stairs) 엘리베이터 + 계단 {STEPS * 2}단 · 층 높이 {FH:.0f}")
 
 
 def _meshes(g, src, asset):
@@ -294,7 +424,7 @@ def moods(g, cells, area):
 			L._tags(rl, add=(L.NIGHT, "Flicker"))
 			made.append(rl)
 			wash_done = True
-		if kind == "lounge":  # 앞벽이 없어 발밑등 자리 없음
+		if kind in ("lounge", "stairs"):  # 앞벽이 없어(휴게) / 계단 쪽이 열려(계단) 발밑등 자리 없음
 			continue
 		x, y = x0 + W * 0.75, CW / 2 + 1.5  # 방 쪽 벽 면에 붙임(처음 −2.5는 4 cm 떠 있었음 — 검사), 문(왼쪽 절반) 옆
 		g["box"](f"FootLamp_{label}", x - 8, x + 8, y - 1.2, y + 0.5, 26, 33, mat, folder=L.F_NIGHT)
