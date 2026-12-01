@@ -45,10 +45,7 @@ void ADormHUD::BeginPlay()
 		[
 			SNew(SOverlay)
 			.Visibility(TAttribute<EVisibility>::Create(TAttribute<EVisibility>::FGetter::CreateUObject(this, &ADormHUD::GetWorldUiVisibility)))
-			+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(28.f)
-			[
-				MakeText(TAttribute<FText>::Create(TAttribute<FText>::FGetter::CreateUObject(this, &ADormHUD::GetStatusText)), 20, ETextJustify::Left)
-			]
+			// 왼쪽 위 일차·시간·할 일 글은 뺌 — 시간·할 일은 휴대폰(Tab)에서만 봄 [UI 한 벌 v1, ui-plan §4-3]
 			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 			[
 				MakeText(FText::FromString(TEXT("·")), 26, ETextJustify::Center)
@@ -128,19 +125,6 @@ void ADormHUD::EndPlay(const EEndPlayReason::Type Reason)
 	}
 	Root.Reset();
 	Super::EndPlay(Reason);
-}
-
-FText ADormHUD::GetStatusText() const
-{
-	const UGameInstance* GI = GetGameInstance();
-	const UDormDaySubsystem* Day = GI ? GI->GetSubsystem<UDormDaySubsystem>() : nullptr;
-	const FDormPhaseRow* Phase = Day ? Day->GetPhase() : nullptr;
-	if (!Phase)
-	{
-		return LOCTEXT("NoPhase", "(시간대 표 없음)");
-	}
-	return FText::Format(LOCTEXT("Status", "{0}일차 · {1} {2}\n할 일: {3}"),
-		FText::AsNumber(Day->GetDay()), Phase->Label, FText::FromString(Phase->Clock), Phase->Objective);
 }
 
 const ADormPlayerCharacter* ADormHUD::Player() const

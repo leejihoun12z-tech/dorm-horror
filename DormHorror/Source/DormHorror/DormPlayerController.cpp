@@ -1,8 +1,14 @@
 ﻿#include "DormPlayerController.h"
 #include "DormGameMode.h"
+#include "DormPhone.h"
 #include "EnhancedInputSubsystems.h"
 #include "Engine/LocalPlayer.h"
 #include "InputMappingContext.h"
+
+ADormPlayerController::ADormPlayerController()
+{
+	Phone = CreateDefaultSubobject<UDormPhoneComponent>(TEXT("Phone"));
+}
 
 void ADormPlayerController::DormMood(const FString& Name)
 {

@@ -18,7 +18,6 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 private:
-	FText GetStatusText() const;
 	FText GetPromptText() const;
 	FText GetMessageText() const;
 	/** 대화(12-02): 대화창 · 이름 · 글 · 넘김 표시 / 대화 중엔 위 글·가운데 점·안내를 숨김 */

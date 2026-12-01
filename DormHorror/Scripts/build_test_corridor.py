@@ -69,12 +69,13 @@ def build_input():
 	crouch = make_action("IA_Crouch", B)
 	interact = make_action("IA_Interact", B)
 	flash = make_action("IA_Flashlight", B)
+	phone = make_action("IA_Phone", B)
 
 	imc = fresh("/Game/Input/IMC_Dorm", unreal.InputMappingContext, unreal.InputMappingContext_Factory())
 	imc.unmap_all()
 	swz = (unreal.InputModifierSwizzleAxis, {})
 	neg = (unreal.InputModifierNegate, {})
-	# 조작 [확정] tech-plan D3: WASD · 마우스 · Space · Shift(누르는 동안) · E/왼쪽 클릭 · F
+	# 조작 [확정] tech-plan D3: WASD · 마우스 · Space · Shift(누르는 동안) · E/왼쪽 클릭 · F · Tab 휴대폰(12-01 추가, 키 자리 작업값)
 	add_map(imc, move, "W", [swz])
 	add_map(imc, move, "S", [swz, neg])
 	add_map(imc, move, "A", [neg])
@@ -85,6 +86,7 @@ def build_input():
 	add_map(imc, interact, "E")
 	add_map(imc, interact, "LeftMouseButton")
 	add_map(imc, flash, "F")
+	add_map(imc, phone, "Tab")
 	eal.save_loaded_asset(imc)
 
 	maps = imc.get_editor_property("default_key_mappings").get_editor_property("mappings")
@@ -202,6 +204,8 @@ def main():
 	build_input()
 	build_table("DT_DayPhases", unreal.DormPhaseRow.static_struct(), "day_phases.csv")
 	build_table("DT_Interactables", unreal.DormInteractableRow.static_struct(), "interactables.csv")
+	build_table("DT_PhoneMessages", unreal.DormPhoneMsgRow.static_struct(), "phone_messages.csv")
+	build_table("DT_PatrolChecks", unreal.DormPatrolCheckRow.static_struct(), "patrol_checks.csv")
 	build_level()
 	log("끝")
 

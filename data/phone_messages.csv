@@ -1,0 +1,5 @@
+---,Day,Phase,From,Text,bUnknown
+d1_morning_1,1,morning,도우미 · 201호,사감님 오늘부터 오시는 거 맞죠? 열쇠 들고 1층에 있을게요,false
+d1_day_1,1,day,2층 단톡방 · 207호,3층 세탁기 또 멈췄대요 ㅠ 사감님 봐 주실 수 있어요?,false
+d1_rollcall_1,1,rollcall,2층 단톡방 · 도우미,점호 10시 반이에요! 다들 방에 있기~,false
+d1_patrol_1,1,patrol,알 수 없음,사감님 오늘 몇 명 세실 거예요,true
