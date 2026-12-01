@@ -116,9 +116,8 @@ def tag_day():
 	log(f"낮 태그 {n}개")
 
 
-def night(g):
-	box, mat = g["box"], g.get("_mood_emissive")
-	CH = g["CH"]
+def night_global(g):
+	"""밤 중 맵 어디서나 같은 것: 달빛 · 후처리 · 안개 (칸 키트 시험 맵도 씀, 12-01)"""
 	# 1) 달빛: 남쪽(중정 쪽) 복도 창으로 비스듬히 — 하늘 대기의 두 번째 빛(밤하늘이 아주 어두운 남색이 되고 하늘빛이 그걸 받아 은은한 바탕빛)
 	moon = _spawn(unreal.DirectionalLight, "Night_Moon", (0, 0, 2000), unreal.Rotator(roll=0.0, pitch=-30.0, yaw=100.0))
 	mc = moon.light_component
@@ -132,6 +131,15 @@ def night(g):
 			log(f"달빛 {k} 못 바꿈: {e}")
 	_tags(moon, add=(NIGHT,))
 	# 2) 201호 북쪽 창밖 가로등(따뜻한 나트륨빛) — 차가운 달빛과 섞임
+	pv, fog = _night_post()
+	return [moon, pv, fog]
+
+
+def night(g):
+	"""고퀄 한 칸: 전역 + 그 좌표에 묶인 빛(가로등·201호 창빛·발밑등·세면실 등·현관 보안등)"""
+	box, mat = g["box"], g.get("_mood_emissive")
+	CH = g["CH"]
+	moon, pv, fog = night_global(g)
 	src = (660, 1080, 430)
 	sl = _spawn(unreal.SpotLight, "Night_StreetLamp", src, _look(src, (600, 600, 40)))
 	c = sl.spot_light_component
@@ -177,6 +185,10 @@ def night(g):
 	# 6) 현관 밖 보안등 — 유리문으로 들어옴
 	_point("Night_EntryLamp", (-640, 0, 280), ENTRY_CD, (1.0, 0.82, 0.58), 1000.0, src=6.0)
 	# 7) 밤 후처리: 고정 노출 · 색 빠짐 · 푸른 기운 · 필름 잡음 · 가장자리 어둡게(컨셉 §7-1)
+	return [moon, sl, rl, pv, fog]
+
+
+def _night_post():
 	pv = _spawn(unreal.PostProcessVolume, "PPV_Night", (0, 0, 0))
 	pv.set_editor_property("unbound", True)
 	pv.set_editor_property("priority", 1.0)
@@ -208,10 +220,10 @@ def night(g):
 		except Exception as e:  # noqa: BLE001
 			log(f"밤 안개 {k} 못 바꿈: {e}")
 	_tags(fog, add=(NIGHT,))
-	return [moon, sl, rl, pv, fog]
+	return pv, fog
 
 
-def liminal(g):
+def liminal(g, area=(-520.0, 1220.0, -260.0, 760.0)):
 	"""이상 공간(백룸식): 실내 빛을 그림자 없이 · 고르게 · 바랜 노랑으로 복사. 해는 끔(낮 태그) → 창밖 = 하얀 안개"""
 	out = []
 	for a in eas.get_all_level_actors():
@@ -220,7 +232,7 @@ def liminal(g):
 		if a.get_actor_label().startswith("BulbLight_"):  # 줄전구(생활 흔적)는 리미널에서 사라짐 → 빛도 복사 안 함
 			continue
 		l = a.get_actor_location()
-		if not (-520 < l.x < 1220 and -260 < l.y < 760):  # 건물 안 빛만
+		if not (area[0] < l.x < area[1] and area[2] < l.y < area[3]):  # 건물 안 빛만
 			continue
 		d = eas.duplicate_actor(a, None, unreal.Vector(0, 0, 0))
 		d.set_actor_label("Lim_" + a.get_actor_label())

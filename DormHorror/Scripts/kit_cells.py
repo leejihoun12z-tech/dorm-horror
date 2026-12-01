@@ -123,6 +123,34 @@ def _meshes(g, src, asset):
 	return []
 
 
+COLORS = {"rose": (0.62, 0.36, 0.38), "lilac": (0.50, 0.44, 0.62), "mint": (0.40, 0.56, 0.47),
+	"peach": (0.66, 0.44, 0.34), "butter": (0.76, 0.64, 0.38), "cream": (0.68, 0.62, 0.52)}  # hq_soft와 같은 따뜻한 파스텔
+LIFE = "Kit_Life"  # 생활 흔적 표시 — moods()가 낮·밤에만 보이게(리미널에서 사라짐)
+
+
+def _tint(acts, color, parts):
+	"""이불처럼 무늬 있는 천의 색만 바꿈(hq_soft 이불과 같은 방법): parts = 바꿀 조각 이름"""
+	import hq_renovate as R
+	import hq_soft
+	hit = [a for a in acts if isinstance(a, unreal.StaticMeshActor) and a.static_mesh_component.static_mesh.get_name() in parts]
+	if not hit:
+		return 0
+	_, tex = R._src_textures(hit[0].static_mesh_component.static_mesh)
+	if "BaseColorTexture" not in tex:
+		return 0
+	master = hq_soft.make_tint_master(tex["BaseColorTexture"])
+	inst = R.mi(f"MI_Kit_Blanket_{color}", master, {"K": 1.7, "Amount": 0.85}, {"Tint": COLORS[color]}, {"BaseColorTexture": tex["BaseColorTexture"]})
+	for a in hit:
+		a.static_mesh_component.set_material(0, inst)
+	return len(hit)
+
+
+def _life(acts):
+	for a in acts:
+		t = [x for x in a.tags if str(x) != LIFE] + [unreal.Name(LIFE)]
+		a.set_editor_property("tags", t)
+
+
 def furnish(g, x0, kind, label, rows):
 	W = WIDTH[kind]
 	fy = g["CW"] / 2 + FRONT_T
@@ -138,14 +166,20 @@ def furnish(g, x0, kind, label, rows):
 			dorm = g["ext"](r["asset"])
 			bunk = [m for m in dorm if m.get_name() in {f"Object_{k}" for k in (6, 8, 10, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38)}]
 			upper = [m for m in dorm if m.get_name() in ("Object_6", "Object_8", "Object_10")]
-			acts = g["place"](bunk, X - 107, Y + 6, 0, yaw, lb, folder=f"Kit/{label}")
-			acts += g["place"](upper, X - 107, Y + 6, 100, yaw, lb + "_Upper", folder=f"Kit/{label}")
-			placed[r["label"]] = acts
+			low = g["place"](bunk, X - 107, Y + 6, 0, yaw, lb, folder=f"Kit/{label}")
+			up = g["place"](upper, X - 107, Y + 6, 100, yaw, lb + "_Upper", folder=f"Kit/{label}")
+			cols = r["tint"].split("|") if r["tint"].strip() else []
+			for grp, col in zip((low, up), cols):  # 아래층·위층 이불 색(hq_soft: 무늬 있는 조각 = Object_6·Object_10)
+				_tint(grp, col, ("Object_6", "Object_10"))
+			placed[r["label"]] = low + up
 			n += 1
 			continue
 		ms = _meshes(g, r["src"], r["asset"])
+		if r["parts"].strip():
+			keep = set(r["parts"].split("|"))
+			ms = [m for m in ms if m.get_name() in keep]
 		if not ms:
-			log(f"없음 {r['src']}:{r['asset']}")
+			log(f"없음 {r['src']}:{r['asset']} {r['parts']}")
 			continue
 		z = _ev(r["z"], W)
 		if r["on"]:
@@ -153,7 +187,8 @@ def furnish(g, x0, kind, label, rows):
 			if base:
 				z = _bounds(base)[1][2]
 		h = float(r["h"]) if r["h"].strip() else None
-		acts = g["put"](ms, X, Y, z, yaw, lb, h=h, folder=f"Kit/{label}")
+		sc = float(r["s"]) if r["s"].strip() else 1.0
+		acts = g["put"](ms, X, Y, z, yaw, lb, s=sc, h=h, folder=f"Kit/{label}")
 		if acts and r["snap"].strip():
 			lo, hi = _bounds(acts)
 			d = [0.0, 0.0, 0.0]
@@ -164,9 +199,91 @@ def furnish(g, x0, kind, label, rows):
 				d[i] = (v - lo[i]) if side == "min" else (v - hi[i])
 			for a in acts:
 				a.set_actor_location(a.get_actor_location() + unreal.Vector(*d), False, False)
+		if acts and r["tint"].strip():
+			col, _, parts = r["tint"].partition(":")
+			_tint(acts, col, tuple(parts.split("|")) if parts else tuple(m.get_name() for m in ms))
+		if acts and r["life"].strip() == "1":
+			_life(acts)
 		placed[r["label"]] = acts
 		n += 1
+	soft(g, x0, kind, label)
 	log(f"{label}({kind}) 가구 {n}개")
+
+
+def soft(g, x0, kind, label):
+	"""창 커튼(살구 천, 양쪽 묶음) + 줄무늬 러그 — hq_soft와 같은 재료, 칸 좌표로"""
+	import hq_renovate as R
+	import hq_soft
+	W = WIDTH[kind]
+	CW = g["CW"]
+	folder = f"Kit/{label}"
+	win = [a for a in eas.get_all_level_actors() if a.get_actor_label() == f"R_{label}_Back_win"]
+	rod = g["make_color_mat"]("M_HQ_Rod", (0.70, 0.70, 0.68), 0.4)
+	fab_src = unreal.load_asset("/Game/Ext/Surfaces/fabric_clothes_cotton_plain_weave_white/MI_fabric_clothes_cotton_plain_weave_white")
+	wc = [m for m in g["ext"]("sf_window_curtains") if m.get_name().startswith("Curtain_")]
+	if win:
+		lo, hi = _bounds(win)
+		y = CW / 2 + D - 22  # 뒤벽 안쪽 면 바로 앞(고퀄 한 칸 698 = 720 − 22)
+		xa, xb = lo[0] + 5, hi[0] - 5
+		hq_soft.slab(f"{label}_Curtain_Rod", ((xa + xb) / 2, y, 262), (xb - xa + 30, 2.5, 2.5), 0, rod, folder=folder)
+		if len(wc) >= 2 and fab_src:
+			peach = R.mi("MI_HQ_Fabric_Peach", fab_src, None, {"Tint": (0.92, 0.66, 0.52)})
+			for m, x, nm in ((wc[0], xa + 24, "L"), (wc[1], xb - 24, "R")):  # 14(고퀄 한 칸)는 늘린 창 모듈 기둥에 박힘(검사)
+				for a in g["put"]([m], x, y - 6, 92, -90, f"{label}_Curtain_{nm}", h=170, folder=folder):
+					a.static_mesh_component.set_material(0, peach)
+	flat = R.make_flat_master()
+	rug = R.mi("MI_HQ_RugStripe", flat, {"GX": 1000, "GY": 14, "LW": 4.5, "Var": 0.0, "Rough": 0.95}, {"Col": COLORS["cream"], "Col2": COLORS["rose"]})
+	fy = CW / 2 + FRONT_T
+	if kind == "single":  # 침대(서쪽)와 책상(동쪽) 사이
+		r = hq_soft.slab(f"{label}_Rug", (x0 + 170, fy + 330, 0.5), (80, 130, 1.0), 0, rug, folder=folder)
+	else:
+		r = hq_soft.slab(f"{label}_Rug", (x0 + W / 2 - 5, fy + 330, 0.5), (130, 90, 1.0), 0, rug, folder=folder)
+	_life([r] if not isinstance(r, list) else r)
+
+
+def moods(g, cells, area):
+	"""낮·밤·리미널 세 벌(고퀄 한 칸 hq_lighting과 같은 규칙, 칸 좌표로): cells = [(라벨, x0, 폭, 방 종류)]
+	밤 = 달빛·후처리·안개(전역) + 칸마다 복도 발밑등 + 방마다 창빛 · 리미널 = 실내 빛을 그림자 없이 바랜 노랑으로 복사 + 생활 흔적 사라짐"""
+	import hq_lighting as L
+	import hq_spaces
+	CW = g["CW"]
+	L.tag_day()
+	n = 0
+	for a in eas.get_all_level_actors():
+		if any(str(t) == LIFE for t in a.tags):
+			L._tags(a, add=(L.DAY, L.NIGHT))
+			n += 1
+	made = L.night_global(g)
+	mat = hq_spaces._special_mat("M_HQ_FootLamp", (1.0, 0.78, 0.50), 0.4, emissive=6.0)
+	for label, x0, W, kind in cells:
+		x, y = x0 + W * 0.75, CW / 2 + 1.5  # 방 쪽 벽 면에 붙임(처음 −2.5는 4 cm 떠 있었음 — 검사), 문(왼쪽 절반) 옆
+		g["box"](f"FootLamp_{label}", x - 8, x + 8, y - 1.2, y + 0.5, 26, 33, mat, folder=L.F_NIGHT)
+		made.append(L._point(f"Night_FootLight_{label}", (x, y - 8, 30), L.FOOT_CD, (1.0, 0.74, 0.45), 380.0, src=3.0))
+		if kind:  # 창으로 드는 푸른 밤빛(그림자 없음) — 고퀄 한 칸 201호 창빛과 같은 값
+			wg = L._spawn(unreal.RectLight, f"Night_WindowGlow_{label}", (x0 + W * 0.25, CW / 2 + D - 20, 165), unreal.Rotator(roll=0.0, pitch=-20.0, yaw=-90.0))
+			wc = wg.rect_light_component
+			wc.set_mobility(unreal.ComponentMobility.MOVABLE)
+			wc.set_intensity(L.WINDOW_GLOW)
+			wc.set_light_color(unreal.LinearColor(0.66, 0.74, 1.0, 1.0))
+			wc.set_editor_property("source_width", W * 0.4)
+			wc.set_editor_property("source_height", 120.0)
+			wc.set_editor_property("barn_door_angle", 60.0)
+			wc.set_attenuation_radius(700.0)
+			wc.set_cast_shadows(False)
+			L._tags(wg, add=(L.NIGHT,))
+	made += L.liminal(g, area=area)
+	for a in eas.get_all_level_actors():
+		if (L._has(a, L.NIGHT) or L._has(a, L.LIM)) and not L._has(a, L.DAY):
+			L._hide_in_editor(a)
+	flick = [a for a in eas.get_all_level_actors() if a.get_actor_label() == f"Lim_{cells[-1][0]}_FluoLight"]
+	for a in flick:  # 리미널 = 복도 끝 칸 형광등이 깜빡임(C++ UDormFlickerSubsystem)
+		L._tags(a, add=("Flicker",))
+	try:
+		import hq_sound
+		hq_sound.build()
+	except Exception as e:  # noqa: BLE001
+		log(f"소리 놓기 실패: {e}")
+	log(f"분위기 세 벌: 생활 흔적 {n}개 · 밤·리미널 {len(made)}개 추가 · 깜빡임 {len(flick)}")
 
 
 def load_rows():

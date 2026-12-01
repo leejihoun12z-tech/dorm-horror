@@ -2,7 +2,7 @@
 고퀄 한 칸과 같은 마감(반실사 v2 재질·회벽·Lumen 품질)을 입힘. 배경 2단계 끝 기준: "지금 칸과 같은 품질인지 비교"(bg-roadmap).
 실행: UnrealEditor.exe DormHorror.uproject -ExecutePythonScript=<이 파일> -unattended  (환경 변수는 고퀄 한 칸 짓기와 같음: DORM_HQ_CLEAN_DIR·DORM_HQ_PLASTER_DIR·DORM_HQ_FLOOR_DIR·DORM_PH_DIR)
 - 고퀄 한 칸의 함수는 build_hq_slice.py를 맨 끝 main() 없이 읽어서 씀(원래 짓기는 그대로)
-- 낮만(분위기 밤·리미널은 고퀄 한 칸 좌표에 묶여 있어 키트용은 다음 차례) · 2단계(벽 붙이기)는 없음 — 가구는 props.csv snap으로 붙임
+- 분위기 세 벌(낮·밤·리미널)도 칸 단위로(kit_cells.moods) · 2단계(벽 붙이기)는 없음 — 가구는 props.csv snap으로 붙임
 - 자리: x 5000부터(고퀄 한 칸의 구역별 빛 배율 상자와 안 겹치게)
 """
 import os
@@ -51,8 +51,10 @@ def main():
 	CW, CH, MOD, box = g["CW"], g["CH"], g["MOD"], g["box"]
 	rows = kit_cells.load_rows()
 	x = X0
+	cells = []
 	for label, kind in LAYOUT:
 		W = kit_cells.WIDTH.get(kind, 300.0)
+		cells.append((label, x, W, kind))
 		kit_cells.corridor_cell(g, x, W, kind is not None, label)
 		if kind:
 			kit_cells.room_cell(g, x, kind, label, rows)
@@ -76,6 +78,8 @@ def main():
 	hq_stylized.stylize()
 	hq_stylized.clean_surfaces()
 	hq_finish.finish(g, materials_only=True)
+	if os.environ.get("DORM_HQ_MOODS", "1") == "1":  # 낮·밤·리미널(칸 단위 — kit_cells.moods)
+		kit_cells.moods(g, cells, (X0 - 300, x1 + 300, -260, CW / 2 + kit_cells.D + 60))
 	os.environ["DORM_HQ_Q_SKIP"] = "props"  # 둘레 소품은 고퀄 한 칸 좌표
 	hq_quality.apply(g)
 	les.save_current_level()
