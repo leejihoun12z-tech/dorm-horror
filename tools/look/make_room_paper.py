@@ -135,13 +135,22 @@ def timetable(path):
 	im.save(path)
 
 
-def name_tag(path, col, doodle):
+def name_tag(path, col, doodle, room=201):
 	w, h = 400, 180
 	im = Image.new("RGB", (w, h), col)
 	d = ImageDraw.Draw(im)
 	d.rounded_rectangle([8, 8, w - 8, h - 8], radius=24, outline=(255, 255, 255), width=6)
-	d.text((30, 40), "201", font=font(80, True), fill=(255, 255, 255))
-	if doodle == "star":
+	d.text((30, 40), str(room), font=font(80, True), fill=(255, 255, 255))
+	if doodle == "flower":
+		for k in range(5):
+			a = math.radians(k * 72 - 90)
+			cx, cy = 300 + 26 * math.cos(a), 92 + 26 * math.sin(a)
+			d.ellipse([cx - 20, cy - 20, cx + 20, cy + 20], fill=(255, 220, 235))
+		d.ellipse([285, 77, 315, 107], fill=(255, 210, 120))
+	elif doodle == "moon":
+		d.ellipse([255, 45, 345, 135], fill=(255, 236, 160))
+		d.ellipse([280, 35, 360, 115], fill=col)
+	elif doodle == "star":
 		pts = [(300 + 50 * math.cos(math.radians(a)) * (1 if k % 2 == 0 else 0.45), 90 + 50 * math.sin(math.radians(a)) * (1 if k % 2 == 0 else 0.45)) for k, a in enumerate(range(-90, 270, 36))]
 		d.polygon(pts, fill=(255, 236, 150))
 	else:
@@ -159,6 +168,57 @@ def plate(path, text, sub):
 	d.rectangle([6, 6, w - 7, h - 7], outline=(120, 96, 70), width=8)
 	d.text((40, 24), text, font=font(110, True), fill=(60, 52, 46))
 	d.text((44, 148), sub, font=font(28), fill=(110, 100, 90))
+	im.save(path)
+
+
+def poster_concert(path):
+	"""밴드 동아리 공연(밤색 바탕·노란 글씨)"""
+	w, h = 600, 850
+	im = Image.new("RGB", (w, h), (52, 40, 70))
+	d = ImageDraw.Draw(im)
+	for k in range(9):  # 무대 조명 빛줄기
+		x = 60 + k * 62
+		d.polygon([(x, 0), (x + 30, 0), (300 + (x - 300) * 0.2, 520), (300 + (x - 300) * 0.2 - 8, 520)], fill=(90 + k * 8, 70, 120))
+	d.ellipse([200, 330, 400, 530], fill=(250, 210, 90))
+	d.text((48, 560), "밴드 동아리", font=font(46), fill=(250, 230, 160))
+	d.text((44, 615), "가을 정기 공연", font=font(78, True), fill=(255, 214, 90))
+	d.text((50, 740), "10.14 (금) 19:00 · 학생회관 소강당", font=font(30), fill=(230, 220, 240))
+	im.save(path)
+
+
+def poster_movie(path):
+	"""생활관 영화의 밤(남색·필름 띠)"""
+	w, h = 600, 850
+	im = Image.new("RGB", (w, h), (34, 52, 88))
+	d = ImageDraw.Draw(im)
+	for y in (60, 700):
+		d.rectangle([0, y, w, y + 70], fill=(20, 22, 30))
+		for x in range(14, w, 52):
+			d.rectangle([x, y + 14, x + 30, y + 56], fill=(230, 230, 220))
+	d.text((48, 190), "생활관", font=font(54), fill=(230, 236, 250))
+	d.text((44, 255), "영화의 밤", font=font(120, True), fill=(255, 245, 210))
+	d.text((52, 430), "매달 마지막 금요일 21:00", font=font(36), fill=(210, 220, 240))
+	d.text((52, 485), "1층 휴게실 · 간식 있음", font=font(36), fill=(210, 220, 240))
+	d.ellipse([400, 540, 540, 680], outline=(255, 220, 120), width=8)
+	im.save(path)
+
+
+def poster_study(path):
+	"""스터디 모집(손글씨 느낌 메모지)"""
+	w, h = 600, 850
+	im = paper(w, h, (246, 242, 210))
+	d = ImageDraw.Draw(im)
+	for y in range(160, h - 40, 56):
+		d.line([(40, y), (w - 40, y)], fill=(200, 210, 230), width=2)
+	d.text((44, 40), "토익 스터디", font=font(80, True), fill=(40, 60, 120))
+	d.text((48, 180), "같이 할 사람 2명 구해요!", font=font(38), fill=(50, 50, 60))
+	d.text((48, 292), "· 화·목 저녁 8시", font=font(34), fill=(50, 50, 60))
+	d.text((48, 348), "· 2층 휴게실", font=font(34), fill=(50, 50, 60))
+	d.text((48, 404), "· 연락: 방 앞 쪽지함", font=font(34), fill=(50, 50, 60))
+	for k in range(6):  # 떼어 가는 연락 띠
+		x = 40 + k * 88
+		d.rectangle([x, h - 150, x + 80, h - 30], outline=(120, 120, 130), width=2)
+		d.text((x + 14, h - 120), "쪽지함", font=font(18), fill=(70, 70, 80))
 	im.save(path)
 
 
@@ -221,6 +281,19 @@ def main():
 		["· 택배는 1층 사감실 앞 선반에 둡니다.", "· 3일 안에 찾아가 주세요.", "· 냉장 식품은 따로 말해 주세요.", "· 이름·방 번호를 꼭 적어 주세요."], "생활관 운영실")
 	for n in range(201, 217):
 		shoe_tag(os.path.join(out, f"shoetag_{n}.png"), n)
+	# 칸 키트(방마다 다른 벽 꾸밈, building-layout §25 v5): 포스터 3 더 · 폴라로이드 3 더 · 방 번호판·이름표 201~216
+	poster_concert(os.path.join(out, "poster_concert.png"))
+	poster_movie(os.path.join(out, "poster_movie.png"))
+	poster_study(os.path.join(out, "poster_study.png"))
+	for i, (s_, g_) in enumerate((((250, 210, 200), (140, 180, 140)), ((180, 200, 230), (240, 230, 200)), ((230, 220, 250), (170, 150, 200))), start=3):
+		polaroid(os.path.join(out, f"polaroid_{i}.png"), s_, g_)
+	cols = ((240, 170, 180), (160, 200, 220), (190, 210, 160), (230, 190, 140), (200, 180, 230), (150, 200, 190))
+	doodles = ("heart", "star", "flower", "moon")
+	rng = random.Random(216)
+	for n in range(201, 217):
+		plate(os.path.join(out, f"roomplate_{n}.png"), str(n), "2층 생활관")
+		for k in range(2):
+			name_tag(os.path.join(out, f"nametag_{n}_{k}.png"), rng.choice(cols), rng.choice(doodles), n)
 	print("ok", sorted(os.listdir(out)))
 
 

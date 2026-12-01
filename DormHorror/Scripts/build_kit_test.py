@@ -15,8 +15,6 @@ if HERE not in sys.path:
 	sys.path.insert(0, HERE)
 
 MAP = "/Game/Maps/Kit_Test"
-X0 = 5000.0
-LAYOUT = (("K1", "single"), ("K2", "double"), ("K3", "stairs"), ("K4", "wash"), ("K5", "lounge"))  # 복도 칸(방 종류, None = 방 없는 칸, 폭 300)
 
 # 고퀄 한 칸의 함수들(맨 끝 main() 줄만 빼고 실행)
 src = open(os.path.join(HERE, "build_hq_slice.py"), encoding="utf-8").read()
@@ -28,6 +26,10 @@ import hq_finish  # noqa: E402
 import hq_quality  # noqa: E402
 import hq_stylized  # noqa: E402
 import kit_cells  # noqa: E402
+import kit_decor  # noqa: E402
+
+X0 = kit_cells.TEST_X0
+LAYOUT = kit_cells.TEST_LAYOUT  # 복도 칸(방 종류, None = 방 없는 칸, 폭 300)
 
 les, eas, eal = g["les"], g["eas"], g["eal"]
 log = kit_cells.log
@@ -95,6 +97,7 @@ def main():
 		kit_cells.moods(g, cells, (X0 - 300, x1 + 300, -260, CW / 2 + kit_cells.D + 60))
 	os.environ["DORM_HQ_Q_SKIP"] = "props"  # 둘레 소품은 고퀄 한 칸 좌표
 	hq_quality.apply(g)
+	kit_decor.prepare()  # 벽 꾸미기 종이 재질(붙이기는 2단계 finish_kit_test)
 	les.save_current_level()
 	log(f"저장 {MAP}: 액터 {len(eas.get_all_level_actors())}개")
 

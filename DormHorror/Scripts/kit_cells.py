@@ -17,6 +17,18 @@ WIDTH = {"single": 300.0, "double": 420.0, "wash": 420.0, "lounge": 300.0, "stai
 DEPTH = {"single": D, "double": D, "wash": D, "lounge": 300.0, "stairs": D}  # 층 휴게 = 복도로 열린 얕은 칸(building-layout §19-3)
 FRONT_T = 18.0                             # 복도–방 벽 두께(앞벽 안쪽 면까지)
 FUR = "/Game/JapaneseFurniture_Modern/Assets"
+# 시험 맵(build_kit_test·finish_kit_test가 같이 씀): 칸 왼쪽 끝 x 5000부터(고퀄 한 칸 빛 배율 상자와 안 겹치게)
+TEST_X0 = 5000.0
+TEST_LAYOUT = (("K1", "single"), ("K2", "double"), ("K3", "stairs"), ("K4", "wash"), ("K5", "lounge"))
+
+
+def test_cells():
+	out, x = [], TEST_X0
+	for label, kind in TEST_LAYOUT:
+		W = WIDTH.get(kind, 300.0)
+		out.append((label, x, W, kind))
+		x += W
+	return out
 
 
 def log(msg):
@@ -266,7 +278,13 @@ def stair_cell(g, x0, label, cap=True):
 	c.set_attenuation_radius(700.0)
 	es = ext("sf_exit_sign")
 	if es:  # 계단 입구 위(복도 쪽에서 보이게)
-		place(es, (ex + x0 + W) / 2, Y0 - 3, 250, 0, f"Stair_{label}_ExitSign", scale=(0.012, 0.012, 0.012), folder=F)
+		# yaw 180 = 앞면이 복도(−y) 쪽 — 처음 0은 앞면이 들보를 봐서 표시판이 안 보이고 초록 빛만 보였음(가까이 찍기). 고퀄 한 칸은 동쪽 끝 벽에 yaw 90(−x를 봄)
+		#   그리고 모델 원점이 몸통에서 1 m쯤 떨어져 있어(고퀄 한 칸도 놓은 자리와 108 cm 어긋남) place 대신 경계 기준 put + 뒷면을 들보 면에
+		sa = g["put"](es, (ex + x0 + W) / 2, Y0 - 4, 238, 180, f"Stair_{label}_ExitSign", s=0.012, folder=F)
+		if sa:
+			hi_y = _bounds(sa)[1][1]
+			for a in sa:
+				a.set_actor_location(a.get_actor_location() + unreal.Vector(0, (Y0 - 0.6) - hi_y, 0), False, False)
 	L._point(f"Always_ExitGlow_{label}", ((ex + x0 + W) / 2, Y0 - 12, 250), L.EXIT_CD, (0.30, 1.0, 0.45), 420.0, tag=None, shadows=False, src=8.0)
 
 	if cap:  # 시험 맵: 위층 막힌 참(벽·천장·등)
