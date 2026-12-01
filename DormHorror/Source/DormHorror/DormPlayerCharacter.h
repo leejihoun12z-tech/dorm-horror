@@ -61,6 +61,8 @@ public:
 
 	/** 대화창을 띄울 때인지(줌이 거의 끝난 뒤) */
 	bool IsTalkBoxShown() const;
+	/** 대화창 투명도 0~1(줌 끝 무렵 서서히 나타나고, 돌아갈 때 먼저 사라짐) */
+	float GetTalkUiAlpha() const;
 	FText GetTalkName() const;
 	FText GetTalkShownText() const;
 	bool IsTalkLineDone() const;
@@ -182,10 +184,21 @@ protected:
 	float TalkOutSeconds = 0.55f;
 
 	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Talk")
-	float TalkFrameTop = 1.03f;
+	float TalkFrameTop = 1.05f;
 
 	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Talk")
-	float TalkFrameBottom = 0.36f;
+	float TalkFrameBottom = 0.48f;
+
+	/** 카드 가운데가 화면 가로 어디에 오나(0.5 = 가운데, 작을수록 왼쪽) — 기준 그림처럼 왼쪽 조금 [작업값] */
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Talk")
+	float TalkScreenX = 0.40f;
+
+	/** 배경 흐림(카메라 초점 흐림): 조리개 값(작을수록 많이 흐림) · 센서 폭(mm, 클수록 많이 흐림) [작업값] */
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Talk")
+	float TalkFstop = 1.0f;
+
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Talk")
+	float TalkSensorWidth = 70.f;
 
 	/** 글자 나오는 빠르기(글자/초) */
 	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Talk")
@@ -199,6 +212,7 @@ private:
 	void UpdateFocus();
 	void JumpPressed();
 	void UpdateTalk(float DeltaSeconds);
+	void ApplyTalkBlur(float A);
 	ADormPaperCard* FindTalkCandidate() const;
 	void EndTalk();
 	void UpdateSteps(float DeltaSeconds);
@@ -225,6 +239,8 @@ private:
 	FVector TalkLoc = FVector::ZeroVector;
 	FQuat TalkRot = FQuat::Identity;
 	float TalkFovNow = 46.f;
+	/** 카메라 → 카드 거리(초점) */
+	float TalkFocus = 200.f;
 	float BaseFov = 80.f;
 
 	float EyeZ = 64.f;

@@ -128,7 +128,7 @@ def tick(dt):
 		unreal.RenderingLibrary.export_render_target(gw(), cap.capture_component2d.texture_target, OUT, fn)
 		cam = p.get_component_by_class(unreal.CameraComponent)
 		log(f"{fn} 대화 {p.is_talking()} 표정 {c.get_editor_property('expression')} 시야 {cam.get_editor_property('field_of_view'):.1f}")
-		if name in ("4_line1_done", "6_line3", "0_before"):
+		if name in ("4_line1_done", "6_line3", "0_before", "2_zoom60"):
 			unreal.SystemLibrary.execute_console_command(gw(), "Shot showui")
 		st["step"] += 1
 		if st["step"] >= len(STEPS):

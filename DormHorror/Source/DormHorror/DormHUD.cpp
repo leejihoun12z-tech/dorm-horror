@@ -11,6 +11,7 @@
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
+#include "Brushes/SlateRoundedBoxBrush.h"
 #include "Widgets/Text/STextBlock.h"
 
 #define LOCTEXT_NAMESPACE "DormHUD"
@@ -37,6 +38,8 @@ void ADormHUD::BeginPlay()
 	{
 		return;
 	}
+	BoxBrush = FSlateRoundedBoxBrush(FLinearColor(0.97f, 0.96f, 0.98f, 0.94f), 22.f);
+	NameBrush = FSlateRoundedBoxBrush(FLinearColor(0.50f, 0.40f, 0.80f, 1.f), 14.f);
 	Root = SNew(SOverlay)
 		+ SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Fill)
 		[
@@ -59,42 +62,57 @@ void ADormHUD::BeginPlay()
 				MakeText(TAttribute<FText>::Create(TAttribute<FText>::FGetter::CreateUObject(this, &ADormHUD::GetMessageText)), 22, ETextJustify::Center)
 			]
 		]
-		// 대화창: 화면 아래 가운데 반투명 검은 판 · 이름(옅은 노랑) · 글(한 글자씩) · 다 나오면 ▼
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0.f, 0.f, 0.f, 48.f)
+		// 대화창(12-02 2차, 사용자 기준 그림): 아래 넓은 밝은 둥근 판 · 왼쪽 위 보라 이름표가 판 위 가장자리에 걸침 · 진회색 글 ·
+		// 줌 끝 무렵 서서히 나타나고 돌아갈 때 먼저 사라짐(GetTalkUiAlpha)
+		+ SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Bottom).Padding(FMargin(150.f, 0.f, 150.f, 40.f))
 		[
-			SNew(SBox)
-			.WidthOverride(1080.f)
-			.MinDesiredHeight(170.f)
+			SNew(SBorder)
+			.BorderImage(FCoreStyle::Get().GetBrush("NoBorder"))
+			.Padding(0.f)
+			.ColorAndOpacity(TAttribute<FLinearColor>::Create(TAttribute<FLinearColor>::FGetter::CreateUObject(this, &ADormHUD::GetTalkTint)))
 			.Visibility(TAttribute<EVisibility>::Create(TAttribute<EVisibility>::FGetter::CreateUObject(this, &ADormHUD::GetTalkBoxVisibility)))
 			[
-				SNew(SBorder)
-				.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-				.BorderBackgroundColor(FLinearColor(0.02f, 0.02f, 0.03f, 0.78f))
-				.Padding(FMargin(36.f, 22.f, 36.f, 18.f))
+				SNew(SOverlay)
+				+ SOverlay::Slot().Padding(FMargin(0.f, 20.f, 0.f, 0.f))
 				[
-					SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 10.f)
+					SNew(SBox)
+					.MinDesiredHeight(190.f)
+					[
+						SNew(SBorder)
+						.BorderImage(&BoxBrush)
+						.Padding(FMargin(52.f, 40.f, 52.f, 20.f))
+						[
+							SNew(SVerticalBox)
+							+ SVerticalBox::Slot().FillHeight(1.f)
+							[
+								SNew(STextBlock)
+								.Text(TAttribute<FText>::Create(TAttribute<FText>::FGetter::CreateUObject(this, &ADormHUD::GetTalkText)))
+								.Font(FCoreStyle::GetDefaultFontStyle("Regular", 22))
+								.ColorAndOpacity(FLinearColor(0.12f, 0.12f, 0.15f))
+								.LineHeightPercentage(1.15f)
+								.AutoWrapText(true)
+							]
+							+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
+							[
+								SNew(STextBlock)
+								.Text(FText::FromString(TEXT("▼")))
+								.Font(FCoreStyle::GetDefaultFontStyle("Regular", 14))
+								.ColorAndOpacity(FLinearColor(0.45f, 0.36f, 0.75f))
+								.Visibility(TAttribute<EVisibility>::Create(TAttribute<EVisibility>::FGetter::CreateUObject(this, &ADormHUD::GetTalkNextVisibility)))
+							]
+						]
+					]
+				]
+				+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(FMargin(36.f, 0.f, 0.f, 0.f))
+				[
+					SNew(SBorder)
+					.BorderImage(&NameBrush)
+					.Padding(FMargin(18.f, 6.f, 18.f, 7.f))
 					[
 						SNew(STextBlock)
 						.Text(TAttribute<FText>::Create(TAttribute<FText>::FGetter::CreateUObject(this, &ADormHUD::GetTalkName)))
-						.Font(FCoreStyle::GetDefaultFontStyle("Bold", 20))
-						.ColorAndOpacity(FLinearColor(1.f, 0.86f, 0.55f))
-					]
-					+ SVerticalBox::Slot().FillHeight(1.f)
-					[
-						SNew(STextBlock)
-						.Text(TAttribute<FText>::Create(TAttribute<FText>::FGetter::CreateUObject(this, &ADormHUD::GetTalkText)))
-						.Font(FCoreStyle::GetDefaultFontStyle("Regular", 24))
+						.Font(FCoreStyle::GetDefaultFontStyle("Bold", 17))
 						.ColorAndOpacity(FLinearColor::White)
-						.AutoWrapText(true)
-					]
-					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
-					[
-						SNew(STextBlock)
-						.Text(FText::FromString(TEXT("▼")))
-						.Font(FCoreStyle::GetDefaultFontStyle("Regular", 16))
-						.ColorAndOpacity(FLinearColor(1.f, 1.f, 1.f, 0.7f))
-						.Visibility(TAttribute<EVisibility>::Create(TAttribute<EVisibility>::FGetter::CreateUObject(this, &ADormHUD::GetTalkNextVisibility)))
 					]
 				]
 			]
@@ -140,6 +158,12 @@ EVisibility ADormHUD::GetTalkBoxVisibility() const
 {
 	const ADormPlayerCharacter* P = Player();
 	return P && P->IsTalkBoxShown() ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
+}
+
+FLinearColor ADormHUD::GetTalkTint() const
+{
+	const ADormPlayerCharacter* P = Player();
+	return FLinearColor(1.f, 1.f, 1.f, P ? P->GetTalkUiAlpha() : 0.f);
 }
 
 EVisibility ADormHUD::GetTalkNextVisibility() const

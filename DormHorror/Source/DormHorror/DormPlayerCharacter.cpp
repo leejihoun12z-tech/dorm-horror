@@ -55,6 +55,7 @@ void ADormPlayerCharacter::BeginPlay()
 	Super::BeginPlay();
 	EyeZ = EyeHeight;
 	BaseFov = Camera->FieldOfView;
+	Camera->PostProcessBlendWeight = 0.f;   // 대화 때만 배경 흐림
 	// 걷기 빠르기는 설정값(DefaultGame.ini)으로 — 생성자 값은 설정을 읽기 전이라 여기서 넣음
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 	GetCharacterMovement()->MaxWalkSpeedCrouched = CrouchWalkSpeed;
@@ -381,7 +382,7 @@ bool ADormPlayerCharacter::StartTalk(ADormPaperCard* Card)
 	float Dist = Half / FMath::Tan(HalfV);
 	// 가까이 서 있으면 뒤로 물러나지 않고(벽 뚫기 방지) 그 자리에서 시야각을 넓혀 같은 구도로
 	const float Here = FVector::Dist2D(Camera->GetComponentLocation(), Feet);
-	Dist = FMath::Min(Dist, FMath::Max(Here, 90.f));
+	Dist = FMath::Min(Dist, FMath::Max(Here * 0.85f, 90.f));   // 늘 조금은 앞으로(줌 느낌) · 가까우면 뒤로 안 물러남
 	const FVector Center(Feet.X, Feet.Y, Zc);
 	{
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(DormTalkCam), false, this);
@@ -394,8 +395,22 @@ bool ADormPlayerCharacter::StartTalk(ADormPaperCard* Card)
 	}
 	const float NeedHalfV = FMath::Atan(Half / Dist);
 	TalkFovNow = FMath::Clamp(FMath::RadiansToDegrees(2.f * FMath::Atan(FMath::Tan(NeedHalfV) * Aspect)), 20.f, 90.f);
-	TalkLoc = Center + Dir * Dist;
-	TalkRot = (-Dir).Rotation().Quaternion();
+	// 카드를 화면 왼쪽(TalkScreenX)에 두기: 카메라를 오른쪽으로 옮김(방향은 그대로 → 카드가 납작하게 정면)
+	const FVector Fwd = -Dir;
+	const FVector Right(-Fwd.Y, Fwd.X, 0.f);
+	const float Side = (0.5f - TalkScreenX) * 2.f * FMath::Tan(FMath::DegreesToRadians(TalkFovNow * 0.5f)) * Dist;
+	TalkLoc = Center + Dir * Dist + Right * Side;
+	TalkRot = Fwd.Rotation().Quaternion();
+	TalkFocus = Dist;
+	{
+		FPostProcessSettings& P = Camera->PostProcessSettings;
+		P.bOverride_DepthOfFieldFocalDistance = true;
+		P.bOverride_DepthOfFieldFstop = true;
+		P.bOverride_DepthOfFieldMinFstop = true;
+		P.bOverride_DepthOfFieldSensorWidth = true;
+		P.DepthOfFieldMinFstop = FMath::Min(TalkFstop, 1.2f);
+		P.DepthOfFieldSensorWidth = TalkSensorWidth;
+	}
 
 	// 대화가 끝나 돌아올 때 카드를 보고 있게: 시선을 미리 카드 쪽으로(카메라는 위 자세에서 부드럽게 출발)
 	if (AController* C = GetController())
@@ -465,6 +480,7 @@ void ADormPlayerCharacter::UpdateTalk(float DeltaSeconds)
 		const float A = SmoothStep01(TalkBlend);
 		Camera->SetWorldLocationAndRotation(FMath::Lerp(TalkFromLoc, TalkLoc, A), FQuat::Slerp(TalkFromRot, TalkRot, A));
 		Camera->SetFieldOfView(FMath::Lerp(TalkFromFov, TalkFovNow, A));
+		ApplyTalkBlur(A);
 		return;
 	}
 	// 돌아오기: 대화 자세 → 지금 평소 눈(눈높이·시선은 매 틱 다시 셈)
@@ -474,8 +490,10 @@ void ADormPlayerCharacter::UpdateTalk(float DeltaSeconds)
 	const FQuat EyeRot = GetControlRotation().Quaternion();
 	Camera->SetWorldLocationAndRotation(FMath::Lerp(Eye, TalkLoc, A), FQuat::Slerp(EyeRot, TalkRot, A));
 	Camera->SetFieldOfView(FMath::Lerp(BaseFov, TalkFovNow, A));
+	ApplyTalkBlur(A);
 	if (TalkBlend <= 0.f)
 	{
+		Camera->PostProcessBlendWeight = 0.f;
 		TalkCard = nullptr;
 		bTalkLeaving = false;
 		Camera->bUsePawnControlRotation = true;
@@ -484,9 +502,28 @@ void ADormPlayerCharacter::UpdateTalk(float DeltaSeconds)
 	}
 }
 
+void ADormPlayerCharacter::ApplyTalkBlur(float A)
+{
+	// 조리개를 22(거의 안 흐림) → TalkFstop로 줄여 배경이 서서히 흐려짐 · 초점은 카드
+	FPostProcessSettings& P = Camera->PostProcessSettings;
+	P.DepthOfFieldFocalDistance = FMath::Max(TalkFocus, 10.f);
+	P.DepthOfFieldFstop = FMath::Lerp(22.f, TalkFstop, A);
+	Camera->PostProcessBlendWeight = A > 0.001f ? 1.f : 0.f;
+}
+
+float ADormPlayerCharacter::GetTalkUiAlpha() const
+{
+	if (!TalkCard)
+	{
+		return 0.f;
+	}
+	// 들어갈 땐 줌 뒤쪽 40%에서 서서히 · 나갈 땐 앞쪽에서 먼저 사라짐
+	return bTalkLeaving ? FMath::Clamp((TalkBlend - 0.7f) / 0.3f, 0.f, 1.f) : FMath::Clamp((TalkBlend - 0.6f) / 0.4f, 0.f, 1.f);
+}
+
 bool ADormPlayerCharacter::IsTalkBoxShown() const
 {
-	return TalkCard && !bTalkLeaving && TalkBlend >= 1.f;
+	return GetTalkUiAlpha() > 0.f;
 }
 
 FText ADormPlayerCharacter::GetTalkName() const
