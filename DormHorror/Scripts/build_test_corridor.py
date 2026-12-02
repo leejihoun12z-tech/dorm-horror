@@ -206,6 +206,7 @@ def main():
 	build_table("DT_Interactables", unreal.DormInteractableRow.static_struct(), "interactables.csv")
 	build_table("DT_PhoneMessages", unreal.DormPhoneMsgRow.static_struct(), "phone_messages.csv")
 	build_table("DT_PatrolChecks", unreal.DormPatrolCheckRow.static_struct(), "patrol_checks.csv")
+	build_table("DT_Barks", unreal.DormBarkRow.static_struct(), "barks.csv")
 	build_level()
 	log("끝")
 
