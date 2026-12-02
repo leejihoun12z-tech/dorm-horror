@@ -597,6 +597,10 @@ def lounge_extras(g, x0, label, tv_only=False):
 
 def microwave(g, label, tx, my, z0, F):
 	"""전자레인지(사용자 12-01 "그냥 박스잖아" → 문·창·조작판·손잡이·다리): 뒤 = tx, 앞면 = +x(tx+40), 가운데 y = my, 바닥 = z0. 돌려 놓으려면 돌려받은 액터를 돌림(kit_f1)"""
+	import ext_props
+	acts = ext_props.microwave(g, label, tx + 4, my, z0, F)  # 받은 모델(12-02, 문 닫아 놓음) — 없으면 아래 직접 만든 것
+	if acts:
+		return acts
 	import hq_finish
 	import hq_spaces
 	box = g["box"]

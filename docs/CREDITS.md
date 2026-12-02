@@ -18,6 +18,10 @@
 | Fire Extinguisher | Loïc (@loichuet1) | https://sketchfab.com/3d-models/5676b179b3b744c0aaae53a3dcea2300 | CC BY 4.0 | 복도 소화기 |
 | Electrical panel | back (@efimknife) | https://sketchfab.com/3d-models/54970d4284da4575a938d0bdfb6f021c | CC BY 4.0 | 복도 분전반 (문을 닫은 자세로 씀 — 수정함, 12-01) |
 | School Locker for Anime Schools | FProSensei (@FProSensei) | https://sketchfab.com/3d-models/48cdb59672784afe9f6aae6164684570 | CC BY 4.0 | 현관 신발장(옛 우편함 자리, 0.515배 두 개) |
+| Red Japanese Vending Machine | Watanuki_San (@tokyo45otaku) | https://sketchfab.com/3d-models/a8a6874f62da478f8572554959d3c62e | CC BY 4.0 | 1층 매점 곁 자판기 (받침판·위 간판 뺌 — 수정함, 12-02) |
+| Microwave Oven | Fantom Matter | https://sketchfab.com/3d-models/5af99db17fb645bba7e55ace9e7b6b34 | CC BY 4.0 | 휴게·취사실 전자레인지 (문 닫음·재질 불투명 — 수정함, 12-02) |
+| Washing Machine | Zlat | https://sketchfab.com/3d-models/a27aa928a6664473a0ebfbe2c7f72b23 | CC BY 4.0 | 1층 세탁실 드럼 세탁기·건조기 (크기·재질 불투명 — 수정함, 12-02) |
+| Set of Cardboard Boxes | NotAnotherApocalypticCo. | https://sketchfab.com/3d-models/8986ba512f704ac5b253286a0d1ad8bb | CC BY 4.0 | 사감실 택배 상자 (크기 바꿈 — 수정함, 12-02) |
 | Water Dispenser | dmytronikonov (@dmytronikonov) | https://sketchfab.com/3d-models/457cd4e59d634c4cafc67d32b8212032 | CC BY 4.0 | 복도 정수기(물통 달린 통째, 0.24배) |
 | Water Bottle (위 정수기 안 물통) | ASA21 (@ASA21) | https://sketchfab.com/3d-models/db2433b325824ff299351fbd057c0153 | CC BY 4.0 | 복도 정수기 물통 |
 | Water Dispencer - PBR - Game Ready | RavenLoh (@RavenLoh) | https://sketchfab.com/3d-models/7f731275e50143b49dca4a1f224f98ec | CC BY 4.0 | 복도 정수기(12-01 dmytronikonov 정수기로 바뀜 — 지금 안 씀) |

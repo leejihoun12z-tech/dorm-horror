@@ -75,3 +75,9 @@
 - Sketchfab CC BY 23개 → `/Game/Ext/Models/sf_<이름>` · Poly Haven 22개(glTF가 없는 decorative_book_set_01은 뺌) · Megascans 12개(`_mid.glb`, 같은 이름 book 두 개는 `book2`로 바꿔 가져옴).
 - 가져오기: `DORM_EXT_SF`·`DORM_EXT_PH`·`DORM_EXT_MQ`를 새 폴더로 주고 `import_ext_assets.py`. 이름 줄이기 규칙 때문에 Poly Haven `stationery_supplies` → `stationery`, `vintage_suitcase` → `vintage`, `binder_notebook` → `binder`로 들어가요.
 - Fab 받기: `/i/listings/<id>`(offerId) → `add-to-library` → `asset-formats`의 `converted-files`에서 `_mid.glb` → `download-info`. Sketchfab: 로그인한 창에서 `/i/models/<uid>/download` → glb(텍스처 2K 이하) 서명 링크를 4개씩 받아 바로 curl(429면 기다렸다 다시).
+
+## 7. 4차로 받은 것 (2026-12-02, 사용자: "추천 5개 받기") — 1층 가전·소품 (model-wishlist-20261202)
+- Sketchfab CC BY 4개(glb): 자판기 `sf_vending`(텍스처 2K, 11.6 MB) · 전자레인지 `sf_microwave`(1K, 1.7 MB) · 드럼 세탁기 `sf_washer`(4K, 27.9 MB) · 택배 상자 묶음 `sf_boxes`(1K, 2.8 MB). Poly Haven CC0 3개(glTF 1k, 각 약 1.3 MB): `bleach_bottle` · `multi_cleaner_bottle` · `plastic_bottle_gallon`. 크레딧 `docs/CREDITS.md`.
+- 가져오기: `DORM_EXT_SF=<sf glb 폴더> DORM_EXT_PH=<Poly Haven 폴더> import_ext_assets.py`. 놓기는 `Scripts/ext_props.py`(없으면 예전 직접 만든 물건).
+- Sketchfab 받기 요령(12-02): 서명 링크가 도구 출력에서 가려져서, 로그인한 Chrome 페이지가 `/i/archives/…` 응답(JSON, 진짜 링크)을 `sf_<이름>.json`으로 내려받게 하고 → 그 JSON의 `url`을 바로 curl. 빨리 부르면 "Too many requests"(1분쯤 기다림) · Chrome "여러 파일 다운로드"는 사용자가 허용.
+- 조각별 확인(Dev_Lineup): 세탁기·전자레인지 재질이 통째로 반투명(BLEND) → 불투명 + 양면 · 전자레인지 문이 열린 채 → 닫음 · 자판기 콘크리트 받침판·위 간판 뺌 · 세탁기는 약 2.1배 크기 → 높이로 맞춤.

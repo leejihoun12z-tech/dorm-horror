@@ -7,6 +7,8 @@ import random
 
 import unreal
 
+import ext_props
+
 eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 
 
@@ -253,6 +255,10 @@ def office_extras(g, x0, label, W):
 					break
 				if rng.random() < 0.8:
 					xa = lo[0] + 3
+					if ext_props.parcel(g, f"{label}_ShelfParcel{n}", xa, xa + d, y, y + w, z, h, F, rng):  # 받은 상자 모델(송장·테이프 그림 있음)
+						n += 1
+						y += w + 3
+						continue
 					box(f"{label}_ShelfParcel{n}", xa, xa + d, y, y + w, z, z + h, parcel, F)
 					box(f"{label}_ShelfParcelTape{n}", xa - 0.2, xa + d + 0.2, y + w / 2 - 2.5, y + w / 2 + 2.5, z + h - 0.1, z + h + 0.25, tape, F)
 					box(f"{label}_ShelfParcelLabel{n}", xa - 0.3, xa, y + 4, y + min(w - 4, 14), z + 4, z + min(h - 2, 12), labelm, F)  # 송장(방 쪽 면)
@@ -263,6 +269,8 @@ def office_extras(g, x0, label, W):
 	tape = _m(g, "M_F1_Tape", (0.80, 0.72, 0.52), 0.6)
 	for k, (dx, dy, w, d, h, z) in enumerate(((0, 0, 44, 34, 30, 0), (4, 2, 36, 28, 24, 30), (50, -4, 30, 30, 22, 0))):
 		xa, yb0 = x0 + W - 150 + dx, fy + 20 + dy  # 앞벽 동쪽 구석(처음 선반 옆은 간이침대와 겹쳤음)
+		if ext_props.parcel(g, f"{label}_ParcelP{k}", xa, xa + w, yb0, yb0 + d, z, h + 6, F, rng):
+			continue
 		box(f"{label}_ParcelP{k}", xa, xa + w, yb0, yb0 + d, z, z + h, parcel, F)
 		box(f"{label}_ParcelPTape{k}", xa + w / 2 - 3, xa + w / 2 + 3, yb0 - 0.2, yb0 + d + 0.2, z + h - 0.1, z + h + 0.2, tape, F)
 	merge_group(label, [f"{label}_Key"], "Keys", F)
@@ -297,6 +305,9 @@ def laundry_extras(g, x0, label, W):
 	for i in range(2):  # 동쪽 벽: 드럼 세탁기(아래) + 건조기(위), 앞 = −x
 		cy = fy + 150 + i * 80
 		xa = x0 + W - 12 - 64
+		if ext_props.washer(g, f"{label}_Stack{i}_WasherM", xa, cy, 0, F, h=85.0):  # 받은 모델(낡은 드럼 세탁기) — 건조기도 같은 모양(앞문 둥근 통)
+			ext_props.washer(g, f"{label}_Stack{i}_DryerM", xa + 3, cy, 86, F, h=74.0)
+			continue
 		for z0, hgt, nm in ((0, 85, "Washer"), (86, 72, "Dryer")):
 			box(f"{label}_Stack{i}_{nm}", xa, xa + 64, cy - 32, cy + 32, z0, z0 + hgt, white, F)
 			box(f"{label}_Stack{i}_{nm}_Panel", xa - 0.6, xa, cy - 31, cy + 31, z0 + hgt - 14, z0 + hgt - 2, panel, F)
@@ -334,6 +345,8 @@ def laundry_extras(g, x0, label, W):
 		cols = ((0.20, 0.45, 0.85), (0.95, 0.55, 0.20), (0.30, 0.70, 0.40), (0.90, 0.90, 0.92))
 		for k in range(4):
 			cx_, cy_ = (lo[0] + hi[0]) / 2, lo[1] + 30 + k * 45
+			if ext_props.bottle(g, f"{label}_DetergentM{k}", k, cx_, cy_, hi[2], 180.0 + k * 25, F):
+				continue
 			_cyl(g, f"{label}_Detergent{k}", cx_, cy_, hi[2], hi[2] + 26, 7, _m(g, f"M_F1_Det{k}", cols[k], 0.4), F)
 			_cyl(g, f"{label}_DetergentCap{k}", cx_, cy_, hi[2] + 26, hi[2] + 30, 2.8, _m(g, "M_F1_Cap", (0.95, 0.95, 0.95), 0.4), F)
 
@@ -496,12 +509,15 @@ def shop_extras(g, x0, label, W):
 		box(f"{label}_Shutter_Guide{k}", p0, p1, CW / 2 - 6, CW / 2 - 0.5, 0, 212, steel, F)
 	# 곁방 동전 자판기: 바깥벽(x0)에 등을 대고 앞 = +x(복도 모서리 쪽)
 	va, vb, ya, yb2 = x0 + 12, x0 + 86, -50.0, 30.0
-	box(f"{label}_Vending", va, vb, ya, yb2, 0, 182, _m(g, "M_F1_Vending", (0.70, 0.12, 0.12), 0.45), F)
-	box(f"{label}_VendingWindow", vb, vb + 0.6, ya + 6, yb2 - 22, 70, 170, _glow("M_F1_VendGlow", (0.95, 0.95, 0.88), 3.0), F)
-	for k in range(8):
-		z = 80 + k * 11
-		box(f"{label}_VendingBtn{k}", vb, vb + 1, yb2 - 16, yb2 - 8, z, z + 5, _glow("M_F1_VendBtn", (0.95, 0.70, 0.20), 2.0), F)
-	box(f"{label}_VendingSlot", vb, vb + 1, ya + 10, yb2 - 26, 18, 34, dark, F)
+	if ext_props.vending(g, label, va, (ya + yb2) / 2, F):  # 받은 모델(빨간 일본식 자판기, 상표 그림은 [확인 필요])
+		va = None
+	if va is not None:
+		box(f"{label}_Vending", va, vb, ya, yb2, 0, 182, _m(g, "M_F1_Vending", (0.70, 0.12, 0.12), 0.45), F)
+		box(f"{label}_VendingWindow", vb, vb + 0.6, ya + 6, yb2 - 22, 70, 170, _glow("M_F1_VendGlow", (0.95, 0.95, 0.88), 3.0), F)
+		for k in range(8):
+			z = 80 + k * 11
+			box(f"{label}_VendingBtn{k}", vb, vb + 1, yb2 - 16, yb2 - 8, z, z + 5, _glow("M_F1_VendBtn", (0.95, 0.70, 0.20), 2.0), F)
+		box(f"{label}_VendingSlot", vb, vb + 1, ya + 10, yb2 - 26, 18, 34, dark, F)
 	merge_group(label, [f"{label}_RowA", f"{label}_RowB"], "Rows", F)
 	merge_group(label, [f"{label}_WallW", f"{label}_Noodle", f"{label}_BackRack"], "Walls", F)
 	merge_group(label, [f"{label}_IceCream", f"{label}_Dosirak", f"{label}_OpenCooler", f"{label}_Freezer"], "Coolers", F)
