@@ -4,6 +4,7 @@
   DORM_EXT_MQ   Megascans 받은 폴더 — *_high.glb(모델) · *_4k.zip / *_2k.zip(표면·데칼 텍스처 묶음)
   DORM_EXT_PH   Poly Haven 모델 폴더 — <id>/<id>_2k.gltf
   DORM_EXT_SF   Sketchfab glb 폴더 — sf_<이름>.glb (CC-BY, docs/CREDITS.md에 표기)
+                + sf_<이름>__retex_<파라미터>.png(우리 색으로 다시 칠한 텍스처, tools/look/ext_retex.py) → 그 재질에 끼움
 결과:
   모델   → /Game/Ext/Models/<이름>/
   표면   → /Game/Ext/Surfaces/<이름>/  텍스처 + MI_<이름> (부모 M_ExtSurface: 월드 위치 투영, 한 장 = Tiling cm)
@@ -235,12 +236,34 @@ def import_texset(zpath, kind, master):
 	log(f"{kind} {name} 지도 {sorted(want)} 크기 {size_m}")
 
 
+def import_retex(folder):
+	"""sf_<이름>__retex_<파라미터>.png(tools/look/ext_retex.py가 만든 우리 색 텍스처) → 그 모델 재질들의 <파라미터>에 끼움.
+	glb를 다시 가져오면 재질이 새로 생기므로 같은 실행 안에서 glb 뒤에 돌림(PNG만 든 폴더를 줘도 됨)"""
+	for f in sorted(glob.glob(os.path.join(folder, "sf_*__retex_*.png"))):
+		name, param = os.path.splitext(os.path.basename(f))[0].split("__retex_")
+		root = f"{EXT}/Models/{name}"
+		if not eal.does_directory_exist(root):
+			log(f"다시 칠하기 건너뜀(모델 없음) {name}")
+			continue
+		import_files([f], f"{root}/Retex")
+		tex = unreal.load_asset(f"{root}/Retex/{os.path.splitext(os.path.basename(f))[0]}")
+		n = 0
+		for p in eal.list_assets(root, recursive=True):
+			mi = unreal.load_asset(p.split(".")[0])
+			if isinstance(mi, unreal.MaterialInstanceConstant) and any(str(t.parameter_info.name) == param for t in mi.texture_parameter_values):
+				mel.set_material_instance_texture_parameter_value(mi, param, tex)
+				eal.save_loaded_asset(mi)
+				n += 1
+		log(f"다시 칠하기 {name} {param} 재질 {n}개")
+
+
 def main():
 	mq = os.environ.get("DORM_EXT_MQ", "")
 	ph = os.environ.get("DORM_EXT_PH", "")
 	sf = os.environ.get("DORM_EXT_SF", "")  # Sketchfab glb 폴더
 	if sf and os.path.isdir(sf):
 		import_models(sorted(glob.glob(os.path.join(sf, "*.glb"))))
+		import_retex(sf)
 	if mq and os.path.isdir(mq):
 		import_models(sorted(glob.glob(os.path.join(mq, "*.glb"))))
 		sm, dm = make_surface_master(), make_decal_master()

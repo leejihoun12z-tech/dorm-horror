@@ -280,7 +280,7 @@ def office_extras(g, x0, label, W):
 # ---------------- 세탁실 ----------------
 def laundry_extras(g, x0, label, W):
 	"""세탁실(building-layout §29 배치도): 뒤 창 아래 통돌이 4 · 동쪽 벽 드럼 세탁기 + 건조기(위) 2벌 · 가운데 접이식 탁자 + 바구니 ·
-	서쪽 벽 세탁 카드 충전기 · 앞 동쪽 구석 분실물 상자 · 세제 선반 위 세제 통. 스위치 함·게시판·선반·바구니 하나는 props.csv"""
+	앞 동쪽 구석 분실물 상자 · 세제 선반 위 세제 통. 스위치 함·게시판·선반·바구니 하나는 props.csv"""
 	box, CW = g["box"], g["CW"]
 	F = f"Kit/{label}"
 	fy = CW / 2 + 18
@@ -293,6 +293,8 @@ def laundry_extras(g, x0, label, W):
 	yb = fy + 532 - 12  # 뒤벽 안쪽(징두리 앞)
 	for i in range(4):  # 통돌이(위 뚜껑 + 뒤 조작판 + 카드 대는 곳)
 		cx = x0 + 236 + i * 68
+		if ext_props.topwasher(g, f"{label}_Washer{i}_M", cx, yb, F):  # 받은 모델(뒤 다이얼 판 통돌이, 12-02)
+			continue
 		a, b = cx - 31, cx + 31
 		box(f"{label}_Washer{i}", a, b, yb - 64, yb, 0, 88, white, F)
 		box(f"{label}_Washer{i}_Base", a + 1, b - 1, yb - 63, yb - 1, 0, 6, panel, F)
@@ -329,11 +331,7 @@ def laundry_extras(g, x0, label, W):
 	bk = g["ext"]("sf_laundry_basket")
 	if bk:
 		g["put"](bk, ta + 40, (tc + td) / 2, 85, 15, f"{label}_TableBasket", h=30, folder=F)
-	# 세탁 카드 충전기(서쪽 벽, 앞 = +x)
-	ka = x0 + 12
-	box(f"{label}_CardKiosk", ka, ka + 28, fy + 80, fy + 130, 0, 150, _m(g, "M_F1_Kiosk", (0.85, 0.86, 0.88), 0.4), F)
-	box(f"{label}_CardKioskScreen", ka + 28, ka + 28.5, fy + 88, fy + 122, 105, 135, _glow("M_F1_KioskScreen", (0.45, 0.75, 1.0), 2.0), F)
-	box(f"{label}_CardKioskSlot", ka + 28, ka + 29, fy + 98, fy + 112, 88, 92, dark, F)
+	# 세탁 카드 충전기는 뺌(사용자 12-02 "키오스크는 빼, 없어도 돼" — 상자 쌓은 모양이 무엇인지 안 보였음)
 	# 분실물 상자(앞 동쪽 구석)
 	parcel = _m(g, "M_F1_Parcel", (0.62, 0.47, 0.30), 0.9)
 	bx, by = x0 + W - 80, fy + 20
@@ -352,10 +350,11 @@ def laundry_extras(g, x0, label, W):
 
 
 # ---------------- 매대(곤돌라) — 직접 만듦 ----------------
-def gondola(g, label, a0, a1, c, F, along="x", sides=(1, -1), h=150.0, depth=36.0, seed=0, endcaps=False):
+def gondola(g, label, a0, a1, c, F, along="x", sides=(1, -1), h=150.0, depth=36.0, seed=0, endcaps=False, cats=None):
 	"""편의점 매대: 받침 + 가운데 등판(타공판) + 판 4단(양면이면 양쪽) + 판 앞 가격표 띠 + 90 cm마다 기둥 + 상품.
 	along = 긴 쪽 축("x"|"y") · a0..a1 = 긴 쪽 범위 · c = 등판 가운데(짧은 쪽 좌표) · sides = 상품을 놓는 쪽(+1 = 짧은 축 +쪽)
-	실제 편의점 곤돌라: 모듈 90~120 cm · 가운데 매대 높이 135~150 · 벽 매대 180 · 한쪽 깊이 30~45 (사용자 12-02 "매대 두 줄, 실제 편의점처럼")"""
+	실제 편의점 곤돌라: 모듈 90~120 cm · 가운데 매대 높이 135~150 · 벽 매대 180 · 한쪽 깊이 30~45 (사용자 12-02 "매대 두 줄, 실제 편의점처럼")
+	cats = 받은 상품 모델 종류(ext_props._pool: snack·drink·cup·grocery) — 있으면 색 상자 대신 실제 상품을 앞 가장자리에 줄지어(사용자 12-02 "상품 묶음 포함해서 받아")"""
 	box = g["box"]
 	frame = _m(g, "M_F1_Gondola", (0.90, 0.90, 0.88), 0.45, 0.3)
 	base = _m(g, "M_F1_GondolaBase", (0.30, 0.31, 0.32), 0.5, 0.3)
@@ -390,6 +389,9 @@ def gondola(g, label, a0, a1, c, F, along="x", sides=(1, -1), h=150.0, depth=36.
 			tf = t_out if sd > 0 else t_in  # 앞 가장자리
 			b(f"{label}_S{sd}_Tag{li}", a0, a1, tf - 0.4 if sd > 0 else tf, tf if sd > 0 else tf + 0.4, z - 5, z - 0.5, tag)
 			zmax = (levels[li + 1] - z - 6) if li + 1 < len(levels) else 26
+			if cats and ext_props.have_goods(g):
+				n = ext_props.shelf_goods(g, label, n, along, a0, a1, tf, sd, z, zmax, depth - 4, cats, rng, F)
+				continue
 			s = a0 + 3
 			while s < a1 - 8:
 				w = rng.uniform(6, 14)
@@ -422,6 +424,10 @@ def gondola(g, label, a0, a1, c, F, along="x", sides=(1, -1), h=150.0, depth=36.
 			b(f"{label}_End{e}_Side", ea, eb, t_lo, t_hi, 0, 10, base)
 			for li, z in enumerate(levels[:3]):
 				b(f"{label}_End{e}_Shelf{li}", ea, eb, t_lo, t_hi, z - 1.5, z, frame)
+				if cats and ext_props.have_goods(g):  # 끝 매대 = 봉지 과자(행사) · 앞 = 긴 축 바깥
+					n = ext_props.shelf_goods(g, f"{label}_End{e}", n, "y" if along == "x" else "x", t_lo, t_hi, ea if e == 0 else eb,
+						-1 if e == 0 else 1, z, (levels[li + 1] - z - 6), 26, ("snack",), rng, F)
+					continue
 				tq = t_lo + 3
 				while tq < t_hi - 10:
 					w = rng.uniform(8, 14)
@@ -452,34 +458,51 @@ def shop_extras(g, x0, label, W):
 	box(f"{label}_Register", ca + 40, ca + 76, fy + 83, fy + 115, 96, 112, _m(g, "M_F1_Register", (0.20, 0.21, 0.22), 0.4), F)
 	box(f"{label}_RegisterScreen", ca + 44, ca + 72, fy + 82.4, fy + 83, 104, 111, _glow("M_F1_RegScreen", (0.40, 0.80, 1.0), 1.5), F)
 	box(f"{label}_CardReader", ca + 90, ca + 102, fy + 105, fy + 125, 96, 100, dark, F)
-	n = gondola(g, f"{label}_BackRack", ca + 10, cb - 10, fy + 2, F, along="x", sides=(1,), h=170.0, depth=26.0, seed=11)
+	n = gondola(g, f"{label}_BackRack", ca + 10, cb - 10, fy + 2, F, along="x", sides=(1,), h=170.0, depth=26.0, seed=11, cats=("drink", "grocery"))
 	# 아이스크림 냉동고(계산대 앞 1 m 띄움 — 52 cm일 땐 손님이 계산대 앞에 못 섰음, 걷기 시험 12-02)
 	fa, fb = x0 + 250, x0 + 370
-	box(f"{label}_Freezer", fa, fb, fy + 240, fy + 310, 0, 84, white, F)
-	box(f"{label}_FreezerGlass", fa + 6, fb - 6, fy + 246, fy + 304, 84, 85, dark, F)
 	icecols = ((0.95, 0.85, 0.55), (0.55, 0.80, 0.95), (0.95, 0.55, 0.65))
 	rng = random.Random(610)
-	for k in range(12):
-		x, y = fa + 10 + (k % 6) * 17, fy + 254 + (k // 6) * 22
-		box(f"{label}_IceCream{k}", x, x + 13, y, y + 18, 70, 70 + rng.uniform(6, 11), _m(g, f"M_F1_Ice{k % 3}", icecols[k % 3], 0.5), F)
+	fz, inner = ext_props.icefreezer(g, label, fa, fb, fy + 240, fy + 310, F)  # 받은 모델(유리 미닫이) — 7up 그림판·사람 모형 뺌
+	if fz and inner:  # 아이스크림 = 안쪽 통 위쪽에 깔림(유리 밑 12 cm) + 그 밑 채움
+		(ilo, ihi) = inner
+		zt = ihi[2] - 12
+		box(f"{label}_IceFill", ilo[0] + 2, ihi[0] - 2, ilo[1] + 2, ihi[1] - 2, zt - 20, zt, _m(g, "M_F1_IceFill", (0.85, 0.88, 0.92), 0.6), F)
+		nx, ny = max(1, int((ihi[0] - ilo[0] - 4) // 15)), max(1, int((ihi[1] - ilo[1] - 4) // 21))
+		for k in range(nx * ny):
+			x, y = ilo[0] + 3 + (k % nx) * 15, ilo[1] + 3 + (k // nx) * 21
+			box(f"{label}_IceCream{k}", x, x + 13, y, y + 18, zt, zt + rng.uniform(5, 9), _m(g, f"M_F1_Ice{k % 3}", icecols[k % 3], 0.5), F)
+	elif not fz:
+		box(f"{label}_Freezer", fa, fb, fy + 240, fy + 310, 0, 84, white, F)
+		box(f"{label}_FreezerGlass", fa + 6, fb - 6, fy + 246, fy + 304, 84, 85, dark, F)
+		for k in range(12):
+			x, y = fa + 10 + (k % 6) * 17, fy + 254 + (k // 6) * 22
+			box(f"{label}_IceCream{k}", x, x + 13, y, y + 18, 70, 70 + rng.uniform(6, 11), _m(g, f"M_F1_Ice{k % 3}", icecols[k % 3], 0.5), F)
 	# 양면 매대 두 줄 — 앞뒤 방향(얕고 넓은 방: 앞 통로 0.85~1.2 m · 매대 2.1 m + 계산대 쪽 끝 매대 · 뒤 통로 0.9 m + 창가 바), 사이 통로 1.3 m
 	# (12-02 걷기 시험: 2.4 m + 양 끝 매대일 땐 뒤 끝이 바 의자와 13 cm — 매대 뒤로 못 돌아감)
 	# (처음 v2는 방 긴 쪽으로 눕혀 통로가 0.6~0.85 m였음 — 조사: 소형 편의점 주 통로 1.1~1.2 m, building-layout §29)
-	n += gondola(g, f"{label}_RowA", fy + 150, fy + 360, x0 + 515, F, along="y", sides=(1, -1), h=145.0, depth=40.0, seed=21, endcaps=(0,))
-	n += gondola(g, f"{label}_RowB", fy + 150, fy + 360, x0 + 725, F, along="y", sides=(1, -1), h=145.0, depth=40.0, seed=22, endcaps=(0,))
+	n += gondola(g, f"{label}_RowA", fy + 150, fy + 360, x0 + 515, F, along="y", sides=(1, -1), h=145.0, depth=40.0, seed=21, endcaps=(0,), cats=("snack", "grocery"))
+	n += gondola(g, f"{label}_RowB", fy + 150, fy + 360, x0 + 725, F, along="y", sides=(1, -1), h=145.0, depth=40.0, seed=22, endcaps=(0,), cats=("cup", "snack", "drink"))
 	# 서쪽 벽 매대(생필품) · 앞벽 낮은 매대(컵라면) · 앞벽 동쪽 도시락 냉장(열린 진열장)
-	n += gondola(g, f"{label}_WallW", fy + 190, fy + 430, x0 + 8, F, along="y", sides=(1,), h=160.0, depth=36.0, seed=23)
-	n += gondola(g, f"{label}_Noodle", x0 + 690, x0 + 880, fy + 2, F, along="x", sides=(1,), h=120.0, depth=34.0, seed=24)
+	n += gondola(g, f"{label}_WallW", fy + 190, fy + 430, x0 + 8, F, along="y", sides=(1,), h=160.0, depth=36.0, seed=23, cats=("grocery", "drink"))
+	n += gondola(g, f"{label}_Noodle", x0 + 690, x0 + 880, fy + 2, F, along="x", sides=(1,), h=120.0, depth=34.0, seed=24, cats=("cup",))
 	oc = _m(g, "M_F1_OpenCooler", (0.92, 0.93, 0.94), 0.35)
 	ox0, ox1 = x0 + 900, x0 + 1100
-	box(f"{label}_OpenCooler_Body", ox0, ox1, fy + 2, fy + 70, 0, 190, oc, F)
-	box(f"{label}_OpenCooler_In", ox0 + 6, ox1 - 6, fy + 70, fy + 71, 20, 175, _glow("M_F1_CoolerLight", (0.90, 0.95, 1.0), 1.2), F)
+	# 열린 냉장 진열장 = 껍데기(등판·옆판·위 덮개·아래 받침) + 안쪽 빛 등판 + 칸 — 처음엔 통짜 상자라 칸·도시락이 몸통 속에 묻혔음(12-02 가까이 찍기)
+	box(f"{label}_OpenCooler_Back", ox0, ox1, fy + 2, fy + 12, 0, 190, oc, F)
+	box(f"{label}_OpenCooler_In", ox0 + 4, ox1 - 4, fy + 12, fy + 13, 20, 175, _glow("M_F1_CoolerLight", (0.90, 0.95, 1.0), 1.2), F)
+	for k, (p0, p1) in enumerate(((ox0, ox0 + 4), (ox1 - 4, ox1))):
+		box(f"{label}_OpenCooler_Side{k}", p0, p1, fy + 2, fy + 72, 0, 190, oc, F)
+	box(f"{label}_OpenCooler_Top", ox0, ox1, fy + 2, fy + 75, 175, 190, oc, F)
+	box(f"{label}_OpenCooler_Base", ox0, ox1, fy + 2, fy + 75, 0, 20, oc, F)
 	dcols = [_m(g, f"M_F1_Dosirak{k}", c, 0.5) for k, c in enumerate(((0.95, 0.95, 0.90), (0.90, 0.55, 0.30), (0.40, 0.65, 0.35)))]
 	for li, z in enumerate((30, 70, 110, 150)):
-		box(f"{label}_OpenCooler_Shelf{li}", ox0 + 4, ox1 - 4, fy + 40, fy + 72, z - 2, z, oc, F)
+		box(f"{label}_OpenCooler_Shelf{li}", ox0 + 4, ox1 - 4, fy + 13, fy + 70, z - 2, z, oc, F)
+		if li >= 2 and ext_props.fruitmilk(g, f"{label}_DosirakMilk{li}_", ox0 + 6, ox1 - 6, fy + 50, z, F):  # 위 두 칸 = 단지 우유(받은 모델)
+			continue
 		for k in range(9):
 			x = ox0 + 10 + k * 20
-			box(f"{label}_Dosirak{li}_{k}", x, x + 17, fy + 46, fy + 68, z, z + (5 if li < 2 else 12), dcols[(li + k) % 3], F)
+			box(f"{label}_Dosirak{li}_{k}", x, x + 17, fy + 40, fy + 64, z, z + (5 if li < 2 else 12), dcols[(li + k) % 3], F)
 	# 창가 먹는 자리(바 + 높은 의자 4) · 서쪽 뒤 구석 컵라면 온수기
 	box(f"{label}_Bar", x0 + 300, x0 + 900, fy + 497, fy + 527, 101, 105, wood, F)
 	for k, xb in enumerate((x0 + 320, x0 + 880)):
@@ -520,7 +543,7 @@ def shop_extras(g, x0, label, W):
 		box(f"{label}_VendingSlot", vb, vb + 1, ya + 10, yb2 - 26, 18, 34, dark, F)
 	merge_group(label, [f"{label}_RowA", f"{label}_RowB"], "Rows", F)
 	merge_group(label, [f"{label}_WallW", f"{label}_Noodle", f"{label}_BackRack"], "Walls", F)
-	merge_group(label, [f"{label}_IceCream", f"{label}_Dosirak", f"{label}_OpenCooler", f"{label}_Freezer"], "Coolers", F)
+	merge_group(label, [f"{label}_IceCream", f"{label}_IceFill", f"{label}_Dosirak", f"{label}_OpenCooler"], "Coolers", F)
 	log(f"{label}: 매대 상품 {n}개")
 
 

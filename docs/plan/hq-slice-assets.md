@@ -81,3 +81,8 @@
 - 가져오기: `DORM_EXT_SF=<sf glb 폴더> DORM_EXT_PH=<Poly Haven 폴더> import_ext_assets.py`. 놓기는 `Scripts/ext_props.py`(없으면 예전 직접 만든 물건).
 - Sketchfab 받기 요령(12-02): 서명 링크가 도구 출력에서 가려져서, 로그인한 Chrome 페이지가 `/i/archives/…` 응답(JSON, 진짜 링크)을 `sf_<이름>.json`으로 내려받게 하고 → 그 JSON의 `url`을 바로 curl. 빨리 부르면 "Too many requests"(1분쯤 기다림) · Chrome "여러 파일 다운로드"는 사용자가 허용.
 - 조각별 확인(Dev_Lineup): 세탁기·전자레인지 재질이 통째로 반투명(BLEND) → 불투명 + 양면 · 전자레인지 문이 열린 채 → 닫음 · 자판기 콘크리트 받침판·위 간판 뺌 · 세탁기는 약 2.1배 크기 → 높이로 맞춤.
+
+## 8. 5차로 받은 것 (2026-12-02, 사용자: "무료 모델 먼저 찾기" → "키오스크는 빼, 상품 묶음 포함해서 받아")
+- Sketchfab CC BY 8개(glb, 합쳐 약 20 MB): 통돌이 `sf_topwasher`(0.2 MB) · 유리 뚜껑 냉동고 `sf_icefreezer`(1.5 MB, 텍스처 256) · 스탠드 정수기 `sf_purifier`(2K, 3.1 MB) · 봉지 과자 `sf_snackbags`(1K, 1.5 MB) · 우유·주스 팩 `sf_drinkcartons`(0.4 MB) · 단지 우유 `sf_fruitmilk`(0.1 MB) · 흰 컵라면 `sf_cupnoodle`(0.1 MB) · 상품 묶음 `sf_storegoods`(1K, 13.3 MB). 찾은 방법 = Sketchfab 공개 검색 API(받기 가능 · CC0/CC-BY만) → 썸네일 한 장에 모아 고름. 크레딧 `docs/CREDITS.md`.
+- **다시 칠하기**: `python -I tools/look/ext_retex.py <sf glb 폴더>` → `sf_<이름>__retex_<파라미터>.png`(glb 안 텍스처 일부를 우리 색으로, git 제외 폴더에만) → `import_ext_assets.py`가 같은 실행에서 그 재질에 끼움(PNG만 든 폴더를 `DORM_EXT_SF`로 줘도 됨). 지금 규칙 = 정수기 파란 대리석 무늬 → 은회색.
+- 조각별 확인(Dev_Lineup): 냉동고 옆면 7up 그림판(Object_37)·같이 든 사람 모형(Object_38·41~47) 뺌 · 유리 뚜껑만 반투명(원래 그럼) · 정수기·상품 묶음은 100배 단위 · 앞 방향은 `Scripts/ext_props.py` 맨 위 표.

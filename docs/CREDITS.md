@@ -22,6 +22,14 @@
 | Microwave Oven | Fantom Matter | https://sketchfab.com/3d-models/5af99db17fb645bba7e55ace9e7b6b34 | CC BY 4.0 | 휴게·취사실 전자레인지 (문 닫음·재질 불투명 — 수정함, 12-02) |
 | Washing Machine | Zlat | https://sketchfab.com/3d-models/a27aa928a6664473a0ebfbe2c7f72b23 | CC BY 4.0 | 1층 세탁실 드럼 세탁기·건조기 (크기·재질 불투명 — 수정함, 12-02) |
 | Set of Cardboard Boxes | NotAnotherApocalypticCo. | https://sketchfab.com/3d-models/8986ba512f704ac5b253286a0d1ad8bb | CC BY 4.0 | 사감실 택배 상자 (크기 바꿈 — 수정함, 12-02) |
+| Washing Machine (통돌이) | bucketo (@bucketo) | https://sketchfab.com/3d-models/75879a749a554ec4803082bdcc1af670 | CC BY 4.0 | 1층 세탁실 통돌이 4 (크기 바꿈 — 수정함, 12-02) |
+| Mini freezer - 迷你小冰柜 | mrdt.club (@mrdt.club) | https://sketchfab.com/3d-models/b97e9ff92f724ab490f7c6ca19712b06 | CC BY 4.0 | 1층 매점 아이스크림 냉동고 (옆면 그림판·사람 모형 뺌, 길게 늘임 — 수정함, 12-02) |
+| Water Purifier | ASA21 (@ASA21) | https://sketchfab.com/3d-models/8d9e3f0ac6bf4f438fb5f25afebe22c7 | CC BY 4.0 | 휴게실·휴게취사실 정수기 (몸통 무늬 은회색으로 다시 칠함 — 수정함, 12-02) |
+| Package Low | Bowen154 (@Bowen154) | https://sketchfab.com/3d-models/fb44add4533149ab9dc559ec34d1b96c | CC BY 4.0 | 매점 봉지 과자 |
+| FREE_Package Drinks | cozypoly3d (@cozypoly3d) | https://sketchfab.com/3d-models/1823f01c1d3a400d82acffcc2d1f8a38 | CC BY 4.0 | 매점 우유·주스 팩 |
+| Fruit Milk Collection | Baboyo (@Baboyo) | https://sketchfab.com/3d-models/f6dd4c962ee345c9b03f00f1c045eb1e | CC BY 4.0 | 매점 냉장 진열장 단지 우유 |
+| Low-Poly 3D Model of Blank Cup Noodle Models | fairuzkamil2 (@fairuzkamil2) | https://sketchfab.com/3d-models/52fddb67cd2f429490dcdb938bac02ae | CC BY 4.0 | 매점 컵라면 (몸통 색 칠함 — 수정함, 12-02) |
+| SAMW: Packaged Super Store Products | Erikherca (@Erikherca) | https://sketchfab.com/3d-models/eb61f24679654b0886bb97556193f771 | CC BY 4.0 | 매점 생필품·식료품 (포도주병 뺌 — 수정함, 12-02) |
 | Water Dispenser | dmytronikonov (@dmytronikonov) | https://sketchfab.com/3d-models/457cd4e59d634c4cafc67d32b8212032 | CC BY 4.0 | 복도 정수기(물통 달린 통째, 0.24배) |
 | Water Bottle (위 정수기 안 물통) | ASA21 (@ASA21) | https://sketchfab.com/3d-models/db2433b325824ff299351fbd057c0153 | CC BY 4.0 | 복도 정수기 물통 |
 | Water Dispencer - PBR - Game Ready | RavenLoh (@RavenLoh) | https://sketchfab.com/3d-models/7f731275e50143b49dca4a1f224f98ec | CC BY 4.0 | 복도 정수기(12-01 dmytronikonov 정수기로 바뀜 — 지금 안 씀) |
