@@ -158,7 +158,7 @@ def decorate(cells, CW, D):
 					L._tags(p, add=(L.DAY, L.NIGHT))  # 생활 흔적 — 리미널에서 사라짐
 					made += 1
 			# 문(앞 짝 복도 쪽 면) 이름표 2 · 문 위 들보 방 번호판
-			da, db = door_span(x0, W, DOORW.get(label))
+			da, db = door_span(x0, W, DOORW.get(label), label)
 			leaf = (db - da - 14) / 2 + 2
 			for k, fx in enumerate((0.30, 0.74)):
 				mi, ratio = _mi(f"nametag_{room_no}_{k}")
@@ -173,7 +173,7 @@ def decorate(cells, CW, D):
 		elif kind in ("wash", "toilet", "shower") or label in PLATES or (kind == "lounge" and label in doors):
 			mi, ratio = _mi(PLATES.get(label) or {"wash": "plate_wash", "toilet": "plate_toilet", "shower": "plate_shower", "lounge": "plate_lounge"}[kind])
 			if mi:
-				_plane(f"Dec_{label}_Plate", (sum(door_span(x0, W, DOORW.get(label))) / 2, CW / 2 - 0.9, 228), (0, -1), 34.0, 34.0 * ratio, mi)
+				_plane(f"Dec_{label}_Plate", (sum(door_span(x0, W, DOORW.get(label), label)) / 2, CW / 2 - 0.9, 228), (0, -1), 34.0, 34.0 * ratio, mi)
 				made += 1
 	log(f"벽 꾸미기 {made}장 · 자리 못 찾음 {miss}")
 	snap_walls(world, cells)
@@ -258,7 +258,7 @@ def door_trims(world, cells, CW, CH=300.0):
 	for label, x0, W, kind in cells:
 		if label not in doors or kind == "locked":  # 문이 있는 칸만(트인 휴게 빼고) — 잠긴 방은 안이 안 보여 뺌
 			continue
-		a, b = door_span(x0, W, DOORW.get(label))  # 미닫이 문 = 칸 왼쪽 절반(옆 벽에서 DOOR_IN 띄움)
+		a, b = door_span(x0, W, DOORW.get(label), label)  # 미닫이 문 = 칸 왼쪽 절반(옆 벽에서 DOOR_IN 띄움)
 		t = _trace(world, (b + 25, CW / 2 + 150, 150), (0, -1))
 		if t is None or t[9] is None:
 			continue

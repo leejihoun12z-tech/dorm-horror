@@ -49,6 +49,7 @@ FLOORS = {1: F1, 2: f2_cells()}
 FRONT = dict(F2.FRONT, entry="open", office="door", shop="door", laundry="door", kitchen="door")
 DOOR_W = dict(F2.DOOR_W, F1_Exit=150.0, F1_Basement=110.0, F1_OldRoom=150.0, F1_Storage=180.0, F1_Shop=180.0, F1_Laundry=160.0,
 	F1_Kitchen=180.0, F1_Office=160.0)  # 미닫이 열린 틈 ≈ (문 폭 − 14)/2 − 2 — 120은 51 cm라 캐릭터(지름 60)가 못 지나감(걷기 시험)
+DOOR_AT = {"F1_Shop": 515.0}  # 매점 문 = 복도 쪽 벽 가운데(구석이라 이상했음 — 사용자 12-02 걸어 보기, kit_f1.shop_extras v4)
 PLATES = dict(F2.PLATES, F1_ToiletM="plate_toilet_m", F1_ToiletW="plate_toilet_w", F1_Office="plate_office", F1_Shop="plate_shop",
 	F1_Laundry="plate_laundry", F1_Kitchen="plate_kitchen", F1_Exit="plate_exit", F1_Basement="plate_basement", F1_Storage="plate_storage",
 	F1_OldRoom="plate_old")
@@ -113,6 +114,7 @@ def main():
 	CW, CH, MOD, box, place, mq = g["CW"], g["CH"], g["MOD"], g["box"], g["place"], g["mq"]
 	rows = K.load_rows()
 	K.DOORW.update(DOOR_W)
+	K.DOOR_AT.update(DOOR_AT)
 	K.FRONT_IN["F1_Entry"] = False
 	K.BACK["F1_Entry"] = "door"
 	K.NO_SIDE.update({("F1_Entry", "East"), ("F1_Office", "West")})  # 창구 벽(kit_f1.hatch_wall)

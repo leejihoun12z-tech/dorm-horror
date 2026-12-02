@@ -112,15 +112,55 @@ def vending(g, label, back_x, cy, F, h=182.0):
 	return acts
 
 
-def washer(g, lbl, front_x, cy, z0, F, h=85.0):
-	"""드럼 세탁기(낡은 것): 앞 = −x(front_x), 가운데 y = cy, 바닥 = z0, 높이 h. 모델 없으면 []"""
+def washer(g, lbl, back_x, cy, z0, F, h=85.0):
+	"""드럼 세탁기(낡은 것): 뒤 = +x(back_x, 벽), 앞 = −x, 가운데 y = cy, 바닥 = z0, 높이 h. 모델 없으면 []
+	(처음엔 앞 기준으로 두어 깊이 93 cm 모델이 벽에 18 cm 박혔음 — 검사 12-02)"""
 	if not _have(g, "sf_washer"):
 		return []
 	opaque_fix()
-	acts = g["put"](g["ext"]("sf_washer"), front_x + 35, cy, z0, 0, lbl, h=h, folder=F)
+	acts = g["put"](g["ext"]("sf_washer"), back_x - 50, cy, z0, 0, lbl, h=h, folder=F)
 	lo, hi = _bounds(acts)
-	_move(acts, front_x - lo[0], 0)
+	_move(acts, back_x - hi[0], 0)
 	return acts
+
+
+def close_panel_door(acts, back_x):
+	"""전기 함(sf_electrical_panel): 문(Object_5)이 90° 열린 채로 들어 있고 몸통(Object_7)은 깊이 9.5 cm →
+	문을 경첩(몸통 앞면 모서리)에서 닫고, 몸통 뒤를 벽 면(back_x, 벽 = −x 쪽)에 붙임(처음엔 몸통이 벽 속, 문만 튀어나옴 — 사용자 12-02)"""
+	door = [a for a in acts if a.static_mesh_component.static_mesh.get_name() == "Object_5"]
+	body = [a for a in acts if a.static_mesh_component.static_mesh.get_name() == "Object_7"]
+	if not door or not body:
+		return False
+	(blo, bhi), (dlo, dhi) = _bounds(body), _bounds(door)
+	bc = [(blo[i] + bhi[i]) / 2 for i in range(3)]
+	ax = 0 if (dhi[0] - dlo[0]) > (dhi[1] - dlo[1]) else 1  # 문 긴 축(열린 문이 튀어나온 쪽)
+	ox = 1 - ax
+	near = dlo[ax] if abs(dlo[ax] - bc[ax]) < abs(dhi[ax] - bc[ax]) else dhi[ax]
+	out = 1.0 if near == dlo[ax] else -1.0  # 문이 몸통에서 뻗어 나간 방향
+	h = [0.0, 0.0]
+	h[ax], h[ox] = near, (dlo[ox] + dhi[ox]) / 2
+	best = None
+	for th in (90.0, -90.0):
+		r = math.radians(th)
+		c = [(dlo[0] + dhi[0]) / 2 - h[0], (dlo[1] + dhi[1]) / 2 - h[1]]
+		nc = (h[0] + c[0] * math.cos(r) - c[1] * math.sin(r), h[1] + c[0] * math.sin(r) + c[1] * math.cos(r))
+		d = (nc[0] - bc[0]) ** 2 + (nc[1] - bc[1]) ** 2
+		if best is None or d < best[0]:
+			best = (d, th)
+	th = best[1]
+	r = math.radians(th)
+	for a in door:
+		p = a.get_actor_location()
+		dx, dy = p.x - h[0], p.y - h[1]
+		a.set_actor_location(unreal.Vector(h[0] + dx * math.cos(r) - dy * math.sin(r), h[1] + dx * math.sin(r) + dy * math.cos(r), p.z), False, False)
+		rr = a.get_actor_rotation()
+		a.set_actor_rotation(unreal.Rotator(roll=rr.roll, pitch=rr.pitch, yaw=rr.yaw + th), False)
+	push = [0.0, 0.0]
+	push[ax] = out * 1.2  # 닫힌 문을 몸통 앞면 밖으로(반쯤 몸통에 묻혔음)
+	_move(door, push[0], push[1])
+	lo, hi = _bounds(acts)
+	_move(acts, back_x - lo[0], 0)
+	return True
 
 
 _BOX_SIZES = {}

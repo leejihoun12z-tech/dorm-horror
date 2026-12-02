@@ -82,6 +82,7 @@ def tick(dt):
 			for lb, x0, W, kind in F2.cells_stage():
 				kit_cells.WOVR[lb] = W
 			kit_cells.DOORW.update(F2.DOOR_W)
+			kit_cells.DOOR_AT.update(F2.DOOR_AT)
 			kit_decor.PLATES.update(F2.PLATES)
 			kit_decor.decorate(F2.cells_stage(), CW, kit_cells.D)
 			place_wings()

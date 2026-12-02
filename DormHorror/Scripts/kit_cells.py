@@ -21,13 +21,15 @@ FRONT_T = 18.0                             # 복도–방 벽 두께(앞벽 안�
 DOOR_IN = 28.0                             # 미닫이 문을 칸 왼쪽 끝(옆 벽)에서 띄우는 거리 — 처음(0)엔 왼쪽 문틀이 옆 벽(타일) 속에 묻혀 방 안에서 문짝이 벽을 뚫고 들어간 듯 보였음(사용자 12-01)
 
 
-def door_span(x0, W, dw=None):
-	"""문 자리(문틀 바깥 a..b): 폭 = 칸 절반(dw로 바꿀 수 있음) · 왼쪽 DOOR_IN만큼 벽 기둥"""
-	return x0 + DOOR_IN, x0 + DOOR_IN + (dw or W / 2)
+def door_span(x0, W, dw=None, label=None):
+	"""문 자리(문틀 바깥 a..b): 폭 = 칸 절반(dw로 바꿀 수 있음) · 왼쪽 DOOR_IN만큼 벽 기둥 — DOOR_AT[label]이 있으면 그만큼 띄움(매점 = 가운데)"""
+	off = DOOR_AT.get(label, DOOR_IN) if label else DOOR_IN
+	return x0 + off, x0 + off + (dw or W / 2)
 
 
 WOVR = {}  # 칸 라벨 → 폭(층 짓기에서 모서리 칸처럼 표준 폭이 아닌 칸) — 없으면 WIDTH[종류]
 DOORW = {}  # 칸 라벨 → 문 폭(없으면 칸 절반) — 넓은 칸(휴게 7.9 m·비상계단)은 문을 좁게
+DOOR_AT = {}  # 칸 라벨 → 문 시작을 칸 왼쪽 끝에서 띄우는 거리(없으면 DOOR_IN) — 매점 문이 구석이라 가운데로(사용자 12-02)
 OPEN = set()  # 앞이 트인 칸(front_wall "open") — 방 쪽 앞벽 안쪽 면을 안 붙임
 FRONT_IN = {}  # 칸 라벨 → False면 방 쪽 앞벽 안쪽 면을 안 붙임(현관 홀 = 복도로 트임)
 BACK = {}  # 칸 라벨 → 뒤(바깥)벽 = "door"(현관 바깥문 자리 — 벽 모듈만 양옆에, 문은 kit_f1이 지음)
@@ -117,15 +119,22 @@ def front_wall(g, x0, W, label, mode="door", dw=None):
 		for k, (a, b) in enumerate(((x0, x0 + 8), (x0 + W - 8, x0 + W))):
 			box(f"Lounge_{label}_Post{k}", a, b, CW / 2 - 0.5, CW / 2 + 16, 0, 232, g["plaster"], folder)
 	elif mode in ("door", "closed"):  # 문: 왼쪽 벽 기둥(DOOR_IN) + 미닫이 + 오른쪽 벽 모듈(남은 폭에 맞춰 늘림)
-		a, b = door_span(x0, W, dw)
-		box(f"Door_{label}_Pier", x0, a, CW / 2 - 0.5, CW / 2 + 16, 0, 208, g["plaster"], folder)
+		a, b = door_span(x0, W, dw, label)
+		lint0 = x0
+		if a - x0 > 60:  # 문이 가운데(DOOR_AT): 왼쪽도 벽 모듈 + 창살(오른쪽과 같게) · 기둥 상자는 문틀 옆 2 cm만(door_trims가 이 이름으로 문 있는 칸을 찾음)
+			place(mq("wall_wooden_modular_02"), a, CW / 2, 0, 180, f"W_{label}_N0", scale=((a - x0) / MOD, 1, 1), folder=folder)
+			box(f"C_Transom_{label}_0", x0 + 2, a - 2, CW / 2 + 8.5, CW / 2 + 9.5, 102, 238, transom, folder)
+			box(f"Door_{label}_Pier", a - 2, a, CW / 2 - 0.5, CW / 2 + 16, 0, 208, g["plaster"], folder)
+			lint0 = a - 2
+		else:
+			box(f"Door_{label}_Pier", x0, a, CW / 2 - 0.5, CW / 2 + 16, 0, 208, g["plaster"], folder)
 		acts = g["sliding_door"](f"Door_{label}", a, b, folder=folder)
 		if mode == "closed":  # 앞 짝을 오른쪽 반으로 밀어 닫음(잠긴 방 — 빈 방·창고·비상계단)
 			w = (b - a - 14) / 2 + 2
 			for d in acts:
 				if d.get_actor_label().endswith(("_Panel0", "_Glass0", "_Handle0")):
 					d.set_actor_location(d.get_actor_location() + unreal.Vector(w - 2, 0, 0), False, False)
-		box(f"Door_{label}_Lintel", x0, b, CW / 2 - 0.5, CW / 2 + 16, 208, CH + 20, g["plaster"], folder)
+		box(f"Door_{label}_Lintel", lint0, b, CW / 2 - 0.5, CW / 2 + 16, 208, CH + 20, g["plaster"], folder)
 		place(mq("wall_wooden_modular_02"), x0 + W, CW / 2, 0, 180, f"W_{label}_N1", scale=((x0 + W - b) / MOD, 1, 1), folder=folder)
 		box(f"C_Transom_{label}_1", b + 2, x0 + W - 2, CW / 2 + 8.5, CW / 2 + 9.5, 102, 238, transom, folder)
 	elif mode == "wall":
@@ -146,7 +155,7 @@ def room_cell(g, x0, kind, label, rows):
 	y0 = CW / 2
 	folder = f"Kit/{label}"
 	if label not in OPEN and FRONT_IN.get(label, True):  # 앞이 트인 휴게(칸 키트 시험 맵)만 빼고 — 2층 전체 휴게는 벽 + 문(사용자 12-02 "뻥 뚫려 있어서 이상해")
-		db = door_span(x0, W, DOORW.get(label))[1]  # 문 오른쪽부터 칸 끝까지
+		db = door_span(x0, W, DOORW.get(label), label)[1]  # 문 오른쪽부터 칸 끝까지
 		place(mq("wall_wooden_modular_02"), db, y0 + FRONT_T, 0, 0, f"R_{label}_Front_in", scale=((x0 + W - db) / MOD, 1, 1), folder=folder)
 	for k in range(nside):
 		if (label, "West") not in NO_SIDE:
@@ -202,7 +211,7 @@ def wash_cell(g, x0, label, kind="wash"):
 		layout={"wash": "mixed", "toilet": "toilets", "shower": "showers"}[kind])
 	tile = hq_spaces._tinted_surface("MI_HQ_TileMint", "Surfaces/clean_white_tiles/MI_clean_white_tiles", hq_spaces.TILE_TINT)
 	paint = g["make_color_mat"]("M_HQ_WetPaint", (0.90, 0.89, 0.85), 0.6)
-	a, b = door_span(x0, W, DOORW.get(label))[1], x0 + W - 16  # 문 옆 벽 — 안쪽에 젖빛 창살(C_Transom)이 비쳤던 자리
+	a, b = door_span(x0, W, DOORW.get(label), label)[1], x0 + W - 16  # 문 옆 벽 — 안쪽에 젖빛 창살(C_Transom)이 비쳤던 자리
 	g["box"](f"Wash_Tile_F_{label}", a, b, CW / 2 + FRONT_T, CW / 2 + FRONT_T + 2, 0, 150, tile or paint, folder=F)
 	g["box"](f"Wash_Paint_F_{label}", a, b, CW / 2 + FRONT_T, CW / 2 + FRONT_T + 2, 150, CH, paint, folder=F)
 
@@ -296,7 +305,7 @@ def stair_cell(g, x0, label, cap=True, below=False, above=False):
 
 	# ---- 계단실: 바닥 · 벽(동·뒤) · 계단 두 판 · 참 · 가운데 벽 · 난간
 	box(f"Stair_{label}_Floor", ex, x0 + W, Y0, Y0 + STAIR_V0 if below else Y0 + Dd, 0, 0.6, terr, folder=F)
-	box(f"Stair_{label}_WallE", x0 + W - 12, x0 + W, Y0, Y0 + Dd, 0, wall_top, plaster, folder=F)
+	box(f"Stair_{label}_WallE", x0 + W - 16, x0 + W, Y0, Y0 + Dd, 0, wall_top, plaster, folder=F)  # 16: 옆 칸 벽 모듈 기둥이 3.2 cm 넘어와 손잡이와 겹쳤음(사용자 12-02) → 덮음
 	box(f"Stair_{label}_WallBack", ex, x0 + W, Y0 + Dd - 12, Y0 + Dd, 0, wall_top, plaster, folder=F)
 	ua, ub = ex + 5, ex + 117          # 위 판(꺾어 돌아오는 쪽, 서쪽) · 계단 폭 112
 	mid0, mid1 = ub, ub + 12           # 가운데 벽
@@ -323,7 +332,7 @@ def stair_cell(g, x0, label, cap=True, below=False, above=False):
 	box(f"Stair_{label}_UpperSlab", ex, x0 + W - 12, Y0, v0, CH, FH, plaster, folder=F)
 	box(f"Elev_{label}_Ceil", x0, ex - 12, Y0, Y0 + Dd, CH, FH, plaster, folder=F)
 	# 난간: 벽 손잡이(오르는 쪽 바깥 벽 · 가운데 벽 양쪽) + 위층 판 가장자리 난간(아래 판 위로 떨어지지 않게)
-	for nm, x, (va, vb_, za, zb) in (("A_Wall", rb - 2, (v0, vL, RISE + 90, FH / 2 + 90)), ("A_Mid", mid1 + 2, (v0, vL, RISE + 90, FH / 2 + 90)),
+	for nm, x, (va, vb_, za, zb) in (("A_Wall", rb - 7, (v0, vL, RISE + 90, FH / 2 + 90)), ("A_Mid", mid1 + 2, (v0, vL, RISE + 90, FH / 2 + 90)),
 			("B_Mid", mid0 - 2, (vL, v0, FH / 2 + RISE + 90, FH + 90))):
 		_rot_box(g, f"Stair_{label}_Rail_{nm}", (x, va, za), (x, vb_, zb), 4.0, rail, F)
 	for k in range(0 if above else 6):  # 위층 계단이 있으면 그 1판이 여기서 오름 → 난간 없음
@@ -592,6 +601,9 @@ def lounge_extras(g, x0, label, tv_only=False):
 	kettle = g["ext"]("vintage_electric_kettle")
 	if kettle:
 		g["put"](kettle, tx + 22, cy + 30, 80, 200, f"Lounge_{label}_MicroKettle", h=24, folder=F)
+	# 음료 자판기: 서쪽 벽 안쪽 구석(TV 뒤 · 창가 탁자 의자와 안 겹침), 앞 = +x(방 쪽) — 층 휴게마다 하나(사용자 12-02 "1층 말고 2·3층에 하나씩")
+	import ext_props
+	ext_props.vending(g, f"Lounge_{label}", x0 + 18, fy + 445, F)
 
 
 
