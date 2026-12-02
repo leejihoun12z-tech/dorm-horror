@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "DormDialogue.h"
 #include "DormPlayerCharacter.generated.h"
 
 class UCameraComponent;
@@ -67,6 +68,25 @@ public:
 	FText GetTalkShownText() const;
 	bool IsTalkLineDone() const;
 
+	/** 선택지(대화 표 data/dialogue.csv, 장면 끝): 고르는 중인지 · 몇 개 · 글 · 지금 가리킨 것. W/S로 옮기고 E·스페이스·클릭으로 정함 */
+	bool IsChoosing() const { return bChoosing; }
+	int32 GetTalkChoiceCount() const { return bChoosing ? TalkChoices.Num() : 0; }
+	FText GetTalkChoiceText(int32 Index) const;
+	int32 GetTalkChoiceIndex() const { return ChoiceIndex; }
+
+	UFUNCTION(BlueprintCallable, Category = "Dorm|Talk")
+	void ChooseTalk(int32 Index);
+
+	UFUNCTION(BlueprintCallable, Category = "Dorm|Talk")
+	void MoveTalkChoice(int32 Dir);
+
+	UFUNCTION(BlueprintPure, Category = "Dorm|Talk")
+	bool IsChoosingTalk() const { return bChoosing; }
+
+	/** 지워지는 대사(UI 장치 3): 먼저 써지는 말(보이는 만큼) · 줄이 그어졌는지 */
+	FText GetTalkStruckShown() const;
+	bool IsTalkStruckCrossed() const;
+
 protected:
 	virtual void BeginPlay() override;
 
@@ -93,6 +113,18 @@ protected:
 
 	UPROPERTY(Config)
 	TSoftObjectPtr<UInputAction> FlashlightAction;
+
+	/** 긴 대화 표(data/dialogue.csv → DT_Dialogue). 그 캐릭터 "start" 장면이 있으면 카드의 시험 대사 대신 씀 */
+	UPROPERTY(Config)
+	TSoftObjectPtr<UDataTable> DialogueTable;
+
+	/** 선택지 고를 때 W/S 한 칸 옮기는 간격(초) [작업값] */
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Talk")
+	float ChoiceMoveInterval = 0.22f;
+
+	/** 지워지는 대사: 줄 긋기 전 멈춤(글자 단위, 28글자/초면 약 0.4초) [작업값] */
+	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Talk")
+	float StruckPause = 12.f;
 
 	/** 서 있을 때 눈높이(캡슐 중심 기준, cm). 캡슐 반높이 88 + 64 = 바닥에서 152 [작업값] — 사용자 11-29 "키가 좀 큼" (160 → 152). DefaultGame.ini에서 바꿀 수 있음 */
 	UPROPERTY(EditAnywhere, Config, Category = "Dorm|Move")
@@ -227,6 +259,18 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<ADormPaperCard> TalkCandidate;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UDataTable> Dialogue;
+
+	TArray<FDormTalkChoice> TalkChoices;
+	int32 ChoiceIndex = 0;
+	bool bChoosing = false;
+	double LastChoiceMove = 0.0;
+	FName TalkCast;
+	UDataTable* GetDialogue();
+	/** 지금 줄의 지워지는 말이 차지하는 글자 단위(없으면 0) */
+	float StruckUnits() const;
 
 	/** 대화 카메라: 0 = 평소 눈 · 1 = 카드 앞. 들어갈 땐 시작 자세 → 카드 앞, 나올 땐 카드 앞 → 지금 평소 눈 */
 	float TalkBlend = 0.f;

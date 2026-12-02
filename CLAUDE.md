@@ -69,6 +69,7 @@
 - 룩 밝기 재기(look §15-17): 게임 창 `-game -ExecCmds="t.IdleWhenNotForeground 0,py DormHorror/Scripts/dev/look_shots.py"`(`DORM_LOOK_VARIANTS="이름:bias=-0.3,room=3,toe=0.4;밤:night,flash"`) → `python -I tools/look/look_metrics.py <Saved/Screenshots/WindowsEditor> <로그> --sheet <jpg>`. 낮 목표 = 중앙값 L* 50~60 · 공간 차 8 이하 · 뭉개짐 3% 이하 · 바닥 L* 3 이상. 게임 창이 뒤로 가면 멈추므로 `t.IdleWhenNotForeground 0`
 - 휴대폰(UI, ui-plan §4-4): C++ `UDormPhoneComponent`(플레이어 컨트롤러) · Tab = `IA_Phone` · 알림 `data/phone_messages.csv`·점검표 `data/patrol_checks.csv` → `build_test_corridor.py`가 표로 넣음 · 확인 `-ExecCmds="py DormHorror/Scripts/dev/shoot_phone.py"`(편집기 창을 앞에 둘 것)
 - 공간 말풍선(UI, ui-plan §4-5): C++ `UDormBarkComponent`(플레이어 컨트롤러) · 짧은 말 `data/barks.csv`(쉼표 있으면 큰따옴표) → `build_test_corridor.py`가 `DT_Barks`로 · 확인 `-ExecCmds="py DormHorror/Scripts/dev/shoot_bark.py"`(편집기 창을 앞에)
+- 대화 표·선택지·보고 고르기(UI, ui-plan §4-6): 긴 대화 `data/dialogue.csv`(장면·line/choice·Struck·Goto) · 짧은 말 대답 `data/bark_replies.csv`(Anchor self·cast:키·tag:태그) → `build_test_corridor.py`가 `DT_Dialogue`·`DT_BarkReplies`로 · 확인 `-ExecCmds="py DormHorror/Scripts/dev/shoot_choice.py"`(편집기 창을 앞에)
 - 스스로 플레이·찍기: `-ExecCmds="py DormHorror/Scripts/dev/shoot_play.py"` → `Saved/Screenshots/WindowsEditor/` (`shot showui` = UI 포함, `HighResShot`은 UI 빠짐) + 로그 `[DormShot]`.
 - 사용자 걸어 보기: `DormHorror/walk.bat` (편집기 없이 게임 창, 회색 상자) · `walk.bat HQ_Slice` = 고퀄 한 칸 + 캐릭터 카드. **게임 창이 열려 있으면 그 맵 짓기 저장이 조용히 실패함**(`Error moving file`) → 다시 짓기 전에 닫기 · 문·턱 통과 자동 시험 `-ExecCmds="py DormHorror/Scripts/dev/walk_test.py"`
 - 소스 파일에 한글이 있으면 UTF-8 BOM으로 저장(MSVC).

@@ -1,0 +1,31 @@
+---,Cast,Node,Order,Kind,Expression,Text,Struck,Goto,Affinity
+hachi_s0,hachi,start,0,line,smile,"어머, 사감님~ 순찰 중이세요?",,,0
+hachi_s1,hachi,start,1,line,laugh,"괜찮아, 괜찮아~ 천천히 다녀요.",,,0
+hachi_s2,hachi,start,2,line,shy,"사감님은… 올려다보는 거 안 무서워요?",,,0
+hachi_c0,hachi,start,10,choice,shy,"전혀. 키 큰 거 멋있어.",,nice,1
+hachi_c1,hachi,start,11,choice,laugh,"솔직히 조금…",,honest,0
+hachi_c2,hachi,start,12,choice,sad,"(대답하지 않는다)",,end,-1
+hachi_n0,hachi,nice,0,line,shy,"…그런 말 처음 들어요.",,,0
+hachi_n1,hachi,nice,1,line,smile,"오늘 밤에도 순찰 돌아요? 2층 복도 끝엔 너무 오래 서 있지 마요.",,,0
+hachi_h0,hachi,honest,0,line,laugh,"후후, 솔직하네~ 괜찮아요.",,,0
+hachi_h1,hachi,honest,1,line,neutral,"다들 처음엔 그래요. 금방 익숙해질걸요?",,,0
+jangsan_s0,jangsan,start,0,line,neutral,"…저기요. 무슨 일이세요?",,,0
+jangsan_s1,jangsan,start,1,line,angry,"연습 가는 길이라 바빠요.",,,0
+jangsan_s2,jangsan,start,2,line,flustered,"…아니, 쳐다보지 마세요.",,,0
+jangsan_c0,jangsan,start,10,choice,surprised,"무슨 연습?",,practice,1
+jangsan_c1,jangsan,start,11,choice,neutral,"미안, 다음엔 말하고 올게.",,sorry,0
+jangsan_p0,jangsan,practice,0,line,surprised,"…노래요. 남 목소리 흉내 내는 거.",,,0
+jangsan_p1,jangsan,practice,1,line,flustered,"웃지 마세요. 진짜 잘하거든요.",,,0
+jangsan_r0,jangsan,sorry,0,line,shy,"…네. 다음엔 미리 말하고 와요.",,,0
+backmouth_s0,backmouth,start,0,line,smile,"드세요, 저는 배불러서요.",,,0
+backmouth_s1,backmouth,start,1,line,sad,"…다른 애들한테도 잘해 주세요.","뒤에서 부르면 대답하지 마세요",,0
+backmouth_c0,backmouth,start,10,choice,surprised,"넌 안 먹어?",,eat,1
+backmouth_c1,backmouth,start,11,choice,smile,"고마워, 잘 먹을게.",,end,0
+backmouth_e0,backmouth,eat,0,line,smile,"저는… 나중에 먹어요.",,,0
+backmouth_e1,backmouth,eat,1,line,neutral,"아무도 안 볼 때요.",,,0
+potoo_s0,potoo,start,0,line,neutral,"사감 선생님, 도서관에선 조용히요.",,,0
+potoo_s1,potoo,start,1,line,flustered,"이 책에선 여기서 손을 잡는다고 돼 있는데요.",,,0
+angler_s0,angler,start,0,line,laugh,"사감 쌤! 야식 먹을래요?",,,0
+angler_s1,angler,start,1,line,scared,"불… 끄지 마요. 딱 오늘만.",,,0
+jiangshi_s0,jiangshi,start,0,line,smile,"사감 오빠~ 놀러 왔어?",,,0
+jiangshi_s1,jiangshi,start,1,line,flustered,"…자, 잠깐. 이건 계획에 없었는데.",,,0

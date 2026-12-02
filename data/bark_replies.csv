@@ -1,0 +1,14 @@
+---,Bark,Order,Anchor,Text,Expression,Response,Affinity
+jangsan_d1_r1,jangsan_d1,0,self,"응, 순찰 중이야.",neutral,"…그래요. 수고하세요.",0
+jangsan_d1_r2,jangsan_d1,1,cast:hachi,"팔척 씨랑 같이 있었어?",flustered,"아니거든요. 그냥 서 있었어요.",1
+jangsan_d2_r1,jangsan_d2,0,self,"미안, 안 볼게.",shy,"…그렇게까지 하실 필요는.",1
+hachi_d1_r1,hachi_d1,0,self,"자주 보네요.",laugh,"그러게요~ 운명인가?",1
+hachi_d1_r2,hachi_d1,1,cast:jangsan,"장산범 씨는 오늘 기분 별로예요?",smile,"원래 저래요. 귀엽죠?",0
+hachi_d2_r1,hachi_d2,0,self,"창문 열어 둘까?",smile,"좋아요~ 대신 밤엔 꼭 닫아요.",1
+backmouth_d1_r1,backmouth_d1,0,self,"아직. 뭐 맛있는 거 있어?",smile,"매점 김밥이요! 제가 사 올게요~",1
+backmouth_d1_r2,backmouth_d1,1,cast:potoo,"룸메이트는 밥 먹었어?",neutral,"…쏙독새는 밤에만 먹어요.",0
+potoo_d1_r1,potoo_d1,0,self,"무슨 책이야?",flustered,"…사감 선생님은 안 읽어도 되는 책이요.",1
+angler_d1_r1,angler_d1,0,self,"좋지. 뭐 있어?",laugh,"컵라면이요! 불은 켜 두고요.",1
+angler_d1_r2,angler_d1,1,self,"점호 지나면 안 돼.",sad,"치… 알았어요.",-1
+jiangshi_d1_r1,jiangshi_d1,0,self,"놀러 온 거 아니야.",angry,"에이~ 재미없어.",0
+jiangshi_d1_r2,jiangshi_d1,1,self,"잠깐이면 괜찮아.",laugh,"헤헤, 그럴 줄 알았어~",1

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/HUD.h"
 #include "Styling/SlateBrush.h"
+#include "Styling/SlateTypes.h"
 #include "DormHUD.generated.h"
 
 class SWidget;
@@ -34,4 +35,7 @@ private:
 	/** 대화창 판·이름표 둥근 모양(위젯이 가리켜 쓰므로 HUD가 들고 있음) */
 	FSlateBrush BoxBrush;
 	FSlateBrush NameBrush;
+	/** 선택지 판(둥근) · 지워지는 대사 줄 긋기 글 모양 */
+	FSlateBrush ChoiceBrush;
+	FTextBlockStyle StruckStyle;
 };

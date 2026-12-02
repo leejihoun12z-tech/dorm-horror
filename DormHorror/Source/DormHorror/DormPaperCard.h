@@ -21,6 +21,10 @@ struct FDormTalkLine
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Talk", meta = (MultiLine = "true"))
 	FText Text;
+
+	/** 대사 앞에 써졌다가 줄 그어지는 말(UI 장치 3 "지워지는 대사"). 비우면 없음 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Talk")
+	FText Struck;
 };
 
 /**

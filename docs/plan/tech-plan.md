@@ -504,6 +504,7 @@ _엔진 시험 결과 `engine-test-corridor.md` §5. Claude가 거의 다 만들
 5. 점호·순찰 체크리스트 + 이상현상 1개 + 배드엔딩 → 전날 아침으로 회귀
 
 ## 6. 결정 기록 (새 결정은 맨 위에 추가)
+- 2026-12-02: **긴 대화 = 데이터 표 `DT_Dialogue`(data/dialogue.csv, 장면·선택지·지워지는 말)** — 대사를 맵 짓기 스크립트(`paper_cards.py` TALK)가 아니라 표로(CLAUDE.md "내용은 데이터 표"). 말 걸 때 `ADormPlayerCharacter::StartTalk`가 표의 "start" 장면을 카드 `TalkLines`에 넣고, 선택지는 플레이어가 들고 있음(`DormDialogue::LoadNode`). 짧은 말 대답 = `DT_BarkReplies`(UDormBarkComponent). ui-plan §4-6.
 - 2026-12-02: **공간 말풍선 = 플레이어 컨트롤러의 C++ 부품 `UDormBarkComponent` + Slate**(휴대폰과 같은 방식) [작업값] — 카드 코드는 건드리지 않고 카드 그림 이름(`card_<key>_front`)에서 캐릭터 키를 읽어 `DT_Barks`와 이음. 카드마다 Id 칸을 새로 두지 않은 이유: 맵(HQ_Slice·Dorm12)을 다시 짓지 않아도 됨. ui-plan §4-5.
 - 2026-12-02: **밤 카드가 빛 없는 데서 안 보이던 것** [사용자 "진짜 조금만 밝게 · 라이트 안 켜고 대화하면 아예 안 보임"] — 카드 자체 밝기 밤 0 → **0.04** [작업값] · 대화하는 동안 그 카드만 **0.12**까지 서서히(`ADormPaperCard` `TalkGlow`, 끝나면 되돌림, 다 닿으면 재질 값 안 바꿈 — TSR 끌림 피함). 0.02·0.04·0.06 / 0.06·0.10·0.15 비교 `img/night_glow_20261202/`(`Scripts/dev/measure_card_glow.py`). 낮(0.18)·리미널은 그대로.
 - 2026-12-02: **휴대폰 = 플레이어 컨트롤러에 붙인 C++ 부품 `UDormPhoneComponent` + C++ Slate 화면** [작업값] — 폰은 몸(폰)이 아니라 사감 쪽 물건이라 컨트롤러에 두고, 화면은 HUD와 따로 뷰포트에 직접 올려 대화창(HUD)과 서로 안 건드림. UMG 위젯 블루프린트 대신 Slate인 이유: 지금 HUD·대화창도 C++ Slate라 같은 방식(블루프린트는 얇게, CLAUDE.md). 알림·점검표 내용은 데이터 표(`DT_PhoneMessages`·`DT_PatrolChecks`). ui-plan §4-4.

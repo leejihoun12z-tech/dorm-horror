@@ -2,6 +2,8 @@
 #include "DormInteractable.h"
 #include "DormGameMode.h"
 #include "DormPaperCard.h"
+#include "DormBark.h"
+#include "DormPlayerController.h"
 #include "EngineUtils.h"
 #include "Engine/GameViewportClient.h"
 #include "Camera/CameraComponent.h"
@@ -101,6 +103,14 @@ void ADormPlayerCharacter::Move(const FInputActionValue& Value)
 {
 	if (IsTalking())
 	{
+		// 선택지 고르는 중: W/S = 위/아래
+		const float Y = Value.Get<FVector2D>().Y;
+		const double Now = GetWorld()->GetRealTimeSeconds();
+		if (bChoosing && FMath::Abs(Y) > 0.5f && Now - LastChoiceMove > ChoiceMoveInterval)
+		{
+			MoveTalkChoice(Y > 0.f ? -1 : 1);
+			LastChoiceMove = Now;
+		}
 		return;
 	}
 	const FVector2D V = Value.Get<FVector2D>();
@@ -281,6 +291,14 @@ void ADormPlayerCharacter::Interact()
 		AdvanceTalk();
 		return;
 	}
+	// 짧은 말 대답(UI 장치 2 "보고 고르기")을 보고 있으면 그걸 말함
+	if (ADormPlayerController* Pc = Cast<ADormPlayerController>(GetController()))
+	{
+		if (UDormBarkComponent* B = Pc->GetBark(); B && B->PickReply())
+		{
+			return;
+		}
+	}
 	if (Focus)
 	{
 		Focus->Interact(this);
@@ -355,6 +373,18 @@ bool ADormPlayerCharacter::StartTalk(ADormPaperCard* Card)
 	TalkLine = 0;
 	TalkReveal = 0.f;
 	bTalkLeaving = false;
+	// 대화 표에 이 캐릭터 "start" 장면이 있으면 그걸로(없으면 카드의 시험 대사)
+	TalkChoices.Reset();
+	bChoosing = false;
+	ChoiceIndex = 0;
+	TalkCast = UDormBarkComponent::CastKeyOf(Card);
+	{
+		TArray<FDormTalkLine> Lines;
+		if (DormDialogue::LoadNode(GetDialogue(), TalkCast, TEXT("start"), Lines, TalkChoices) && Lines.Num() > 0)
+		{
+			Card->TalkLines = Lines;
+		}
+	}
 	// 지금 보이는 카메라 자세에서 출발
 	TalkFromLoc = Camera->GetComponentLocation();
 	TalkFromRot = Camera->GetComponentQuat();
@@ -451,12 +481,105 @@ void ADormPlayerCharacter::AdvanceTalk()
 		TalkCard->SayLine(TalkLine);
 		return;
 	}
+	if (bChoosing)
+	{
+		ChooseTalk(ChoiceIndex);
+		return;
+	}
+	if (TalkChoices.Num() > 0)
+	{
+		// 장면 끝: 선택지를 띄우고 고를 때까지 기다림
+		bChoosing = true;
+		ChoiceIndex = 0;
+		return;
+	}
 	EndTalk();
+}
+
+UDataTable* ADormPlayerCharacter::GetDialogue()
+{
+	if (!Dialogue)
+	{
+		Dialogue = DialogueTable.LoadSynchronous();
+	}
+	return Dialogue;
+}
+
+FText ADormPlayerCharacter::GetTalkChoiceText(int32 Index) const
+{
+	return TalkChoices.IsValidIndex(Index) ? TalkChoices[Index].Text : FText::GetEmpty();
+}
+
+void ADormPlayerCharacter::MoveTalkChoice(int32 Dir)
+{
+	if (bChoosing && TalkChoices.Num() > 0)
+	{
+		ChoiceIndex = (ChoiceIndex + Dir + TalkChoices.Num()) % TalkChoices.Num();
+	}
+}
+
+void ADormPlayerCharacter::ChooseTalk(int32 Index)
+{
+	if (!bChoosing || !TalkCard || !TalkChoices.IsValidIndex(Index))
+	{
+		return;
+	}
+	const FDormTalkChoice C = TalkChoices[Index];
+	bChoosing = false;
+	if (C.Affinity != 0)
+	{
+		TalkCard->SetAffinity(TalkCard->Affinity + C.Affinity);
+	}
+	UE_LOG(LogTemp, Log, TEXT("[DormTalk] choice %d '%s' -> %s (affinity %+d = %d)"), Index, *C.Text.ToString(), *C.Goto.ToString(), C.Affinity, TalkCard->Affinity);
+	TArray<FDormTalkLine> Lines;
+	TArray<FDormTalkChoice> Next;
+	if (C.Goto.IsNone() || C.Goto == TEXT("end") || !DormDialogue::LoadNode(GetDialogue(), TalkCast, C.Goto, Lines, Next) || Lines.Num() == 0)
+	{
+		TalkChoices.Reset();
+		EndTalk();
+		return;
+	}
+	TalkCard->TalkLines = Lines;
+	TalkChoices = Next;
+	TalkLine = 0;
+	TalkReveal = 0.f;
+	TalkCard->SayLine(0);
+	if (Lines[0].Expression.IsNone() && !C.Expression.IsNone())
+	{
+		TalkCard->SetExpression(C.Expression);
+	}
+}
+
+float ADormPlayerCharacter::StruckUnits() const
+{
+	if (!TalkCard || !TalkCard->TalkLines.IsValidIndex(TalkLine) || TalkCard->TalkLines[TalkLine].Struck.IsEmpty())
+	{
+		return 0.f;
+	}
+	return TalkCard->TalkLines[TalkLine].Struck.ToString().Len() + StruckPause;
+}
+
+FText ADormPlayerCharacter::GetTalkStruckShown() const
+{
+	if (StruckUnits() <= 0.f)
+	{
+		return FText::GetEmpty();
+	}
+	const FString S = TalkCard->TalkLines[TalkLine].Struck.ToString();
+	return FText::FromString(S.Left(FMath::FloorToInt(TalkReveal)));
+}
+
+bool ADormPlayerCharacter::IsTalkStruckCrossed() const
+{
+	const float U = StruckUnits();
+	return U > 0.f && TalkReveal >= U - StruckPause * 0.5f;
 }
 
 void ADormPlayerCharacter::EndTalk()
 {
 	bTalkLeaving = true;
+	bChoosing = false;
+	TalkChoices.Reset();
 	if (TalkCard)
 	{
 		TalkCard->EndTalk();
@@ -538,7 +661,7 @@ FText ADormPlayerCharacter::GetTalkShownText() const
 		return FText::GetEmpty();
 	}
 	const FString Full = TalkCard->TalkLines[TalkLine].Text.ToString();
-	return FText::FromString(Full.Left(FMath::FloorToInt(TalkReveal)));
+	return FText::FromString(Full.Left(FMath::Max(0, FMath::FloorToInt(TalkReveal - StruckUnits()))));
 }
 
 bool ADormPlayerCharacter::IsTalkLineDone() const
@@ -547,7 +670,7 @@ bool ADormPlayerCharacter::IsTalkLineDone() const
 	{
 		return true;
 	}
-	return TalkReveal >= TalkCard->TalkLines[TalkLine].Text.ToString().Len();
+	return TalkReveal >= StruckUnits() + TalkCard->TalkLines[TalkLine].Text.ToString().Len();
 }
 
 void ADormPlayerCharacter::ToggleFlashlight()

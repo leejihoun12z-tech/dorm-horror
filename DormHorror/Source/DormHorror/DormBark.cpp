@@ -41,6 +41,8 @@ void UDormBarkComponent::BeginPlay()
 		return;
 	}
 	Barks = BarkTable.LoadSynchronous();
+	ReplyRows = ReplyTable.LoadSynchronous();
+	ReplyBrush = FSlateRoundedBoxBrush(FLinearColor::White, 16.f);
 	BalloonBrush = FSlateRoundedBoxBrush(FLinearColor::White, 18.f);
 	NameBrush = FSlateRoundedBoxBrush(Accent, 10.f);
 	BuildWidget();
@@ -129,6 +131,7 @@ bool UDormBarkComponent::SayBark(ADormPaperCard* InCard)
 	const TPair<FName, const FDormBarkRow*>& P = Pick[FMath::RandRange(0, Pick.Num() - 1)];
 	LastRow.Add(Key, P.Key);
 	ShowBark(InCard, P.Value->Text, P.Value->Expression);
+	LoadReplies(P.Key);
 	return true;
 }
 
@@ -138,6 +141,8 @@ void UDormBarkComponent::ShowBark(ADormPaperCard* InCard, const FText& Text, FNa
 	{
 		return;
 	}
+	Replies.Reset();
+	Selected = -1;
 	Card = InCard;
 	Name = InCard->DisplayName;
 	Line = Text;
@@ -178,6 +183,7 @@ void UDormBarkComponent::UpdateScreen()
 	// 화면 픽셀 → 화면 단위(슬레이트 배율)
 	const float Scale = Local.X / ViewPx.X;
 	Head = Px * Scale;
+	UpdateReplies(Scale);
 	// 머리 반폭을 화면에 비춰 그만큼 바깥에 붙임(얼굴 안 가리게)
 	HeadHalf = 0.f;
 	if (Pc->PlayerCameraManager)
@@ -205,6 +211,8 @@ void UDormBarkComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAc
 	{
 		// 말을 걸면(긴 대화) 말풍선은 바로 숨김
 		ShowUntil = -1.0;
+		Replies.Reset();
+		Selected = -1;
 		return;
 	}
 	const double Now = GetWorld()->GetRealTimeSeconds();
@@ -219,7 +227,7 @@ void UDormBarkComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAc
 			Inside.Remove(Key);
 			continue;
 		}
-		if (D > C->GreetDistance || Inside.Contains(Key) || !C->CanTalk())
+		if (D > C->GreetDistance || Inside.Contains(Key) || !C->CanTalk() || (IsShowing() && Replies.Num() > 0))
 		{
 			continue;
 		}
@@ -246,6 +254,232 @@ void UDormBarkComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAc
 	{
 		UpdateScreen();
 	}
+	else if (Replies.Num() > 0)
+	{
+		Replies.Reset();
+		Selected = -1;
+	}
+}
+
+void UDormBarkComponent::LoadReplies(FName BarkRow)
+{
+	Replies.Reset();
+	Selected = -1;
+	ADormPaperCard* Speaker = Card.Get();
+	const ADormPlayerCharacter* P = Player();
+	if (!ReplyRows || !Speaker || !P)
+	{
+		return;
+	}
+	TArray<const FDormBarkReplyRow*> Rows;
+	ReplyRows->ForeachRow<FDormBarkReplyRow>(TEXT("DormBarkReply"), [&](const FName&, const FDormBarkReplyRow& Row)
+	{
+		if (Row.Bark == BarkRow)
+		{
+			Rows.Add(&Row);
+		}
+	});
+	Rows.Sort([](const FDormBarkReplyRow& A, const FDormBarkReplyRow& B) { return A.Order < B.Order; });
+	int32 SelfCount = 0;
+	const FVector Me = P->GetActorLocation();
+	for (const FDormBarkReplyRow* Row : Rows)
+	{
+		FReply R;
+		const FString A = Row->Anchor.TrimStartAndEnd();
+		if (A.IsEmpty() || A == TEXT("self"))
+		{
+			R.Anchor = Speaker;
+			R.SelfSlot = SelfCount++;
+		}
+		else if (A.StartsWith(TEXT("cast:")))
+		{
+			const FName Want(*A.RightChop(5));
+			float Best = 2000.f;
+			for (TActorIterator<ADormPaperCard> It(GetWorld()); It; ++It)
+			{
+				const float D = FVector::Dist(Me, It->GetActorLocation());
+				if (CastKeyOf(*It) == Want && D < Best)
+				{
+					Best = D;
+					R.Anchor = *It;
+				}
+			}
+		}
+		else if (A.StartsWith(TEXT("tag:")))
+		{
+			const FName Tag(*A.RightChop(4));
+			float Best = 2000.f;
+			for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+			{
+				const float D = FVector::Dist(Me, It->GetActorLocation());
+				if (It->ActorHasTag(Tag) && D < Best)
+				{
+					Best = D;
+					R.Anchor = *It;
+				}
+			}
+		}
+		if (!R.Anchor.IsValid())
+		{
+			continue;   // 붙을 자리가 근처에 없으면 그 대답은 안 띄움
+		}
+		R.Text = Row->Text;
+		R.Response = Row->Response;
+		R.Expression = Row->Expression;
+		R.Affinity = Row->Affinity;
+		Replies.Add(R);
+		if (Replies.Num() >= 4)
+		{
+			break;
+		}
+	}
+	if (Replies.Num() > 0 && GetWorld())
+	{
+		ShowUntil = FMath::Max(ShowUntil, GetWorld()->GetRealTimeSeconds() + ReplySeconds);
+	}
+}
+
+FVector UDormBarkComponent::ReplyWorld(const FReply& R) const
+{
+	const AActor* A = R.Anchor.Get();
+	if (const ADormPaperCard* C = Cast<ADormPaperCard>(A))
+	{
+		const float H = C->HeightCm;
+		if (R.SelfSlot < 0)
+		{
+			return C->GetActorLocation() + FVector(0.f, 0.f, H * 0.78f);   // 다른 카드: 머리 쪽
+		}
+		// 말한 사람 몸 옆에 붙임: 오른쪽·왼쪽 번갈아, 어깨 높이 → 가슴 (12-02 처음엔 허리 높이·멀리라 몸과 떨어져 보였음) [작업값]
+		const APlayerController* Pc = Cast<APlayerController>(GetOwner());
+		const FVector Right = Pc && Pc->PlayerCameraManager ? Pc->PlayerCameraManager->GetCameraRotation().Quaternion().GetRightVector() : FVector::RightVector;
+		const float Side = (R.SelfSlot % 2 == 0 ? 1.f : -1.f) * H * 0.22f;
+		return C->GetActorLocation() + Right * Side + FVector(0.f, 0.f, H * (0.7f - 0.13f * (R.SelfSlot / 2)));
+	}
+	FVector Origin, Extent;
+	A->GetActorBounds(true, Origin, Extent);
+	return Origin + FVector(0.f, 0.f, Extent.Z * 0.5f);
+}
+
+void UDormBarkComponent::UpdateReplies(float Scale)
+{
+	Selected = -1;
+	APlayerController* Pc = Cast<APlayerController>(GetOwner());
+	if (!Pc || Replies.Num() == 0 || !Root.IsValid())
+	{
+		return;
+	}
+	const FVector2D Local = Root->GetCachedGeometry().GetLocalSize();
+	const FVector2D Center = Local * 0.5f;
+	float Best = Local.X * PickRadius;
+	for (int32 i = 0; i < Replies.Num(); ++i)
+	{
+		FReply& R = Replies[i];
+		FVector2D Px;
+		R.bOnScreen = R.Anchor.IsValid() && Pc->ProjectWorldLocationToScreen(ReplyWorld(R), Px, true);
+		if (!R.bOnScreen)
+		{
+			continue;
+		}
+		R.Screen = Px * Scale;
+		const float D = FVector2D::Distance(R.Screen, Center);
+		if (D < Best)
+		{
+			Best = D;
+			Selected = i;
+		}
+	}
+}
+
+bool UDormBarkComponent::HasPickableReply() const
+{
+	const ADormPlayerCharacter* P = Player();
+	return Replies.IsValidIndex(Selected) && IsShowing() && CurrentAlpha() > 0.5f && !(P && P->IsTalking());
+}
+
+bool UDormBarkComponent::PickReply()
+{
+	if (!HasPickableReply())
+	{
+		return false;
+	}
+	const FReply R = Replies[Selected];
+	ADormPaperCard* C = Card.Get();
+	Replies.Reset();
+	Selected = -1;
+	if (C && R.Affinity != 0)
+	{
+		C->SetAffinity(C->Affinity + R.Affinity);
+	}
+	UE_LOG(LogTemp, Log, TEXT("[DormBark] reply '%s' -> '%s' (affinity %+d)"), *R.Text.ToString(), *R.Response.ToString(), R.Affinity);
+	if (C && !R.Response.IsEmpty())
+	{
+		ShowBark(C, R.Response, R.Expression);
+	}
+	else
+	{
+		ShowUntil = -1.0;
+	}
+	return true;
+}
+
+TSharedRef<SWidget> UDormBarkComponent::MakeReplyWidget(int32 Index)
+{
+	TWeakObjectPtr<UDormBarkComponent> Self(this);
+	TSharedPtr<SBox> Box;
+	TSharedRef<SWidget> W = SAssignNew(Box, SBox)
+		.Visibility_Lambda([Self, Index]()
+		{
+			return Self.IsValid() && Self->Replies.IsValidIndex(Index) && Self->Replies[Index].bOnScreen && Self->CurrentAlpha() > 0.f
+				? EVisibility::HitTestInvisible : EVisibility::Collapsed;
+		})
+		.RenderTransform_Lambda([Self, Index]() -> TOptional<FSlateRenderTransform>
+		{
+			if (!Self.IsValid() || !Self->Replies.IsValidIndex(Index) || !Self->ReplyBoxes.IsValidIndex(Index))
+			{
+				return FSlateRenderTransform();
+			}
+			// 붙는 자리를 가운데로
+			const FVector2D Size = Self->ReplyBoxes[Index]->GetDesiredSize();
+			const FVector2D P = Self->Replies[Index].Screen - Size * 0.5f;
+			return FSlateRenderTransform(FVector2f(P.X, P.Y));
+		})
+		[
+			SNew(SBorder)
+			.BorderImage(FCoreStyle::Get().GetBrush("NoBorder"))
+			.Padding(0.f)
+			.ColorAndOpacity_Lambda([Self, Index]()
+			{
+				const bool bSel = Self.IsValid() && Self->Selected == Index;
+				return FLinearColor(1.f, 1.f, 1.f, Self.IsValid() ? Self->CurrentAlpha() * (bSel ? 1.f : 0.78f) : 0.f);
+			})
+			[
+				SNew(SBorder)
+				.BorderImage(&ReplyBrush)
+				.BorderBackgroundColor_Lambda([Self, Index]() -> FSlateColor
+				{
+					return Self.IsValid() && Self->Selected == Index ? Accent : FLinearColor(0.97f, 0.96f, 0.98f, 0.88f);
+				})
+				.Padding(FMargin(16.f, 8.f, 18.f, 9.f))
+				[
+					SNew(STextBlock)
+					.Text_Lambda([Self, Index]()
+					{
+						if (!Self.IsValid() || !Self->Replies.IsValidIndex(Index))
+						{
+							return FText::GetEmpty();
+						}
+						return FText::Format(NSLOCTEXT("DormBark", "Reply", "●  {0}"), Self->Replies[Index].Text);
+					})
+					.Font(FCoreStyle::GetDefaultFontStyle("Regular", 15))
+					.ColorAndOpacity_Lambda([Self, Index]() -> FSlateColor
+					{
+						return Self.IsValid() && Self->Selected == Index ? FLinearColor::White : DayInk;
+					})
+				]
+			]
+		];
+	ReplyBoxes.Add(Box);
+	return W;
 }
 
 void UDormBarkComponent::BuildWidget()
@@ -335,5 +569,12 @@ void UDormBarkComponent::BuildWidget()
 				]
 			]
 		];
+	if (TSharedPtr<SOverlay> Over = StaticCastSharedPtr<SOverlay>(Root))
+	{
+		for (int32 i = 0; i < 4; ++i)
+		{
+			Over->AddSlot().HAlign(HAlign_Left).VAlign(VAlign_Top)[ MakeReplyWidget(i) ];
+		}
+	}
 	GEngine->GameViewport->AddViewportWidgetContent(Root.ToSharedRef(), 11);
 }

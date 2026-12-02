@@ -3,6 +3,8 @@
 #include "DormInteractable.h"
 #include "DormPlayerCharacter.h"
 #include "DormPaperCard.h"
+#include "DormBark.h"
+#include "DormPlayerController.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
@@ -40,6 +42,54 @@ void ADormHUD::BeginPlay()
 	}
 	BoxBrush = FSlateRoundedBoxBrush(FLinearColor(0.97f, 0.96f, 0.98f, 0.94f), 22.f);
 	NameBrush = FSlateRoundedBoxBrush(FLinearColor(0.50f, 0.40f, 0.80f, 1.f), 14.f);
+	ChoiceBrush = FSlateRoundedBoxBrush(FLinearColor::White, 16.f);
+	StruckStyle = FCoreStyle::Get().GetWidgetStyle<FTextBlockStyle>("NormalText");
+	StruckStyle.SetStrikeBrush(*FCoreStyle::Get().GetBrush("WhiteBrush"));
+	// 선택지 색(시안 C 유리, sRGB 코드)
+	const FLinearColor ChoicePurple = FColor::FromHex(TEXT("8C76C7"));
+	const FLinearColor ChoiceGlass = FLinearColor(0.97f, 0.96f, 0.98f, 0.92f);
+	const FLinearColor ChoiceInk = FColor::FromHex(TEXT("2B2730"));
+	const FLinearColor StruckInk = FColor::FromHex(TEXT("8C2A2A"));
+	auto ChoiceRow = [this, ChoicePurple, ChoiceGlass, ChoiceInk](int32 Index) -> TSharedRef<SWidget>
+	{
+		return SNew(SBox)
+			.WidthOverride(440.f)
+			.Visibility_Lambda([this, Index]()
+			{
+				const ADormPlayerCharacter* P = Player();
+				return P && Index < P->GetTalkChoiceCount() ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
+			})
+			[
+				SNew(SBorder)
+				.BorderImage(&ChoiceBrush)
+				.BorderBackgroundColor_Lambda([this, Index, ChoicePurple, ChoiceGlass]() -> FSlateColor
+				{
+					const ADormPlayerCharacter* P = Player();
+					return P && P->GetTalkChoiceIndex() == Index ? ChoicePurple : ChoiceGlass;
+				})
+				.Padding(FMargin(24.f, 13.f, 24.f, 14.f))
+				[
+					SNew(STextBlock)
+					.Text_Lambda([this, Index]()
+					{
+						const ADormPlayerCharacter* P = Player();
+						if (!P)
+						{
+							return FText::GetEmpty();
+						}
+						const FText T = P->GetTalkChoiceText(Index);
+						return P->GetTalkChoiceIndex() == Index ? FText::Format(LOCTEXT("ChoiceSel", "▶  {0}"), T) : T;
+					})
+					.Font(FCoreStyle::GetDefaultFontStyle("Regular", 19))
+					.AutoWrapText(true)
+					.ColorAndOpacity_Lambda([this, Index, ChoiceInk]() -> FSlateColor
+					{
+						const ADormPlayerCharacter* P = Player();
+						return P && P->GetTalkChoiceIndex() == Index ? FLinearColor::White : ChoiceInk;
+					})
+				]
+			];
+	};
 	Root = SNew(SOverlay)
 		+ SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Fill)
 		[
@@ -80,6 +130,47 @@ void ADormHUD::BeginPlay()
 						.Padding(FMargin(52.f, 40.f, 52.f, 20.f))
 						[
 							SNew(SVerticalBox)
+							// 지워지는 대사(UI 장치 3): 먼저 써지고 → 줄이 그어짐 → 그 뒤에 진짜 대사
+							+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 4.f).HAlign(HAlign_Left)
+							[
+								SNew(SOverlay)
+								.Visibility_Lambda([this]()
+								{
+									const ADormPlayerCharacter* P = Player();
+									return P && !P->GetTalkStruckShown().IsEmpty() ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
+								})
+								+ SOverlay::Slot()
+								[
+									SNew(STextBlock)
+									.Text_Lambda([this]() { const ADormPlayerCharacter* P = Player(); return P ? P->GetTalkStruckShown() : FText::GetEmpty(); })
+									.Font(FCoreStyle::GetDefaultFontStyle("Regular", 21))
+									.ColorAndOpacity(StruckInk)
+									.Visibility_Lambda([this]() { const ADormPlayerCharacter* P = Player(); return P && !P->IsTalkStruckCrossed() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+								]
+								// 줄이 그어진 뒤: 글 위에 얇은 선을 겹쳐 그림(글자 모양 StrikeBrush만으로는 선이 안 나왔음, 12-02 확인)
+								+ SOverlay::Slot()
+								[
+									SNew(SOverlay)
+									.Visibility_Lambda([this]() { const ADormPlayerCharacter* P = Player(); return P && P->IsTalkStruckCrossed() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+									+ SOverlay::Slot()
+									[
+										SNew(STextBlock)
+										.Text_Lambda([this]() { const ADormPlayerCharacter* P = Player(); return P ? P->GetTalkStruckShown() : FText::GetEmpty(); })
+										.Font(FCoreStyle::GetDefaultFontStyle("Regular", 21))
+										.ColorAndOpacity(StruckInk.CopyWithNewOpacity(0.6f))
+									]
+									+ SOverlay::Slot().VAlign(VAlign_Center).Padding(FMargin(-4.f, 2.f, -6.f, 0.f))
+									[
+										SNew(SBox)
+										.HeightOverride(2.5f)
+										[
+											SNew(SBorder)
+											.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+											.BorderBackgroundColor(FLinearColor(FColor::FromHex(TEXT("2B2730"))).CopyWithNewOpacity(0.85f))
+										]
+									]
+								]
+							]
 							+ SVerticalBox::Slot().FillHeight(1.f)
 							[
 								SNew(STextBlock)
@@ -114,6 +205,36 @@ void ADormHUD::BeginPlay()
 				]
 			]
 		];
+	if (TSharedPtr<SOverlay> Over = StaticCastSharedPtr<SOverlay>(Root))
+	{
+		Over->AddSlot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(FMargin(0.f, 0.f, 170.f, 270.f))
+		[
+			SNew(SBorder)
+			.BorderImage(FCoreStyle::Get().GetBrush("NoBorder"))
+			.Padding(0.f)
+			.ColorAndOpacity(TAttribute<FLinearColor>::Create(TAttribute<FLinearColor>::FGetter::CreateUObject(this, &ADormHUD::GetTalkTint)))
+			.Visibility_Lambda([this]()
+			{
+				const ADormPlayerCharacter* P = Player();
+				return P && P->IsTalkBoxShown() && P->GetTalkChoiceCount() > 0 ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
+			})
+			[
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f) [ ChoiceRow(0) ]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f) [ ChoiceRow(1) ]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f) [ ChoiceRow(2) ]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
+				[
+					SNew(STextBlock)
+					.Text(LOCTEXT("ChoiceHint", "W/S 고르기 · E 말하기"))
+					.Font(FCoreStyle::GetDefaultFontStyle("Regular", 13))
+					.ColorAndOpacity(FLinearColor(1.f, 1.f, 1.f, 0.85f))
+					.ShadowOffset(FVector2D(1.f, 1.f))
+					.ShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.7f))
+				]
+			]
+		];
+	}
 	GEngine->GameViewport->AddViewportWidgetContent(Root.ToSharedRef(), 10);
 }
 
@@ -172,6 +293,13 @@ FText ADormHUD::GetPromptText() const
 {
 	const ADormPlayerCharacter* P = Player();
 	const ADormInteractable* Focus = P ? P->GetFocus() : nullptr;
+	if (const ADormPlayerController* Pc = P ? Cast<ADormPlayerController>(P->GetController()) : nullptr)
+	{
+		if (const UDormBarkComponent* B = Pc->GetBark(); B && B->HasPickableReply())
+		{
+			return LOCTEXT("ReplyPrompt", "[E] 말하기");
+		}
+	}
 	if (!Focus)
 	{
 		return P && P->GetTalkCandidate() ? LOCTEXT("TalkPrompt", "[E] 말 걸기") : FText::GetEmpty();
