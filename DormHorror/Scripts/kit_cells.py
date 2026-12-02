@@ -16,6 +16,7 @@ D = 550.0                                  # 방 깊이
 WIDTH = {"single": 300.0, "double": 420.0, "wash": 420.0, "toilet": 420.0, "shower": 420.0, "lounge": 420.0, "stairs": 420.0,
 	"entry": 300.0, "office": 720.0, "shop": 1210.0, "laundry": 600.0, "kitchen": 1020.0}  # 1층(12-02): 현관 홀 · 사감실 2칸 · 매점 · 세탁실 · 휴게·취사실
 DEPTH = {k: D for k in WIDTH}  # 층 휴게 4.2×5.5 — 실제 층 휴게실(TV·소파·탁자·냉장고·전자레인지·정수기, 사용자 12-01 "자료 찾아보고")
+SMALL_WASH = {}  # 라벨 → (폭, 깊이): 작은 1인 화장실(build_dorm — 1층 남자 화장실, 사용자 12-03)
 WET = ("wash", "toilet", "shower")  # 물 쓰는 칸: wash = 고퀄 한 칸식 섞음 · toilet = 화장실·세면(칸 4·세면대 4) · shower = 샤워실(부스 4)  # 층 휴게 = 복도로 열린 얕은 칸(building-layout §19-3)
 FRONT_T = 18.0                             # 복도–방 벽 두께(앞벽 안쪽 면까지)
 DOOR_IN = 28.0                             # 미닫이 문을 칸 왼쪽 끝(옆 벽)에서 띄우는 거리 — 처음(0)엔 왼쪽 문틀이 옆 벽(타일) 속에 묻혀 방 안에서 문짝이 벽을 뚫고 들어간 듯 보였음(사용자 12-01)
@@ -92,18 +93,50 @@ def _fluo(g, x, label, folder):
 	c.set_attenuation_radius(900.0)
 
 
-def corridor_cell(g, x0, W, door, label, open_front=False, skip_north=False, front=None):
-	"""복도 한 칸: 남쪽(중정) 창 + 벽 · 북쪽(방) 문 + 벽(또는 벽 둘, open_front = 통째로 열림 — 층 휴게) · 천장 판 · 형광등 1"""
+def corridor_cell(g, x0, W, door, label, open_front=False, skip_north=False, front=None, court_door=False):
+	"""복도 한 칸: 남쪽(중정) 창 + 벽 · 북쪽(방) 문 + 벽(또는 벽 둘, open_front = 통째로 열림 — 층 휴게) · 천장 판 · 형광등 1
+	court_door = 남쪽에 중정으로 나가는 유리 여닫이 문(두 짝, 바깥으로 열어 둠 — 사용자 12-03 "중정 나가는 문 추가")"""
 	CW, CH, MOD = g["CW"], g["CH"], g["MOD"]
 	place, mq, box = g["place"], g["mq"], g["box"]
 	s = W / (2 * MOD)
 	folder = f"Kit/{label}"
-	for i, k in enumerate(("window_wood_modular", "wall_wooden_modular_01")):
-		place(mq(k), x0 + s * MOD * i, -CW / 2, 0, 0, f"W_{label}_S{i}", scale=(s, 1, 1), folder=folder)
+	if court_door:
+		court_door_wall(g, x0, W, label, folder)
+	else:
+		for i, k in enumerate(("window_wood_modular", "wall_wooden_modular_01")):
+			place(mq(k), x0 + s * MOD * i, -CW / 2, 0, 0, f"W_{label}_S{i}", scale=(s, 1, 1), folder=folder)
 	front_wall(g, x0, W, label, front or ("open" if open_front else "none" if skip_north else "door" if door else "wall"))
 	for i in range(2):
 		place(mq("ceiling_wooden_old_01")[:1], x0 + s * MOD * i, -200, CH + 8, 0, f"Ceil_{label}_{i}", scale=(s, 1, 1), folder=folder)
 	_fluo(g, x0 + W / 2, label, folder)
+
+
+def court_door_wall(g, x0, W, label, folder):
+	"""복도 남쪽(중정 쪽) 벽 + 가운데 유리 여닫이 문 160 × 225: 양옆 벽 모듈 · 위 들보 · 검은 철 문틀 · 유리 두 짝(바깥으로 90° 열어 둠) · 바깥 디딤판(중정 땅 −12 → −6)"""
+	import hq_spaces
+	CW, CH, MOD = g["CW"], g["CH"], g["MOD"]
+	place, mq, box = g["place"], g["mq"], g["box"]
+	da, db = x0 + W / 2 - 80, x0 + W / 2 + 80
+	yi = -CW / 2  # 복도 쪽 벽 면
+	place(mq("wall_wooden_modular_01"), x0, yi, 0, 0, f"W_{label}_S0", scale=((da - x0) / MOD, 1, 1), folder=folder)
+	place(mq("wall_wooden_modular_01"), db, yi, 0, 0, f"W_{label}_S1", scale=((x0 + W - db) / MOD, 1, 1), folder=folder)
+	box(f"CourtDoor_{label}_Lintel", da, db, yi - 16, yi + 0.5, 225, CH + 20, g["plaster"], folder)
+	metal = g["make_color_mat"]("M_HQ_DoorMetal", (0.18, 0.19, 0.20), 0.35)
+	glass = hq_spaces._special_mat("M_HQ_Glass", (0.75, 0.85, 0.90), 0.05, opacity=0.18)
+	for nm, a, b, z0, z1 in (("L", da, da + 6, 0, 225), ("R", db - 6, db, 0, 225), ("T", da, db, 219, 225)):
+		box(f"CourtDoor_{label}_Frame{nm}", a, b, yi - 12, yi - 2, z0, z1, metal, folder)
+	box(f"CourtDoor_{label}_Sill", da, db, yi - 16, yi + 0.5, -1, 0.6, metal, folder)
+	lw = (db - da - 12) / 2  # 짝 폭
+	for k, hx in enumerate((da + 6, db - 6)):  # 경첩 = 문틀 안쪽, 짝은 바깥(−y)으로 90° 열림 → 벽에 붙어 섬
+		sx = 1 if k == 0 else -1
+		a0, a1 = (hx, hx + 4) if k == 0 else (hx - 4, hx)
+		y1, y0 = yi - 12, yi - 12 - lw
+		for nm, b0, b1, z0, z1 in (("Stile0", y0, y0 + 5, 2, 218), ("Stile1", y1 - 5, y1, 2, 218), ("Top", y0 + 5, y1 - 5, 212, 218), ("Bot", y0 + 5, y1 - 5, 2, 14)):
+			box(f"CourtDoor_{label}_Leaf{k}_{nm}", a0, a1, b0, b1, z0, z1, metal, folder)
+		box(f"CourtDoor_{label}_Leaf{k}_Glass", a0 + 1, a1 - 1, y0 + 5, y1 - 5, 14, 212, glass, folder)
+		box(f"CourtDoor_{label}_Leaf{k}_Handle", a0 + (4 if sx > 0 else -2), a0 + (6 if sx > 0 else 0), y0 + 8, y0 + 10, 90, 130, metal, folder)
+	pad = g["make_color_mat"]("M_Court_Curb", (0.60, 0.58, 0.54), 0.9)
+	box(f"CourtDoor_{label}_Step", da - 30, db + 30, yi - 16 - 90, yi - 16, -12, -6, pad, folder)
 
 
 def front_wall(g, x0, W, label, mode="door", dw=None):
@@ -206,12 +239,21 @@ def wash_cell(g, x0, label, kind="wash"):
 	CW, CH = g["CW"], g["CH"]
 	W, Dd = _w(label, kind), DEPTH[kind]
 	F = f"Kit/{label}"
-	# 안쪽 동쪽 벽을 14 cm 당김: 옆 칸(방·휴게)의 스캔 옆벽 모듈이 이쪽으로 약 10 cm 튀어나와 세면대·거울이 벽에 박혔음(검사)
-	hq_spaces.washroom(g, X0=x0, Y1=CW / 2 + Dd, W=W - 14, sfx=f"_{label}", make_door=False, F=F,
-		layout={"wash": "mixed", "toilet": "toilets", "shower": "showers"}[kind])
+	small = SMALL_WASH.get(label)
+	if small:  # 1인 화장실: 칸 안 앞쪽 서편만 방으로 쓰고 나머지(동쪽·뒤)는 막힌 덩어리(배관 자리)
+		sw, sd = small
+		hq_spaces.washroom(g, X0=x0, Y1=CW / 2 + sd, W=sw - 14, sfx=f"_{label}", make_door=False, F=F, layout="single")
+		outer = g["make_color_mat"]("M_Floor2_Outer", (0.74, 0.70, 0.62), 0.9)
+		g["box"](f"Out_{label}_Fill_E", x0 + sw, x0 + W, CW / 2 + FRONT_T + 2, CW / 2 + Dd + 20, 0, CH + 20, outer, F)
+		g["box"](f"Out_{label}_Fill_B", x0 - 10, x0 + sw, CW / 2 + sd + 12, CW / 2 + Dd + 20, 0, CH + 20, outer, F)
+		W = sw
+	else:
+		# 안쪽 동쪽 벽을 14 cm 당김: 옆 칸(방·휴게)의 스캔 옆벽 모듈이 이쪽으로 약 10 cm 튀어나와 세면대·거울이 벽에 박혔음(검사)
+		hq_spaces.washroom(g, X0=x0, Y1=CW / 2 + Dd, W=W - 14, sfx=f"_{label}", make_door=False, F=F,
+			layout={"wash": "mixed", "toilet": "toilets", "shower": "showers"}[kind])
 	tile = hq_spaces._tinted_surface("MI_HQ_TileMint", "Surfaces/clean_white_tiles/MI_clean_white_tiles", hq_spaces.TILE_TINT)
 	paint = g["make_color_mat"]("M_HQ_WetPaint", (0.90, 0.89, 0.85), 0.6)
-	a, b = door_span(x0, W, DOORW.get(label), label)[1], x0 + W - 16  # 문 옆 벽 — 안쪽에 젖빛 창살(C_Transom)이 비쳤던 자리
+	a, b = door_span(x0, _w(label, kind), DOORW.get(label), label)[1], x0 + W - 16  # 문 옆 벽 — 안쪽에 젖빛 창살(C_Transom)이 비쳤던 자리
 	g["box"](f"Wash_Tile_F_{label}", a, b, CW / 2 + FRONT_T, CW / 2 + FRONT_T + 2, 0, 150, tile or paint, folder=F)
 	g["box"](f"Wash_Paint_F_{label}", a, b, CW / 2 + FRONT_T, CW / 2 + FRONT_T + 2, 150, CH, paint, folder=F)
 
@@ -291,6 +333,8 @@ def stair_cell(g, x0, label, cap=True, below=False, above=False):
 		box(f"Elev_{label}_Door{i}", a, b, Y0 + 6, Y0 + 8, 0, 210, steel, folder=F)
 	for nm, a, b, z0, z1 in (("FrameL", dx0 - 6, dx0, 0, 216), ("FrameR", dx1, dx1 + 6, 0, 216), ("FrameT", dx0 - 6, dx1 + 6, 210, 216)):
 		box(f"Elev_{label}_{nm}", a, b, Y0 - 2.5, Y0 + 1, z0, z1, steel, folder=F)
+	# 문턱 철판 — 벽 면과 안쪽으로 들어간 문 사이에 바닥 띠가 드러나 밝게 번쩍였음(사용자 12-03 스크린샷)
+	box(f"Elev_{label}_Sill", dx0, dx1, Y0 - 2.5, Y0 + 9, 0, 0.8, steel, folder=F)
 	box(f"Elev_{label}_Indicator", (dx0 + dx1) / 2 - 18, (dx0 + dx1) / 2 + 18, Y0 - 2.5, Y0 - 0.5, 226, 238, dark, folder=F)
 	for k in range(5):  # B · 1 · 2 · 3 · 4 — 지금 층(2) 불만 켬
 		cx = (dx0 + dx1) / 2 - 14 + k * 7
@@ -390,7 +434,16 @@ def _meshes(g, src, asset):
 
 
 COLORS = {"rose": (0.62, 0.36, 0.38), "lilac": (0.50, 0.44, 0.62), "mint": (0.40, 0.56, 0.47),
-	"peach": (0.66, 0.44, 0.34), "butter": (0.76, 0.64, 0.38), "cream": (0.68, 0.62, 0.52)}  # hq_soft와 같은 따뜻한 파스텔
+	"peach": (0.66, 0.44, 0.34), "butter": (0.76, 0.64, 0.38), "cream": (0.68, 0.62, 0.52),
+	"sky": (0.42, 0.52, 0.64), "sage": (0.52, 0.56, 0.42)}  # hq_soft와 같은 따뜻한 파스텔
+BEDDING = ("rose", "lilac", "mint", "peach", "butter", "sky", "sage")  # 방마다 이불 색(사용자 12-03 "방별로 배치 조금씩 다르게")
+
+
+def room_rng(label, salt=""):
+	"""방마다 늘 같은(다시 지어도 안 바뀌는) 난수 — 라벨로 씨앗"""
+	import random
+	import zlib
+	return random.Random(zlib.crc32(f"{label}{salt}".encode("utf-8")))
 LIFE = "Kit_Life"  # 생활 흔적 표시 — moods()가 낮·밤에만 보이게(리미널에서 사라짐)
 
 
@@ -442,13 +495,34 @@ def furnish(g, x0, kind, label, rows):
 	W, Dd = _w(label, kind), DEPTH[kind]
 	fy = g["CW"] / 2 + FRONT_T
 	placed = {}
+	loose_lb = []
 	n = 0
+	# 방마다 조금씩 다르게(사용자 12-03): 배치(props.csv var 열 A·B — 책상·옷장 자리) · 이불 색 · 생활 소품 몇 개 빼기 · 자리·방향 살짝
+	rng = room_rng(label)
+	vars_ = sorted({(r.get("var") or "").strip() for r in rows if r["cell"] == kind} - {""})
+	var = rng.choice(vars_) if vars_ else ""
+	beds = rng.sample(BEDDING, 2)
 	for r in rows:
 		if r["cell"] != kind:
+			continue
+		rv = (r.get("var") or "").strip()
+		if rv and rv != var:
+			continue
+		life = r["life"].strip() == "1"
+		loose = life and not r["on"].strip() and not r["snap"].strip()  # 바닥에 그냥 놓인 생활 소품
+		if loose and vars_ and rng.random() < 0.25:
 			continue
 		lb = f"{label}_{r['label']}"
 		X, Y = x0 + _ev(r["x"], W, Dd), fy + _ev(r["y"], W, Dd)
 		yaw = _ev(r["yaw"], W, Dd)
+		jit = (0.0, 0.0, 0.0)
+		if loose and vars_:
+			jit = (rng.uniform(-8, 8), rng.uniform(-8, 8), rng.uniform(-25, 25))
+			X, Y, yaw = X + jit[0], Y + jit[1], yaw + jit[2]
+		if vars_ and r["tint"].strip():  # 이불 색: 표의 색 대신 방마다 고른 색(2층 침대 = 아래·위 두 색)
+			col, sep, parts = r["tint"].partition(":")
+			n_col = len(col.split("|"))
+			r = dict(r, tint="|".join(beds[:n_col]) + sep + parts)
 		if r["src"] == "bunk":  # 고퀄 한 칸과 같은 2층 침대 조각(원점이 -6,-107에 모여 있어 yaw 90이면 +107,-6만큼 밀림)
 			dorm = g["ext"](r["asset"])
 			bunk = [m for m in dorm if m.get_name() in {f"Object_{k}" for k in (6, 8, 10, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38)}]
@@ -536,9 +610,33 @@ def furnish(g, x0, kind, label, rows):
 		if acts and r["life"].strip() == "1":
 			_life(acts)
 		placed[r["label"]] = acts
+		if loose and vars_ and acts:
+			loose_lb.append((r["label"], jit))
 		n += 1
+	# 흩뜨린 바닥 소품이 가구와 겹치면(빨래 바구니 ↔ 책상·옷장, 12-03 검사) 표에 적은 자리로 되돌림(표 자리는 겹치지 않게 잡은 것)
+	def _hit(lb_):
+		lo, hi = _bounds(placed[lb_])
+		for k, grp in placed.items():
+			if k == lb_ or not grp or k in {l for l, _ in loose_lb}:
+				continue
+			blo, bhi = _bounds(grp)
+			if all(lo[i] < bhi[i] - 1 and hi[i] > blo[i] + 1 for i in range(3)):
+				return k
+		return None
+	for lb_, (dx, dy, dyaw) in loose_lb:
+		if _hit(lb_):
+			grp = placed[lb_]
+			lo, hi = _bounds(grp)
+			c = unreal.Vector((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, 0)
+			for a in grp:  # 흩뜨린 방향도 되돌림(묶음 가운데를 축으로)
+				l = a.get_actor_location() - c
+				l = unreal.MathLibrary.rotate_angle_axis(l, -dyaw, unreal.Vector(0, 0, 1))
+				a.set_actor_location(c + l - unreal.Vector(dx, dy, 0), False, False)
+				r_ = a.get_actor_rotation()
+				a.set_actor_rotation(unreal.Rotator(roll=r_.roll, pitch=r_.pitch, yaw=r_.yaw - dyaw), False)
+			log(f"{label} {lb_}: 흩뜨림 되돌림" + (f" (아직 {_hit(lb_)}와 겹침)" if _hit(lb_) else ""))
 	soft(g, x0, kind, label)
-	log(f"{label}({kind}) 가구 {n}개")
+	log(f"{label}({kind}) 가구 {n}개" + (f" · 배치 {var} · 이불 {beds[0]}" if vars_ else ""))
 
 
 def soft(g, x0, kind, label):
@@ -563,7 +661,11 @@ def soft(g, x0, kind, label):
 	if kind not in ("single", "double"):
 		return
 	flat = R.make_flat_master()
-	rug = R.mi("MI_HQ_RugStripe", flat, {"GX": 1000, "GY": 14, "LW": 4.5, "Var": 0.0, "Rough": 0.95}, {"Col": COLORS["cream"], "Col2": COLORS["rose"]})
+	rr = room_rng(label, "rug")
+	if rr.random() < 0.2:  # 방마다 다르게: 러그 없는 방도
+		return
+	c2 = rr.choice(("rose", "lilac", "mint", "sky", "sage"))
+	rug = R.mi(f"MI_HQ_RugStripe_{c2}" if c2 != "rose" else "MI_HQ_RugStripe", flat, {"GX": 1000, "GY": 14, "LW": 4.5, "Var": 0.0, "Rough": 0.95}, {"Col": COLORS["cream"], "Col2": COLORS[c2]})
 	fy = CW / 2 + FRONT_T
 	if kind == "single":  # 침대(서쪽)와 책상(동쪽) 사이
 		r = hq_soft.slab(f"{label}_Rug", (x0 + 170, fy + 330, 0.5), (80, 130, 1.0), 0, rug, folder=folder)
@@ -656,7 +758,7 @@ def moods(g, cells, area):
 	wash_done = False
 	for label, x0, W, kind in cells:
 		if kind in WET and not wash_done:  # 밤 = 세면실에 하나 남은 형광등(고퀄 한 칸 Night_WashLamp와 같은 값·이름 → 깜빡임·웅웅 소리가 붙음)
-			rl = L._spawn(unreal.RectLight, "Night_WashLamp" if not wash_done else f"Night_WashLamp_{label}", (x0 + W / 2, CW / 2 + 180, g["CH"] - 20), unreal.Rotator(roll=0.0, pitch=-90.0, yaw=0.0))
+			rl = L._spawn(unreal.RectLight, "Night_WashLamp" if not wash_done else f"Night_WashLamp_{label}", (x0 + SMALL_WASH.get(label, (W,))[0] / 2, CW / 2 + min(180, SMALL_WASH.get(label, (0, 360))[1] / 2), g["CH"] - 20), unreal.Rotator(roll=0.0, pitch=-90.0, yaw=0.0))
 			rc = rl.rect_light_component
 			rc.set_mobility(unreal.ComponentMobility.MOVABLE)
 			rc.set_intensity(L.WASH_NIGHT)

@@ -126,15 +126,15 @@ def court(g, z=None):
 				box(f"Court_Bench{n}_Leg{k}", bx + s_ * (L / 2 - 20) - 6, bx + s_ * (L / 2 - 20) + 6, by - Wd / 2, by + Wd / 2, z, z + 42, curb, F)
 			else:
 				box(f"Court_Bench{n}_Leg{k}", bx - Wd / 2, bx + Wd / 2, by + s_ * (L / 2 - 20) - 6, by + s_ * (L / 2 - 20) + 6, z, z + 42, curb, F)
-	# 빨래 건조대 + 바구니(남쪽 볕 드는 칸) · 빗자루·양동이(구석)
+	# 빨래 건조대 + 바구니(북동 칸 — 남향 벽 앞이라 볕이 듦. 처음 자리(남서)는 1층 중정 문 바로 앞이라 옮김, 12-03) · 빗자루·양동이(구석)
 	rack = ext("sf_drying_rack")
 	if rack:
 		# Object_6 = 모델에 딸린 13 km 배경 공(전시용) — 빼지 않으면 건조대가 5 cm로 줄고 그 공의 충돌이 층 전체를 덮었음(12-02)
-		put(rack, x0 + 170, y1 - 120, z, 0, "Court_DryingRack0", h=110, skip=("object_6",), folder=F)
-		put(rack, x0 + 330, y1 - 140, z, 12, "Court_DryingRack1", h=110, skip=("object_6",), folder=F)
+		put(rack, x1 - 200, y0 + 110, z, 0, "Court_DryingRack0", h=110, skip=("object_6",), folder=F)
+		put(rack, x1 - 200, y0 + 235, z, 0, "Court_DryingRack1", h=110, skip=("object_6",), folder=F)
 	basket = ext("sf_laundry_basket")
 	if basket:
-		put(basket, x0 + 250, y1 - 60, z, 30, "Court_Basket", h=32, folder=F)
+		put(basket, x1 - 380, y0 + 190, z, 30, "Court_Basket", h=32, folder=F)
 	broom = ext("wooden_broom")
 	if broom:
 		put(broom, x1 - 30, y0 + 40, z, 80, "Court_Broom", h=130, folder=F)

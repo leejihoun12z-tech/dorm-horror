@@ -131,11 +131,14 @@ def washroom(g, X0=800.0, Y1=720.0, W=400.0, sfx="", make_door=True, F="HQ/Wash"
 	box(f"Wash_Ceil{sfx}", X0, X1, Y0, Y1, CH - 2, CH, paint, folder=F)
 	box(f"Wash_BackOut{sfx}", X0 - 10, X1 + 12, Y1, Y1 + 12, 0, CH + 20, plaster, folder=F)
 	# 동쪽 벽: 높은 젖빛 창(앞에서 130..330, z 190..260)
-	wa, wb = Y0 + 130, Y0 + 330
-	for lb, y0, y1, z0, z1 in (("S", Y0, wa, 0, CH), ("N", wb, Y1, 0, CH), ("Lo", wa, wb, 0, 190), ("Hi", wa, wb, 260, CH)):
-		box(f"Wash_EastOut_{lb}{sfx}", X1, X1 + 12, y0, y1, z0, z1 + (20 if z1 == CH else 0), plaster, folder=F)
-	box(f"Wash_Window{sfx}", X1 + 4, X1 + 8, wa, wb, 190, 260, frosted, folder=F)
-	box(f"Wash_WindowSill{sfx}", X1 - 6, X1 + 1, wa - 2, wb + 2, 186, 190, paint, folder=F)
+	if layout == "single":  # 1인 화장실(작은 칸): 동쪽 벽은 막힘(창 자리가 칸 밖)
+		box(f"Wash_EastOut_S{sfx}", X1, X1 + 12, Y0, Y1, 0, CH + 20, plaster, folder=F)
+	else:
+		wa, wb = Y0 + 130, Y0 + 330
+		for lb, y0, y1, z0, z1 in (("S", Y0, wa, 0, CH), ("N", wb, Y1, 0, CH), ("Lo", wa, wb, 0, 190), ("Hi", wa, wb, 260, CH)):
+			box(f"Wash_EastOut_{lb}{sfx}", X1, X1 + 12, y0, y1, z0, z1 + (20 if z1 == CH else 0), plaster, folder=F)
+		box(f"Wash_Window{sfx}", X1 + 4, X1 + 8, wa, wb, 190, 260, frosted, folder=F)
+		box(f"Wash_WindowSill{sfx}", X1 - 6, X1 + 1, wa - 2, wb + 2, 186, 190, paint, folder=F)
 	# 안쪽 벽: 타일 징두리(0..150) + 칠(150..CH). 서쪽(201호 벽 뒤)·동쪽·뒤쪽
 	for lb, x0, x1, y0, y1 in (("W", X0 + 18, X0 + 20, Y0 + 8, Y1), ("E", X1 - 2, X1, Y0 + 8, Y1), ("B", X0 + 18, X1, Y1 - 2, Y1)):
 		box(f"Wash_Tile_{lb}{sfx}", x0, x1, y0, y1, 0, 150, tile, folder=F)
@@ -195,6 +198,15 @@ def washroom(g, X0=800.0, Y1=720.0, W=400.0, sfx="", make_door=True, F="HQ/Wash"
 		stalls(X0 + 20, R1, 2, Y1 - 160.0)
 	elif layout == "toilets":  # 화장실 칸 4 (뒤 벽 전체, 깊이 150)
 		stalls(X0 + 20, X1 - 2, 4, Y1 - 150.0)
+	elif layout == "single":  # 1인 화장실(사용자 12-03 "남자 화장실 한 칸으로 작게"): 뒤 벽 변기 + 휴지 · 동쪽 벽 세면대·거울 · 뒤 구석 휴지통
+		toilet = [m for m in ext("sf_modern_bathroom") if m.get_name().startswith("Modern_Bathroom_Toilet_0")]
+		roll = [m for m in ext("sf_modern_bathroom") if m.get_name().startswith("Modern_Bathroom_ToiletRoll_0")]
+		put(toilet or _pick(sh, TOILET), X0 + 75, Y1 - 31, 0, -90, f"Stall_Toilet_0{sfx}", folder=F)
+		if roll:
+			put(roll, X0 + 32, Y1 - 80, 62, 0, f"Stall_ToiletRoll_0{sfx}", folder=F)
+		put(_pick(sh, SINK), X1 - 19, Y0 + 95, 0, 180, f"Wash_Sink_0{sfx}", folder=F)
+		put(_pick(sh, MIRROR), X1 - 15, Y0 + 95, 142, 180, f"Wash_Mirror_0{sfx}", folder=F)
+		put(_pick(sh, BIN), X1 - 22, Y1 - 30, 0, 180, f"Wash_Bin{sfx}", folder=F)
 
 	booths = ()
 	if layout in ("mixed", "showers"):
@@ -256,12 +268,13 @@ def washroom(g, X0=800.0, Y1=720.0, W=400.0, sfx="", make_door=True, F="HQ/Wash"
 						o2, e2 = ba[0].get_actor_bounds(False)
 						for a in ba:
 							a.set_actor_location(a.get_actor_location() + unreal.Vector((cx0 + cx1) / 2 - o2.x, yy - o2.y, zz - (o2.z - e2.z)), False, False)
-	box(f"Wash_Drain{sfx}", X0 + W / 2, X0 + W / 2 + 14, Y0 + 320, Y0 + 334, 0.6, 0.9, dark, folder=F)
+	dy = (Y0 + Y1) / 2 if layout == "single" else Y0 + 327
+	box(f"Wash_Drain{sfx}", X0 + W / 2, X0 + W / 2 + 14, dy - 7, dy + 7, 0.6, 0.9, dark, folder=F)
 
 	# 빛: 천장 형광등 2 + 젖빛 창
 	fl = ext("fluorescent_ceiling_lamp")
 	fl = [m for m in fl if "vgyidebaw" in m.get_path_name()] or fl[:1]
-	for i, y in enumerate((Y0 + 180, Y1 - 160)):
+	for i, y in enumerate(((Y0 + Y1) / 2,) if layout == "single" else (Y0 + 180, Y1 - 160)):
 		fx = place(fl, X0 + W / 2, y, CH - 2, 90, f"Wash_Fluo_{i}{sfx}", folder=F)
 		for a in fx:
 			a.static_mesh_component.set_cast_shadow(False)

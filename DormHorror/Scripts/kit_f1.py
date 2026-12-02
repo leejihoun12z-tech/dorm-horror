@@ -93,21 +93,58 @@ def entry_extras(g, x0, label, W):
 	box(f"{label}_Entry_Mat", x0 + W / 2 - 70, x0 + W / 2 + 70, yb - 110, yb - 20, 0, 1.2, mat, F)
 	# 바깥: 디딤돌(문 밖 한 단)
 	box(f"Out_{label}_Step", a - 40, b + 40, yb + 2, yb + 60, -12, -2, _m(g, "M_F1_Concrete", (0.55, 0.54, 0.51), 0.9), F)
-	# 우편함: 동쪽 벽(창구 앞쪽) — 철판 칸 4 × 3 (방 번호 칸)
-	mb = _m(g, "M_F1_Mailbox", (0.52, 0.55, 0.52), 0.5, 0.6)
-	slot = _m(g, "M_F1_MailSlot", (0.08, 0.08, 0.08), 0.6)
-	xm = x0 + W - 8
-	ya, za = CW / 2 + 60, 110
-	box(f"{label}_Mailbox", xm - 26, xm, ya, ya + 120, za, za + 72, mb, F)
-	for r in range(3):
-		for c in range(4):
-			y = ya + 4 + c * 29
-			z = za + 4 + r * 23
-			box(f"{label}_MailSlot{r}{c}", xm - 26.5, xm - 26, y + 2, y + 25, z + 14, z + 17, slot, F)
-			box(f"{label}_MailTag{r}{c}", xm - 26.5, xm - 26, y + 9, y + 18, z + 4, z + 9, _m(g, "M_F1_MailTag", (0.92, 0.90, 0.84), 0.8), F)
+	# 우편함: 동쪽 벽(창구 앞쪽)
+	mailbox(g, label, x0 + W - 8, CW / 2 + 52, 104, F)
 	# 우산꽂이(문 옆)
 	_cyl(g, f"{label}_Umbrella", b + 25, yb - 30, 0, 50, 13, _m(g, "M_F1_UmbrellaBin", (0.30, 0.34, 0.38), 0.4, 0.8), F)
 	merge_group(label, [f"{label}_Mail"], "Mail", F)
+
+
+def mailbox(g, label, xm, ya, za, F):
+	"""아파트·기숙사식 스테인리스 우편함(앞 = −x, 벽 면 xm): 칸 4 × 4 = 201~216호. 상자 하나 + 칸 12개였던 것이 너무 밋밋했음(사용자 12-03 "퀄리티가 낮아") →
+	테두리 틀 · 칸마다 살짝 나온 문짝(틈 = 어두운 뒤판이 비쳐 줄눈) · 투입구 + 위 덮개 · 방 번호 명패(kit_decor roomplate 그림) · 작은 자물쇠 · 몇 칸엔 꽂힌 전단지 · 위 덮개"""
+	box = g["box"]
+	steel = _m(g, "M_F1_MailSteel", (0.66, 0.67, 0.66), 0.32, 1.0)
+	frame = _m(g, "M_F1_MailFrame", (0.40, 0.41, 0.41), 0.4, 1.0)
+	dark = _m(g, "M_F1_MailSlot", (0.03, 0.03, 0.03), 0.7)
+	chrome = _m(g, "M_F1_MailLock", (0.85, 0.85, 0.83), 0.18, 1.0)
+	paper = [_m(g, f"M_F1_Flyer{k}", c, 0.85) for k, c in enumerate(((0.95, 0.93, 0.88), (0.95, 0.80, 0.30), (0.80, 0.88, 0.95)))]
+	NC, NR, CWd, CHt, B, D = 4, 4, 30.0, 22.0, 3.5, 24.0
+	y1, z1 = ya + NC * CWd + 2 * B, za + NR * CHt + 2 * B
+	fx = xm - D  # 앞면
+	box(f"{label}_MailBody", fx + 1, xm, ya, y1, za, z1, frame, F)               # 몸통(옆·위·아래 면)
+	box(f"{label}_MailBack", fx + 0.6, fx + 1, ya + B, y1 - B, za + B, z1 - B, dark, F)  # 칸 사이 줄눈으로 비치는 어두운 뒤판
+	for nm, a0, a1, b0, b1 in (("L", ya, ya + B, za, z1), ("R", y1 - B, y1, za, z1), ("B", ya, y1, za, za + B), ("T", ya, y1, z1 - B, z1)):
+		box(f"{label}_MailRim{nm}", fx, fx + 1, a0, a1, b0, b1, steel, F)       # 앞 테두리
+	box(f"{label}_MailCap", fx - 1.2, xm, ya - 1.2, y1 + 1.2, z1, z1 + 1.6, frame, F)  # 위 덮개(살짝 나옴)
+	import kit_decor
+	rng = random.Random(7)
+	flyers = set(rng.sample(range(NC * NR), 4))
+	for r in range(NR):
+		for c in range(NC):
+			k = r * NC + c
+			room = 201 + (NR - 1 - r) * NC + c  # 위 왼쪽 = 201
+			cy0, cz0 = ya + B + c * CWd, za + B + r * CHt
+			a0, a1, b0, b1 = cy0 + 0.5, cy0 + CWd - 0.5, cz0 + 0.5, cz0 + CHt - 0.5
+			box(f"{label}_MailDoor{k}", fx - 0.4, fx + 0.6, a0, a1, b0, b1, steel, F)
+			sa, sb = a0 + 4, a1 - 4
+			box(f"{label}_MailSlot{k}", fx - 0.5, fx, sa, sb, b1 - 6.0, b1 - 4.2, dark, F)          # 투입구
+			box(f"{label}_MailLip{k}", fx - 1.4, fx - 0.4, sa - 0.5, sb + 0.5, b1 - 4.2, b1 - 3.4, frame, F)  # 투입구 위 덮개
+			lx = a1 - 5
+			box(f"{label}_MailLock{k}", fx - 1.2, fx - 0.4, lx - 1.0, lx + 1.0, b0 + 3.0, b0 + 5.0, chrome, F)
+			box(f"{label}_MailKey{k}", fx - 1.3, fx - 1.2, lx - 0.2, lx + 0.2, b0 + 3.4, b0 + 4.6, dark, F)
+			mi, ratio = kit_decor._mi(f"roomplate_{room}")
+			if mi:
+				pw = 11.0
+				ph = min(6.0, pw * ratio)
+				kit_decor._plane(f"{label}_MailPlate{k}", (fx - 0.45, a0 + 3 + pw / 2, b0 + 3 + ph / 2), (-1, 0, 0), pw, ph, mi).set_folder_path(F)
+			if k in flyers:  # 꽂힌 전단지(투입구에서 비스듬히 나옴)
+				fl = eas.spawn_actor_from_object(g["CUBE"], unreal.Vector(fx - 2.5, (sa + sb) / 2, b1 - 3.0), unreal.Rotator(roll=0.0, pitch=-35.0, yaw=rng.uniform(-6, 6)))
+				fl.set_actor_scale3d(unreal.Vector(0.07, (sb - sa - 3) / 100.0, 0.002))
+				fl.static_mesh_component.set_material(0, paper[k % len(paper)])
+				fl.set_actor_label(f"{label}_MailFlyer{k}")
+				fl.set_folder_path(F)
+	return (fx, xm, ya, y1, za, z1)
 
 
 SHELF_LEVELS = (0.27, 0.52, 0.77)  # 철제 선반(steel_frame_shelves_01) 판 높이 비율 — 매점 상품으로 맞춰 봄
@@ -472,14 +509,14 @@ def shop_extras(g, x0, label, W):
 	counter = _m(g, "M_F1_Counter", (0.80, 0.78, 0.72), 0.5)
 	from kit_cells import DOORW, door_span
 	da, db = door_span(x0, W, DOORW.get(label), label)
-	# 계산대(문 동쪽 옆, 앞벽과 나란히 · 점원은 앞벽 쪽, 동쪽 끝으로 드나듦) + 계산대 뒤 진열(담배·생필품, 앞벽)
+	# 계산대(문 동쪽 옆, 앞벽과 나란히 · 점원은 앞벽 쪽, 동쪽 끝으로 드나듦) — 뒤 진열대는 뺌(점원 자리가 47 cm라 너무 좁았음 — 사용자 12-03)
 	ca, cb = db + 25, db + 205
 	box(f"{label}_Counter", ca, cb, fy + 75, fy + 135, 0, 92, wood, F)
 	box(f"{label}_CounterTop", ca - 3, cb + 3, fy + 72, fy + 138, 92, 96, counter, F)
 	box(f"{label}_Register", ca + 40, ca + 76, fy + 83, fy + 115, 96, 112, _m(g, "M_F1_Register", (0.20, 0.21, 0.22), 0.4), F)
 	box(f"{label}_RegisterScreen", ca + 44, ca + 72, fy + 82.4, fy + 83, 104, 111, _glow("M_F1_RegScreen", (0.40, 0.80, 1.0), 1.5), F)
 	box(f"{label}_CardReader", ca + 90, ca + 102, fy + 105, fy + 125, 96, 100, dark, F)
-	n = gondola(g, f"{label}_BackRack", ca + 10, cb - 10, fy + 2, F, along="x", sides=(1,), h=170.0, depth=26.0, seed=11, cats=("drink", "grocery"))
+	n = 0
 	# 아이스크림 냉동고(계산대 앞 1 m)
 	fa, fb = ca + 30, ca + 150
 	icecols = ((0.95, 0.85, 0.55), (0.55, 0.80, 0.95), (0.95, 0.55, 0.65))

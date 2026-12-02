@@ -48,7 +48,9 @@ def f2_cells():
 FLOORS = {1: F1, 2: f2_cells()}
 FRONT = dict(F2.FRONT, entry="open", office="door", shop="door", laundry="door", kitchen="door")
 DOOR_W = dict(F2.DOOR_W, F1_Exit=150.0, F1_Basement=110.0, F1_OldRoom=150.0, F1_Storage=180.0, F1_Shop=180.0, F1_Laundry=160.0,
-	F1_Kitchen=180.0, F1_Office=160.0)  # 미닫이 열린 틈 ≈ (문 폭 − 14)/2 − 2 — 120은 51 cm라 캐릭터(지름 60)가 못 지나감(걷기 시험)
+	F1_Kitchen=180.0, F1_Office=160.0, F1_ToiletM=150.0)  # 미닫이 열린 틈 ≈ (문 폭 − 14)/2 − 2 — 120은 51 cm라 캐릭터(지름 60)가 못 지나감(걷기 시험)
+SMALL_WASH = {"F1_ToiletM": (250.0, 260.0)}  # 1층 남자 화장실 = 1인 화장실(폭 2.5 · 깊이 2.6 m, 사용자 12-03 "한 칸으로 작게") — 나머지는 막힌 덩어리
+COURT_DOOR = (1, "S", A)  # 중정으로 나가는 문: 1층 남쪽 복도, 현관 홀 맞은편 칸(사용자 12-03)
 DOOR_AT = {"F1_Shop": 515.0}  # 매점 문 = 복도 쪽 벽 가운데(구석이라 이상했음 — 사용자 12-02 걸어 보기, kit_f1.shop_extras v4)
 PLATES = dict(F2.PLATES, F1_ToiletM="plate_toilet_m", F1_ToiletW="plate_toilet_w", F1_Office="plate_office", F1_Shop="plate_shop",
 	F1_Laundry="plate_laundry", F1_Kitchen="plate_kitchen", F1_Exit="plate_exit", F1_Basement="plate_basement", F1_Storage="plate_storage",
@@ -115,6 +117,7 @@ def main():
 	rows = K.load_rows()
 	K.DOORW.update(DOOR_W)
 	K.DOOR_AT.update(DOOR_AT)
+	K.SMALL_WASH.update(SMALL_WASH)
 	K.FRONT_IN["F1_Entry"] = False
 	K.BACK["F1_Entry"] = "door"
 	K.NO_SIDE.update({("F1_Entry", "East"), ("F1_Office", "West")})  # 창구 벽(kit_f1.hatch_wall)
@@ -155,14 +158,16 @@ def main():
 		# 복도(중정 창 쪽): A..B를 칸 경계로 나눠 corridor_cell(앞벽은 위에서 지음)
 		cuts = sorted({A, B} | {lx for _, _, lx, _ in cells if A < lx < B})
 		for k, (a, b) in enumerate(zip(cuts, cuts[1:])):
-			K.corridor_cell(g, off + a, b - a, False, f"F{f}{wn}_C{k}", front="none")
+			K.corridor_cell(g, off + a, b - a, False, f"F{f}{wn}_C{k}", front="none", court_door=(f, wn, a) == COURT_DOOR)
 		# --- 바닥 · 층 사이 판 · 지붕 · 위 덩어리 — 날개와 같이 돌림 ---
 		sfx = "" if j == 0 else f"_F{f}{wn}"
 		yA, yB = -CW / 2, CW / 2 + RD + 20
 		hole = None
 		if wn == "E":  # 계단실(로컬 370..790): 위층이 있으면 층 사이 판 · 위층 바닥에 구멍
 			sx = off + 370.0
-			hole = (sx + K.ELEV_W, sx + 420.0 - 12, CW / 2 + K.STAIR_V0, CW / 2 + RD)
+			# 구멍 가장자리를 2 cm 더 넓힘: 판 옆면(2층 나무 바닥 · 층 사이 판)이 계단 위 판(Stair_UpperSlab)·승강로 벽 면과 같은 자리라
+			# 나무 무늬 띠가 지지직 깜빡였음(사용자 12-03) → 판 끝을 그 덩어리 속에 숨김
+			hole = (sx + K.ELEV_W - 2, sx + 420.0 - 12, CW / 2 + K.STAIR_V0 - 2, CW / 2 + RD)
 
 		def slab(name, z0, z1, mat):
 			if hole is None:

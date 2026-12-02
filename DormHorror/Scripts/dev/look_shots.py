@@ -26,7 +26,7 @@ if os.environ.get("DORM_LOOK_VIEWS"):
 		v = [float(t) for t in nums.split(",")]
 		VIEWS.append((nm, v[0], v[1], v[2], v[3]))
 		VIEW_Z[nm] = v[4] if len(v) > 4 else 100.0
-SETTLE = 2.5  # 자리 옮긴 뒤 Lumen·TSR이 자리 잡는 시간(초)
+SETTLE = float(os.environ.get("DORM_LOOK_SETTLE", "2.5"))  # 자리 옮긴 뒤 Lumen·TSR이 자리 잡는 시간(초) — fps 잴 땐 길게(평균 = 마지막 1.5초)
 
 st = {"t": 0.0, "i": 0, "phase": "boot", "variants": [], "orig": {}}
 
@@ -161,7 +161,7 @@ def tick(dt):
 		fr = st["fr"] or [dt]
 		ms = 1000.0 * sum(fr) / len(fr)
 		unreal.log(f"[DormLookFps] {vname} {name} {ms:.2f} {1000.0 / ms:.1f}")
-		unreal.SystemLibrary.execute_console_command(c, "shot")
+		unreal.SystemLibrary.execute_console_command(c, os.environ.get("DORM_LOOK_SHOT", "shot"))  # "shot showui" = stat unit 같은 화면 글자까지
 		log(f"{st['i']} {vname} {name}")
 		st["i"] += 1
 		st["phase"], st["t"] = "after", 0.0

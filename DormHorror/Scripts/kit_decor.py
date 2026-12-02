@@ -337,7 +337,7 @@ def snap_walls(world, cells):
 				out += acts_by.get(f"{label}_{k}", [])
 				todo += list(deps.get(k, ()))
 			return out
-		jobs = [(r["label"], (r.get("wall") or "").strip()) for r in mine if (r.get("wall") or "").strip()]
+		jobs = list(dict.fromkeys((r["label"], (r.get("wall") or "").strip()) for r in mine if (r.get("wall") or "").strip()))  # 배치 A·B 줄은 라벨이 같음 → 한 번만
 		if kind == "lounge":
 			jobs += [("__TV", "-x"), ("__Micro", "-x")]
 		for lb, dirs in jobs:

@@ -86,6 +86,8 @@ def tick(dt):
 			kit_decor.PLATES.update(F2.PLATES)
 			kit_decor.decorate(F2.cells_stage(), CW, kit_cells.D)
 			place_wings()
+			import perf_pass  # 빛 반경 상한·나나이트(사용자 12-03 "렉") — 마지막에
+			perf_pass.run()
 			les.save_current_level()
 			log("2단계 저장")
 		except Exception as e:  # noqa: BLE001
