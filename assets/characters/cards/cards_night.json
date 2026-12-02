@@ -3,22 +3,30 @@
   "night1": {
    "w": 612,
    "h": 2019,
-   "rel_h": 1.0138
+   "rel_h": 1.0138,
+   "person_cm": 205,
+   "height_cm": 209.1
   },
   "night2": {
    "w": 613,
    "h": 2056,
-   "rel_h": 1.0328
+   "rel_h": 1.0328,
+   "person_cm": 220,
+   "height_cm": 224.4
   },
   "night3": {
    "w": 627,
    "h": 2173,
-   "rel_h": 1.0927
+   "rel_h": 1.0927,
+   "person_cm": 240,
+   "height_cm": 244.5
   },
   "night4": {
    "w": 597,
    "h": 2145,
-   "rel_h": 1.0784
+   "rel_h": 1.0784,
+   "person_cm": 260,
+   "height_cm": 264.9
   }
  }
 }
