@@ -821,3 +821,8 @@ TV 머리 · 저주 인형 · 쇼고스 × 2 → `sub_day_20261203/_sheet4.jpg` 
 - **쏙독새**: 회색 피부 [폐기] → 원래 사람 살색. 날개·검은 손톱은 그대로. `hr2/potoo_day.png` 교체.
 - **달토끼**: 번쩍이는 빨간 눈 → 차분한 장미색 + 어두운 눈동자. `hr2/moonrabbit_day.png` 교체.
 - 바꾸기 전 = `fix3/_before_{potoo,rabbit}.png` · 비교 `fix3/_fix3_angler.jpg` · `_fix3_potoo_rabbit.jpg` · 도구 `gen_day_fix3.py` · `fix_rabbit_eye.py`.
+
+### 52-2. 초롱아귀 3번 · 11자 복근 · 토끼 눈 새로 (2026-12-03 사용자)
+- **초롱아귀 = 다시 그린 3번(`fix3/angler_c_30605`) [확정]** → 큰 판 `hr2/angler_day.png`. 배는 11자 복근(양옆 세로 음영 두 줄 · 식스팩 아님), 등불에 은은한 빛.
+- **토끼 눈**: 색만 바꾸거나 눈만 덧대면 눈꼬리·볼에 얼룩이 남아 어색했음 → 얼굴 전체를 한 번에 다시 그려 끼움 `hr2/moonrabbit_day.png` (사용자 확인 전).
+- 방법 메모: 복근은 글로 시키면 선을 그어 버림 → 음영을 코드로 그려 넣음(`abs_paint.py`). 눈 고치기 = 눈만 X, 얼굴 전체 약하게(0.36) 다시(`fix_rabbit_face.py`).
