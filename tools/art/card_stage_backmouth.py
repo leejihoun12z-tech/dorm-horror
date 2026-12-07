@@ -24,7 +24,8 @@ SRC = Path(r"C:\Users\leeji\Projects\MyGodotGame-newgame\assets\art_src\dorm")
 FRONT = SRC / "main_base_20261130" / "four_views" / "backmouth_base" / "front.png"
 STAGE = SRC / "stage_manyeyes_20261207"
 DST = ROOT / "assets" / "characters" / "cards"
-STAGES = {2: "s2_cold", 3: "s3b_shadow", 4: "s4r_black", 5: "s5r_eyes"}   # ② 정색 ③ 얼굴 그림자 ④ 피부 까매짐 ⑤ 눈 많아짐
+# 12-07 사용자 「3을 2로 하고 3에 얼굴만 검게」: ② 얼굴 그림자(옛 ③) · ③ 얼굴만 검게(새로) · ④ 피부·머리 까매짐 · ⑤ 눈 많아짐. 옛 ② 정색(s2_cold)은 뺌.
+STAGES = {2: "s3b_shadow", 3: "s3k_face", 4: "s4r_black", 5: "s5r_eyes"}
 
 
 def solid_dark(im: Image.Image, ref: Image.Image) -> Image.Image:
