@@ -33,7 +33,16 @@ def alpha(ses, path: Path, lines: bool = False) -> Image.Image:
 		import numpy as np
 		rgb = np.asarray(Image.open(path).convert("RGB")).astype(np.float32)
 		cov = np.clip((245.0 - rgb.min(2)) / 45.0, 0, 1) * 255
-		a = Image.fromarray(np.maximum(np.asarray(a), cov).astype(np.uint8))
+		a = np.maximum(np.asarray(a), cov)
+		# 12-08 6판 ⑤: 긴 머리카락 가닥 사이 작은 빈틈이 투명하게 뚫려 카드에 어두운 점·「ㄱ」 자국 → 작은 구멍만 메움(큰 빈 곳은 그대로)
+		import scipy.ndimage as nd
+		solid = a > 24
+		holes, n = nd.label(nd.binary_fill_holes(solid) & ~solid)
+		if n:
+			area = nd.sum(np.ones_like(holes), holes, range(1, n + 1))
+			small = np.isin(holes, 1 + np.flatnonzero(area < 6000))
+			a[small] = 255
+		a = Image.fromarray(a.astype(np.uint8))
 	return a
 
 
@@ -45,6 +54,17 @@ def make(n: int, path: Path, a: Image.Image, dark: bool = False) -> None:
 	out = card(im.crop(box))
 	if dark:
 		out = solid_dark(im.crop(box), out)
+	# 12-08 6판 ⑤: 칼선이 머리카락 사이를 둘러싸며 생긴 작은 빈 곳(어두운 「ㄱ」 자국) → 칼선 종이색으로 메움
+	import numpy as np
+	import scipy.ndimage as nd
+	o = np.asarray(out).copy()
+	solid = o[..., 3] > 0
+	holes, k = nd.label(nd.binary_fill_holes(solid) & ~solid)
+	if k:
+		area = nd.sum(np.ones_like(holes), holes, range(1, k + 1))
+		small = np.isin(holes, 1 + np.flatnonzero(area < 8000))
+		o[small] = (252, 250, 245, 255)
+		out = Image.fromarray(o)
 	out.save(DST / f"card_jangsan_stage{n}_front.png", optimize=True)
 	print(n, path.name, out.size, flush=True)
 
@@ -57,7 +77,8 @@ def main() -> None:
 	# 12-07 사용자 「3단계 역안 · 4·5 이빨·피부·머리카락 어색 · 3단계부터 귀랑 꼬리」 → 3판: ③ 역안 + 호랑이 귀·꼬리 · ④ 옅은 줄무늬·송곳니·손톱
 	# · ⑤ 어둠 속 조명(푸른 그늘 + 빛나는 역안). 2판(찢어진 이빨 웃음 · 헝클어진 머리 · 검은 몸 / 흰 호랑이) [폐기·대체]
 	# 12-07 사용자 「3,4 차이가 없는데」 → 4판: ④ 팔꿈치까지 털 장갑 · 긴 검은 손톱 · 어깨·목 털 · 귀·꼬리 크게 · 빛나는 역안 · 볼 줄무늬 2 · ⑤ = 새 ④ + 밤 푸른 조명. 3판 ④⑤ [폐기·대체]
-	for n, name, dark in ((3, "s3_v3", False), (4, "s4_v4", False), (5, "s5_v4", False)):
+	# 12-08 사용자 참고 그림 + 「기존 그림체랑 너무 달라짐 · 3단계부터 얼굴 팔 다리 피부 다 하얗게」 → 6판: ③④⑤ 모두 낮 원본에서 한 번씩만 고침(이어 그리면 그림체가 흐려짐) · 흰 피부 · ③ 이마 무늬 · ④ 허리 머리·뺨 무늬·붉은 역안·다문 이빨 · ⑤ 무릎 아래 털 머리·호랑이 탈 얼굴·벌린 이빨 웃음 · 푸른 조명 뺌(게임 조명으로)
+	for n, name, dark in ((3, "s3_v6", False), (4, "s4_v6", False), (5, "s5_v6", False)):
 		make(n, STAGE / f"{name}.png", alpha(ses, STAGE / f"{name}.png", lines=True), dark=dark)
 
 
