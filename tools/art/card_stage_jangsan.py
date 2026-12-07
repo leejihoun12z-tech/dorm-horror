@@ -54,7 +54,9 @@ def main() -> None:
 	make(2, STAGE / "s2_odd.png", alpha(ses, FRONT))
 	# 12-07 사용자 「345 다시 그려봐 5는 아예 다시」: ③④ = 낮 그림체 그대로 GPT로 다시(밤 1·2 흑백 그림 [폐기·대체])
 	# ⑤ = 새로 두 안 — 5 = A 검은 몸 + 빛나는 눈·이빨(추천) · 5b = B 흰 호랑이 정령. 옛 ⑤ 밤 2 검은 실루엣 [폐기·대체]
-	for n, name, dark in ((3, "s3_v2", False), (4, "s4_v2", False), (5, "s5_v2a", True), ("5b", "s5_v2b", False)):
+	# 12-07 사용자 「3단계 역안 · 4·5 이빨·피부·머리카락 어색 · 3단계부터 귀랑 꼬리」 → 3판: ③ 역안 + 호랑이 귀·꼬리 · ④ 옅은 줄무늬·송곳니·손톱
+	# · ⑤ 어둠 속 조명(푸른 그늘 + 빛나는 역안). 2판(찢어진 이빨 웃음 · 헝클어진 머리 · 검은 몸 / 흰 호랑이) [폐기·대체]
+	for n, name, dark in ((3, "s3_v3", False), (4, "s4_v3", False), (5, "s5_v3", False)):
 		make(n, STAGE / f"{name}.png", alpha(ses, STAGE / f"{name}.png", lines=True), dark=dark)
 
 
