@@ -5,8 +5,8 @@
   → assets/characters/cards/card_jangsan_stage{2,3,4,5}_front.png   (① 기본 = card_jangsan_face_neutral.png 그대로)
 
 ② = 낮 앞 그림과 픽셀 자리가 같음 → 낮 카드와 같은 알파·자르기 상자 = 그대로 바꿔 끼울 수 있음.
-③ 밤1 · ④ 밤2 = 머리카락·손톱 외곽이 달라서 자기 그림으로 오림(카드 크기가 낮 카드와 다름, 캔버스 배율은 같음).
-⑤ = 밤2 외곽을 검게 채운 그림 → ④와 같은 알파 + 어두운 면을 불투명하게(card_stage_backmouth.solid_dark).
+③ · ④ · ⑤ · ⑤b = 머리카락·손톱 외곽이 달라서 자기 그림으로 오림(카드 크기가 낮 카드와 다름, 캔버스 배율은 같음).
+⑤ A(검은 몸)만 어두운 면을 불투명하게(card_stage_backmouth.solid_dark).
 """
 import sys
 from pathlib import Path
@@ -26,9 +26,15 @@ NIGHT = SRC / "night_main5_20261202"
 DST = ROOT / "assets" / "characters" / "cards"
 
 
-def alpha(ses, path: Path) -> Image.Image:
+def alpha(ses, path: Path, lines: bool = False) -> Image.Image:
 	cut = remove(Image.open(path).convert("RGB"), session=ses)
-	return cut.split()[3].point(lambda v: 0 if v < 24 else v)
+	a = cut.split()[3].point(lambda v: 0 if v < 24 else v)
+	if lines:  # rembg가 놓친 옅은 잔머리 끝도 카드 안으로(안 넣으면 칼선 밖으로 삐져나와 잘려 보임)
+		import numpy as np
+		rgb = np.asarray(Image.open(path).convert("RGB")).astype(np.float32)
+		cov = np.clip((245.0 - rgb.min(2)) / 45.0, 0, 1) * 255
+		a = Image.fromarray(np.maximum(np.asarray(a), cov).astype(np.uint8))
+	return a
 
 
 def make(n: int, path: Path, a: Image.Image, dark: bool = False) -> None:
@@ -46,10 +52,10 @@ def make(n: int, path: Path, a: Image.Image, dark: bool = False) -> None:
 def main() -> None:
 	ses = new_session("isnet-anime")
 	make(2, STAGE / "s2_odd.png", alpha(ses, FRONT))
-	make(3, NIGHT / "n1" / "jangsan_night1.png", alpha(ses, NIGHT / "n1" / "jangsan_night1.png"))
-	a2 = alpha(ses, NIGHT / "n2" / "jangsan_night2.png")
-	make(4, NIGHT / "n2" / "jangsan_night2.png", a2)
-	make(5, STAGE / "s5_black.png", a2, dark=True)
+	# 12-07 사용자 「345 다시 그려봐 5는 아예 다시」: ③④ = 낮 그림체 그대로 GPT로 다시(밤 1·2 흑백 그림 [폐기·대체])
+	# ⑤ = 새로 두 안 — 5 = A 검은 몸 + 빛나는 눈·이빨(추천) · 5b = B 흰 호랑이 정령. 옛 ⑤ 밤 2 검은 실루엣 [폐기·대체]
+	for n, name, dark in ((3, "s3_v2", False), (4, "s4_v2", False), (5, "s5_v2a", True), ("5b", "s5_v2b", False)):
+		make(n, STAGE / f"{name}.png", alpha(ses, STAGE / f"{name}.png", lines=True), dark=dark)
 
 
 if __name__ == "__main__":
