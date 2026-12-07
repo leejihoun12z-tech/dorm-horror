@@ -40,6 +40,22 @@ lav = op & (B > R + 6) & (B > G + 14)                      # 곱창 끈·카디�
 black = (skin_m | head) & op
 black &= ~(ndimage.binary_opening(lav, st, iterations=2) & ~ndimage.binary_dilation(pink, st, iterations=2))
 black = ndimage.binary_dilation(black, st, iterations=1) & op
+lav_o = ndimage.binary_opening(lav, st, iterations=2)
+black |= ndimage.binary_dilation(head & black, st, iterations=2) & op & ~paper_c & ~lav_o & (yy < hy)      # 머리카락 가장자리 옅은 색 띠
+if 'fill_y' in cfg:                                         # 옆얼굴: 윤곽선 안에 남은 밝은 피부(입술·턱 반사)를 메움
+    f0, f1 = cfg['fill_y']
+    lumi = a[..., :3] @ np.array([.299, .587, .114])
+    light = op & ~black & (lumi > 150) & ~lav_o
+    edge = ndimage.binary_dilation(~op, st, iterations=3)
+    lab_l, n_l = ndimage.label(light)
+    touch = np.unique(lab_l[edge & light]); ok = np.setdiff1d(np.arange(1, n_l + 1), touch)
+    cand = np.isin(lab_l, ok) & (yy >= f0) & (yy < f1) & ndimage.binary_dilation(black, st, iterations=4)
+    lab_c, n_c = ndimage.label(cand)
+    if n_c:
+        sz = ndimage.sum(cand, lab_c, range(1, n_c + 1)); cand = np.isin(lab_c, 1 + np.where(sz < 900)[0])
+    black |= ndimage.binary_dilation(cand, st, iterations=1) & op & ~paper_c
+    pale = op & ~paper_c & (yy >= f0) & (yy < f1) & (R > 200) & (R - G >= 6) & (G - B <= 8)             # 종이(R-G 2)보다 붉은 옅은 피부
+    for _ in range(6): black |= ndimage.binary_dilation(black, st, iterations=1) & pale
 skin_only = ndimage.binary_erosion(skin_m & black, st, iterations=3)   # 눈은 피부 안쪽에만
 
 rgb = a[..., :3].astype(np.float32)
@@ -49,7 +65,7 @@ if mono:                                                    # 옷을 만화 흑�
     g = np.clip((l - 40) * 1.12 + 30, 0, 255)
     rgb = np.where(paper[..., None], rgb, np.stack([g, g, g * 1.02], -1))
 bs = np.asarray(Image.fromarray((black * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2.2))) > 127      # 계단 진 가장자리를 둥글게
-black = (bs | ndimage.binary_erosion(black, st, iterations=2)) & op
+black = (black | (bs & ~paper_c)) & op                       # 오목한 계단만 메움 (입술 같은 얇은 곳은 안 깎음)
 soft_b = np.asarray(Image.fromarray((black * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.7))).astype(np.float32)[..., None] / 255
 rgb = rgb * (1 - soft_b) + np.array([9, 9, 11], np.float32) * soft_b
 o = Image.fromarray(np.dstack([rgb, al]).clip(0, 255).astype(np.uint8), 'RGBA')
@@ -65,6 +81,10 @@ def main_eye(cx, cy):
     sat = (box.max(-1) - box.min(-1)) / (box.max(-1) + 1)
     iris = np.clip((sat - 0.22) / 0.16, 0, 1) * (box[..., 2] > box[..., 1])
     dark = np.clip((105 - l) / 40, 0, 1)
+    if cfg.get('main_by_color'):                            # 옆얼굴: 아몬드 틀 대신 그려진 흰자·눈동자 모양 그대로
+        white = (box.min(-1) > 200) & (box[..., 0] - box[..., 1] < 11)
+        keep = ndimage.binary_closing(white | (iris > 0.5), np.ones((3, 3), bool), iterations=2)
+        m = m * np.asarray(Image.fromarray((keep * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.6))).astype(np.float32) / 255
     col = np.repeat(WHITE[None, None], h, 0).repeat(w, 1)
     col = col * (1 - iris[..., None]) + IR * iris[..., None]
     col = col * (1 - dark[..., None]) + np.array([9, 9, 11], np.float32) * dark[..., None]
@@ -86,6 +106,11 @@ for cx, cy in cfg['main']:
 ext = Image.new('RGBA', (W, H), (0, 0, 0, 0))
 for cx, cy, hw, deg, gx, gy, lid in cfg.get('extra', []):
     p = extra_eye(hw, deg, gx, gy, lid); ext.alpha_composite(p, (cx - p.width // 2, cy - p.height // 2))
+syn = Image.new('RGBA', (W, H), (0, 0, 0, 0))                # 옆얼굴 본 눈: 깨끗한 아몬드로 새로 그림
+for cx, cy, hw, deg, gx, gy, lid in cfg.get('main_synth', []):
+    p = extra_eye(hw, deg, gx, gy, lid); syn.alpha_composite(p, (cx - p.width // 2, cy - p.height // 2))
+sa = np.asarray(syn).copy(); sa[..., 3] = (sa[..., 3] * ndimage.binary_erosion(black, st, iterations=1)).astype(np.uint8)
+eyes.alpha_composite(Image.fromarray(sa, 'RGBA'))
 e = np.asarray(ext).copy()
 soft = np.asarray(Image.fromarray((skin_only * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.8))).astype(np.float32) / 255
 e[..., 3] = (e[..., 3] * soft).astype(np.uint8)
