@@ -46,12 +46,30 @@ def alpha(ses, path: Path, lines: bool = False) -> Image.Image:
 	return a
 
 
+def round_card(im: Image.Image) -> Image.Image:
+	"""make_cast_cards.card와 같은 칼선(두께 BORDER)인데 네모 MaxFilter 대신 둥근 거리로 넓힘.
+	12-08 8판 ⑤: 털 귀·갈기 끝마다 네모가 붙어 칼선이 계단처럼 보였음."""
+	import numpy as np
+	import scipy.ndimage as nd
+	from make_cast_cards import BORDER
+	pad = BORDER + 4
+	base = Image.new("RGBA", (im.width + pad * 2, im.height + pad * 2), (0, 0, 0, 0))
+	base.alpha_composite(im, (pad, pad))
+	solid = np.asarray(base)[..., 3] > 100
+	near = nd.distance_transform_edt(~solid) <= BORDER
+	big = nd.gaussian_filter(near.astype(np.float32), 1.2) > 0.5
+	out = Image.new("RGBA", base.size, (252, 250, 245, 0))
+	out.putalpha(Image.fromarray((big * 255).astype(np.uint8)))
+	out.alpha_composite(base)
+	return out
+
+
 def make(n: int, path: Path, a: Image.Image, dark: bool = False) -> None:
 	im = Image.open(path).convert("RGB")
 	assert im.size == a.size, (path, im.size)
 	im.putalpha(a)
 	box = a.getbbox()
-	out = card(im.crop(box))
+	out = round_card(im.crop(box))
 	if dark:
 		out = solid_dark(im.crop(box), out)
 	# 12-08 6판 ⑤: 칼선이 머리카락 사이를 둘러싸며 생긴 작은 빈 곳(어두운 「ㄱ」 자국) → 칼선 종이색으로 메움
@@ -79,7 +97,9 @@ def main() -> None:
 	# 12-07 사용자 「3,4 차이가 없는데」 → 4판: ④ 팔꿈치까지 털 장갑 · 긴 검은 손톱 · 어깨·목 털 · 귀·꼬리 크게 · 빛나는 역안 · 볼 줄무늬 2 · ⑤ = 새 ④ + 밤 푸른 조명. 3판 ④⑤ [폐기·대체]
 	# 12-08 사용자 참고 그림 + 「기존 그림체랑 너무 달라짐 · 3단계부터 얼굴 팔 다리 피부 다 하얗게」 → 6판: ③④⑤ 모두 낮 원본에서 한 번씩만 고침(이어 그리면 그림체가 흐려짐) · 흰 피부 · ③ 이마 무늬 · ④ 허리 머리·뺨 무늬·붉은 역안·다문 이빨 · ⑤ 무릎 아래 털 머리·호랑이 탈 얼굴·벌린 이빨 웃음 · 푸른 조명 뺌(게임 조명으로)
 	# 12-08 사용자 「4 5 너무 다른 캐릭터 같고 팔이랑 손쪽 어색 · 5번 머리카락 과해」 → 7판: ④⑤ = ③ 그림 그대로 + GPT가 고친 칸만 끼움(얼굴 · 손톱 · ⑤ 허벅지 무늬) · 단발 그대로 · 털 장갑·긴 머리 [폐기·대체]
-	for n, name, dark in ((3, "s3_v6", False), (4, "s4_v7", False), (5, "s5_v7", False)):
+	# 12-08 사용자 「3에서 4 5 얼굴 표정 말고는 너무 차이가 없는데」 → 8판: 7판 위에 칸 3개씩 더 끼움(머리·포즈 그대로) — ④ 큰 귀·목 털·팔 줄무늬·굵은 꼬리 ·
+	# ⑤ 아주 큰 털 귀·목·어깨 털 갈기·팔꿈치 아래 털·긴 손톱·아주 굵고 높이 든 꼬리. 귀 자리 때문에 캔버스 위 +120px(카드는 자기 그림으로 오림). 7판 ④⑤ [폐기·대체]
+	for n, name, dark in ((3, "s3_v6", False), (4, "s4_v8", False), (5, "s5_v8", False)):
 		make(n, STAGE / f"{name}.png", alpha(ses, STAGE / f"{name}.png", lines=True), dark=dark)
 
 
