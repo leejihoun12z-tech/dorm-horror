@@ -1,7 +1,7 @@
 # HANDOVER — 기숙사 공포 미연시 (가제 미정)
 
 _작성: 2026-12-14 · 작성자: Claude Code(Anthropic) · 받는 쪽: OpenAI Codex 등 다음 AI_
-_이 파일은 목차와 요약이다. 자세한 내용은 `docs/handover/` 안 파일 7개에 있다._
+_이 파일은 목차와 요약이다. 자세한 내용은 `docs/handover/` 안 파일 8개에 있다._
 _기존 프로젝트 파일은 하나도 고치지 않았다. 이 파일과 `docs/handover/`만 새로 만들었다._
 
 ---
